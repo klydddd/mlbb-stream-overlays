@@ -1,0 +1,12 @@
+/* fonts.css — Anton served from this site (Assets/fonts, SIL Open Font License, see
+   Assets/fonts/Anton-OFL.txt) instead of Google Fonts, so team names, timers and the
+   scoreboard keep their font when the venue's internet is down. The file is local, so
+   "block" only hides text for the moment it takes to load, never shows a fallback font
+   (gameDisplay.js measures names in Anton). */
+@font-face {
+    font-family: "Anton";
+    src: url("../Assets/fonts/Anton-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}

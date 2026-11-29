@@ -2,7 +2,7 @@
 // Uses transformers.js + MODNet (portrait matting, Apache-2.0). The library and
 // model are lazy-loaded on first use and then cached by the browser.
 
-import { analyzeImage } from "./showLogo.js?v=2";
+import { analyzeImage } from "./showLogo.js?v=3";
 
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.1/+esm";

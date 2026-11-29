@@ -7,7 +7,8 @@
 // Slots map to players by row, same as the name row under the picks:
 //   blue pick slots 1,4,5,8,9 -> players 1-5, red pick slots 10,7,6,3,2 -> players 6-10.
 
-import { onMessage } from "./websocketClient.js";
+import { onMessage } from "./websocketClient.js?v=2";
+import { phaseVisual } from "./draftPhaseCore.js";
 
 const PICK_TO_PLAYER = { 1: 1, 4: 2, 5: 3, 8: 4, 9: 5, 10: 6, 7: 7, 6: 8, 3: 9, 2: 10 };
 
@@ -103,7 +104,6 @@ export function playLockIn() {
   lockInPlaying = true;
 
   const label = document.getElementById("pickOrBan");
-  const previousLabel = label?.textContent;
   if (label) label.textContent = "LOCKED IN";
 
   // Reveal from both outer edges in to the center. Player numbers run left to right
@@ -131,7 +131,10 @@ export function playLockIn() {
     );
     Promise.all(exits).then(() => {
       cards.forEach(({ card }) => card.remove());
-      if (label && label.textContent === "LOCKED IN") label.textContent = previousLabel;
+      // back to the current phase's label (the phase may have changed while the photos showed)
+      if (label && label.textContent === "LOCKED IN") {
+        label.textContent = phaseVisual(localStorage.getItem("phase-number")).label;
+      }
       lockInPlaying = false;
     });
   }, LOCKIN_HOLD_MS);

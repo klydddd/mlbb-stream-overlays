@@ -9,8 +9,12 @@
 // schedule) and { type: "cams-request" } (js/casterCams.js and js/sponsors.js resend
 // the cams and the sponsor logos), so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
-import { onMessage, send } from "./websocketClient.js";
-import { mountSponsorStrip } from "./sponsorStrip.js";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
+import { mountStateMirror } from "./stateMirror.js";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
+import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { followSwitch } from "./overlayChain.js?v=2";
 import { applyGrain } from "./grain.js";
 
@@ -291,12 +295,8 @@ window.addEventListener("storage", (e) => {
   if (e.key === null || e.key === "waiting-info") setStage(readStage());
 });
 
-// Ask the controller for its current state once the socket is up. send() returns
-// false until the socket is open; give up after ~10 s (no relay = same browser only).
-let asks = 0;
-const ask = setInterval(() => {
-  if (send({ type: "waiting-request" })) {
-    send({ type: "cams-request" });
-    clearInterval(ask);
-  } else if (++asks > 20) clearInterval(ask);
-}, 500);
+// Ask the controller for its current state on every (re)connect to the relay
+onOpen(() => {
+  send({ type: "waiting-request" });
+  send({ type: "cams-request" });
+});

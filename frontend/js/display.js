@@ -1,7 +1,15 @@
-import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=2";
-import { onMessage } from "./websocketClient.js";
+import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=3";
+import { onMessage } from "./websocketClient.js?v=2";
 import { goTo } from "./overlayChain.js";
-import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=2";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import { mountStateMirror } from "./stateMirror.js";
+
+// Save what arrives over BroadcastChannel / WebSocket, so this page (and the heroes / in-game
+// pages it switches to) reload with it. The draft phase has no message handler of its own
+// here: js/activePick.js and js/displayTimer.js follow these two keys as storage events.
+mountStateMirror({ notify: ["phase-number", "draftState"] });
+
+const isFinalPhase = () => localStorage.getItem("phase-number") === "18";
 
 const blueName = localStorage.getItem(`blue-team-name`);
 const redName = localStorage.getItem(`red-team-name`);
@@ -74,7 +82,7 @@ function handleIncomingMessage(data) {
       for (let i = 1; i <= 4; i++) {
         resetText(`team-logo-${i}`, ``);
       }
-      document.querySelectorAll("#logo-name-bg").forEach(el => el.textContent = "");
+      document.querySelectorAll(".logo-name-bg").forEach(el => el.textContent = "");
 
       clearNames();
       clearPicks();
@@ -109,15 +117,9 @@ function handleIncomingMessage(data) {
         const slotName = data.data.slot; // e.g., 'pick-1', 'ban-3'
 
         if (slotType === 'ban') {
-          // Bans: ban-1 to ban-6 map to indices 0-5 (display uses ban-1 to ban-10)
-          // ban-1,2,3 are blue side (indices 0,1,2)
-          // ban-4,5,6 are red side (indices 5,6,7)
-          const banIndexMap = {
-            1: 0, 2: 1, 3: 2,  // Blue bans
-            4: 5, 5: 6, 6: 7   // Red bans
-          };
-          const displayIndex = banIndexMap[slotIndex];
-          if (displayIndex !== undefined) {
+          // Bans: the bot scans ban-1 to ban-10, the same slot numbers as the display
+          const displayIndex = slotIndex - 1;
+          if (displayIndex >= 0 && displayIndex <= 9) {
             updateBanPick(displayIndex, heroName);
             console.log(` AI Ban: ${heroName} → ${slotName} (display index ${displayIndex})`);
           }
@@ -174,11 +176,12 @@ function handleIncomingMessage(data) {
     if (rn) rn.textContent = data.roundName;
   }
 
-  // Handle hero picks via WebSocket
-if (data.heroPick !== undefined) {
-  const { index, name } = data.heroPick;
-  updateHeroPick(index - 1, name, false);
-}
+  // Handle hero picks via WebSocket (the final phase renders silently, as on the storage path)
+  if (data.heroPick !== undefined) {
+    const { index, name } = data.heroPick;
+    if (isFinalPhase()) updateHeroPickSilent(index - 1, name || "");
+    else updateHeroPick(index - 1, name, false);
+  }
 
   // Handle bans via WebSocket
   if (data.banPick !== undefined) {
@@ -199,26 +202,16 @@ function initializeHeroNames() {
   }
 }
 
+// textContent, not innerHTML: names are typed text, never markup
 function initializeSavedTeamNames() {
-  const blueNameDisplay = document.getElementById("blue-team-name");
-  blueNameDisplay.innerHTML = blueName;
-
-  const redNameDisplay = document.getElementById("red-team-name");
-  redNameDisplay.innerHTML = redName;
-
-  if (blueName === null && redName === null) {
-    blueNameDisplay.innerHTML = "BLUE TEAM NAME";
-    redNameDisplay.innerHTML = "RED TEAM NAME";
-  }
+  resetText("blue-team-name", blueName || "BLUE TEAM NAME");
+  resetText("red-team-name", redName || "RED TEAM NAME");
 }
 
 function initializeNames() {
   for (let i = 1; i <= 10; i++) {
-    const playerNameDisplay = document.getElementById(`name-${i}`);
     const playerName = localStorage.getItem(`player-name-${i}`);
-    if (playerName !== null) {
-      playerNameDisplay.innerHTML = playerName;
-    }
+    if (playerName) resetText(`name-${i}`, playerName);
   }
 }
 
@@ -263,6 +256,7 @@ for (let i = 0; i < 10; i++) {
 // remaining panels are wiped away with clip-path. Uses the Web Animations API so
 // it doesn't fight the existing glow / shake / float CSS animations.
 let outroPlaying = false;
+const OUTRO_FAILSAFE_MS = 4000;
 
 function playOutro(done) {
   if (outroPlaying) return; // message can arrive via both BroadcastChannel and WebSocket
@@ -271,9 +265,10 @@ function playOutro(done) {
   const EASE_OUT = "cubic-bezier(0.55, 0, 0.75, 0.2)";
   const STEP = 45; // ms between elements in a group
   let end = 0;
+  const played = [];
 
   const run = (el, keyframes, delay, duration) => {
-    el.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "forwards" });
+    played.push(el.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "forwards" }));
     end = Math.max(end, delay + duration);
   };
 
@@ -342,6 +337,16 @@ function playOutro(done) {
   });
 
   setTimeout(done, end + 80);
+
+  // done() loads the next page, which ends this one. If that didn't happen (host offline,
+  // navigation cancelled), put the overlay back instead of leaving it blank, and let the
+  // next switch message try again.
+  setTimeout(() => {
+    played.forEach((a) => a.cancel());
+    Object.keys(CLIP).forEach((sel) => document.querySelectorAll(sel).forEach((el) => (el.style.clipPath = "")));
+    if (strip) strip.style.clipPath = "";
+    outroPlaying = false;
+  }, end + OUTRO_FAILSAFE_MS);
 }
 
 function clearNames() {
@@ -429,12 +434,10 @@ window.addEventListener('storage', (e) => {
 
   if (isHeroPick) {
     const index = parseInt(e.key.split('-')[1]) - 1;
-    const isFinalPhase = localStorage.getItem('phase-number') === '18';
-
     if (swapSlots.delete(index + 1)) {
       updateHeroPickSilent(index, e.newValue || "");
-    } else if (isFinalPhase) {
-      updateHeroPickSilent(index, e.newValue);
+    } else if (isFinalPhase()) {
+      updateHeroPickSilent(index, e.newValue || "");
     } else {
       updateHeroPick(index, e.newValue, false);
     }

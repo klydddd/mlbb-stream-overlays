@@ -1,10 +1,14 @@
 // In-game overlay (gameDisplay.html). Listens on all three sync channels:
 // localStorage (restore on load + `storage` events), BroadcastChannel "team_channel",
 // and the WebSocket room. Control side lives in js/ingame.js + js/control.js.
-import { onMessage } from "./websocketClient.js";
+import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=2";
-import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=3";
-import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=2";
+import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import { mountStateMirror } from "./stateMirror.js";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
 import {
   playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
 } from "./gameDisplayAnim.js?v=6";
@@ -282,8 +286,7 @@ function resetAll() {
   setTeamName("red", "");
   setScore("blue", 0);
   setScore("red", 0);
-  setCasters("");
-  setMapType("");
+  setMapType(""); // casters are event setup: RESET DRAFT keeps them
 }
 
 // ---------- Restore from localStorage ----------
@@ -391,7 +394,9 @@ function renderClock() {
   const secs = clockStart === null ? 0 : Math.max(0, Math.floor((Date.now() - clockStart) / 1000));
   const mm = String(Math.floor(secs / 60)).padStart(2, "0");
   const ss = String(secs % 60).padStart(2, "0");
-  document.querySelector(".sb-timer").textContent = `${mm}:${ss}`;
+  const text = `${mm}:${ss}`;
+  const el = document.querySelector(".sb-timer");
+  if (el.textContent !== text) el.textContent = text; // ticks 4x/s, changes once a second
 }
 
 function resetClock() {

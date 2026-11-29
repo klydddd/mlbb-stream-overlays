@@ -18,8 +18,8 @@
 //     reports when it is up (heroes and ingame have no cams, so they stay hidden).
 // Assumes the draft source isn't rotated or cropped and is anchored top-left (OBS default).
 // Turning it off hides the cam sources and the pages play the feeds themselves again.
-import { connectSaved, errorText, read, write } from "./obsClient.js";
-import { onMessage, send } from "../websocketClient.js";
+import { connectSaved, errorText, read, write, drivesObs } from "./obsClient.js?v=2";
+import { onMessage, send } from "../websocketClient.js?v=2";
 
 const KEY = "caster-cams-obs";
 const CHAIN_KEY = "obs-cam-chain";         // names of the draft source(s) found at setup
@@ -240,15 +240,17 @@ async function place(report) {
 // ---------- events ----------
 
 onMessage((data) => {
-  if (data?.type !== "cam-layout" || !isOn() || !data.viewport?.w) return;
+  if (data?.type !== "cam-layout" || !isOn() || !drivesObs() || !data.viewport?.w) return;
   // a page that is leaving (its outro) can still report; only the page on screen counts
   if (onScreen && data.page !== onScreen) return;
   enqueue(() => place(data));
 });
 
+// Switches from the other controller arrive here too (js/control.js, detail.remote), so the
+// OBS PC's controller hides the cams and expects the right page's report either way.
 window.addEventListener("draft-display-switch", (e) => {
   onScreen = PAGE_OF_TARGET[e.detail?.target] || "draft";
-  if (!isOn()) return;
+  if (!isOn() || !drivesObs()) return;
   enqueue(hideAll);
   // same page again (no reload, so no fresh report): ask it once its outro would be over
   setTimeout(() => send({ type: "cam-layout-request" }), 1500);

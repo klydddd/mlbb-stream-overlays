@@ -176,17 +176,6 @@ button:active {
     outline: 2px solid #ffcc00;
 }
 
-/* Hero Portraits */
-.hero-portrait-silent,
-.hero-portrait.no-anim {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    animation: none !important;
-    filter: none !important;
-    transition: none !important;
-}
-
 /* Custom File Upload */
 .custom-file-upload {
     display: flex;
@@ -1080,32 +1069,6 @@ body.ui-ingame .second-container {
     width: auto;
     height: 26px;
     padding: 0 10px;
-}
-
-/* ---------- PASTE buttons (js/pasteButtons.js) ---------- */
-button.paste-btn {
-    flex: none;
-    height: 30px;
-    min-width: 0;
-    width: auto;
-    padding: 0 10px;
-    background: #3a3f44;
-    border: 1px solid #50575e;
-    box-shadow: none;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-}
-
-.ingame-container button.paste-btn {
-    height: 34px;
-    min-width: 0;
-}
-
-button.paste-btn.paste-blocked {
-    background: #92400e;
-    border-color: #fbbf24;
 }
 
 /* sponsor panel: draft display version toggle */

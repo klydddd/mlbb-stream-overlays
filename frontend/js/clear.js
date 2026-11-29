@@ -1,4 +1,4 @@
-import { send } from "./websocketClient.js";
+import { send } from "./websocketClient.js?v=2";
 
 const channel = new BroadcastChannel("team_channel");
 

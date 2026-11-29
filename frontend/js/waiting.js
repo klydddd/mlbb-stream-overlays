@@ -12,8 +12,12 @@
 // out on this machine, so clock differences between PCs don't matter.
 // On connect this page sends { type: "waiting-request" } and the controller resends everything.
 import { matchLost } from "./matchResult.js";
-import { onMessage, send } from "./websocketClient.js";
-import { mountSponsorStrip } from "./sponsorStrip.js";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
+import { mountStateMirror } from "./stateMirror.js";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
+import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { applyGrain } from "./grain.js";
 
 const $ = (id) => document.getElementById(id);
@@ -234,9 +238,6 @@ window.addEventListener("storage", (e) => {
   else if (e.key === "waiting-logo") setLogo(localStorage.getItem("waiting-logo") || "");
 });
 
-// Ask the controller for the current state once the socket is up (OBS on another PC
-// has no localStorage of its own). send() returns false until the socket is open.
-let asks = 0;
-const ask = setInterval(() => {
-  if (send({ type: "waiting-request" }) || ++asks > 20) clearInterval(ask);
-}, 500);
+// Ask the controller for the current state whenever the socket (re)connects (OBS on another
+// PC has no localStorage of its own; a relay restart would otherwise leave this page stale).
+onOpen(() => send({ type: "waiting-request" }));

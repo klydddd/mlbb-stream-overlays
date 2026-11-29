@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/controller.css?v=26">
+    <link rel="stylesheet" href="css/controller.css?v=27">
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <title>Control Panel</title>
 </head>
@@ -34,6 +34,7 @@
         <label>OBS WEBSOCKET <input type="text" id="obs-url" spellcheck="false" aria-label="OBS WebSocket address"></label>
         <label>PASSWORD <input type="password" id="obs-password" autocomplete="off" placeholder="BLANK IF AUTH IS OFF" aria-label="OBS WebSocket password"></label>
         <label title="Hidden on SHOW INGAME, shown on SHOW DRAFT / HEROES / CAMS">BACKGROUND SOURCE <input type="text" id="obs-bg" spellcheck="false" placeholder="MAIN BG" aria-label="OBS background source name"></label>
+        <label title="On for the controller on the OBS PC (the OBS dock). Off on a tablet or second PC: it then leaves the OBS background and caster cam sources to the OBS PC."><input type="checkbox" id="obs-drive"> THIS CONTROLLER RUNS OBS</label>
         <span class="obs-settings-note">FROM OBS: TOOLS &gt; WEBSOCKET SERVER SETTINGS. SAVED IN THIS BROWSER ONLY.</span>
     </div>
 
@@ -632,24 +633,22 @@
         </section>
     </div>
 
-    <script type="module" src="js/control.js?v=15"></script>
-    <script type="module" src="js/swap.js?v=2"></script>
-    <script type="module" src="js/showLogo.js?v=2"></script>
-    <script type="module" src="js/clear.js"></script>
-    <script type="module" src="js/playerPhotos.js?v=13"></script>
-    <script type="module" src="js/autocomplete.js?v=3"></script>
-    <script type="module" src="js/ingame.js?v=1"></script>
-    <script type="module" src="js/seriesRaceController.js?v=2"></script>
-    <script type="module" src="js/heroStatsController.js?v=1"></script>
-    <script type="module" src="js/sponsors.js?v=4"></script>
-    <script type="module" src="js/casterCams.js?v=4"></script>
-    <script type="module" src="js/obsWebsocket/camSources.js?v=1"></script>
-    <script type="module" src="js/waitingController.js?v=3"></script>
-    <script src="js/pasteButtons.js?v=1"></script>
-    <script src="js/timer.js?v=2"></script>
-    <script src="js/obsWebsocket/showDisplay.js"></script>
-    <script src="js/panels.js?v=5"></script>
-    <script type="module" src="js/obsWebsocket/reloadSources.js?v=5"></script>
+    <script type="module" src="js/control.js?v=16"></script>
+    <script type="module" src="js/swap.js?v=3"></script>
+    <script type="module" src="js/showLogo.js?v=3"></script>
+    <script type="module" src="js/clear.js?v=2"></script>
+    <script type="module" src="js/autocomplete.js?v=4"></script>
+    <script type="module" src="js/ingame.js?v=2"></script>
+    <script type="module" src="js/seriesRaceController.js?v=3"></script>
+    <script type="module" src="js/heroStatsController.js?v=2"></script>
+    <script type="module" src="js/sponsors.js?v=5"></script>
+    <script type="module" src="js/casterCams.js?v=5"></script>
+    <script type="module" src="js/obsWebsocket/camSources.js?v=2"></script>
+    <script type="module" src="js/waitingController.js?v=4"></script>
+    <script type="module" src="js/timer.js?v=3"></script>
+    <script type="module" src="js/obsWebsocket/showDisplay.js?v=2"></script>
+    <script src="js/panels.js?v=6"></script>
+    <script type="module" src="js/obsWebsocket/reloadSources.js?v=6"></script>
 </body>
 
 

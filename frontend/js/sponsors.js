@@ -7,7 +7,8 @@
 // Messages:     { type: "sponsors", sponsors, interval }, { type: "sponsor-draft-style", value }
 //               (BroadcastChannel + WebSocket)
 // Answers { type: "cams-request" } (sent by cams.html on connect) with the current logos.
-import { onMessage, send } from "./websocketClient.js";
+import { onMessage, send } from "./websocketClient.js?v=2";
+import { keepOnReset } from "./keepOnReset.js";
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -164,8 +165,8 @@ document.getElementById("clear-sponsors")?.addEventListener("click", () => {
   save(empty);
 });
 
-// RESET DRAFT wipes localStorage (control.js runs first)
-document.getElementById("reset")?.addEventListener("click", () => {
+// Sponsor logos are event setup: RESET DRAFT keeps them (js/keepOnReset.js)
+keepOnReset((key) => key === "sponsors" || key.startsWith("sponsor-"), () => {
   render();
   renderStyle();
   if (intervalInput) intervalInput.value = getInterval();

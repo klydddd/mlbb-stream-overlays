@@ -1,4 +1,33 @@
-import { send, onMessage } from "./websocketClient.js";
+import { send, onMessage } from "./websocketClient.js?v=2";
+import { toast } from "./toast.js";
+
+// Logos are downscaled before saving: the overlays show them at most ~200 px, and two raw 2 MB
+// uploads (2.7 MB each as base64) overflowed localStorage, which threw before the logo was sent,
+// so it showed nowhere. PNG keeps transparency (the dominant-colour backdrop relies on it).
+const LOGO_MAX_PX = 512;
+
+function shrinkLogo(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read"));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("decode"));
+            img.onload = () => {
+                const scale = Math.min(1, LOGO_MAX_PX / img.width, LOGO_MAX_PX / img.height);
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext("2d");
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL("image/png"));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -99,10 +128,10 @@ function darkenColor(rgbString, factor = 0.4) {
 function updateDisplayLogo(team, base64Data) {
     if (team === "blue") {
         setLogoContainer("team-logo-1", base64Data, true); // foreground
-        setLogoContainerByQuery('#logo-name-bg[data-team="blue"]', base64Data, false); // background
+        setLogoContainerByQuery('.logo-name-bg[data-team="blue"]', base64Data, false); // background
     } else if (team === "red") {
         setLogoContainer("team-logo-3", base64Data, true); // foreground
-        setLogoContainerByQuery('#logo-name-bg[data-team="red"]', base64Data, false); // background
+        setLogoContainerByQuery('.logo-name-bg[data-team="red"]', base64Data, false); // background
     }
 }
 
@@ -170,9 +199,9 @@ function setLogoContainer(id, base64Data, isForeground = false) {
 
 function clearDisplayLogos() {
     setLogoContainer("team-logo-1", null);
-    setLogoContainerByQuery('#logo-name-bg[data-team="blue"]', null);
+    setLogoContainerByQuery('.logo-name-bg[data-team="blue"]', null);
     setLogoContainer("team-logo-3", null);
-    setLogoContainerByQuery('#logo-name-bg[data-team="red"]', null);
+    setLogoContainerByQuery('.logo-name-bg[data-team="red"]', null);
 }
 
 // Initialize on page load (runs on both controller and display pages)
@@ -187,32 +216,30 @@ function initLogos() {
     const logoUploads = document.querySelectorAll(".team-logo-upload");
     if (logoUploads.length > 0) {
         logoUploads.forEach(input => {
-            input.addEventListener("change", (e) => {
+            input.addEventListener("change", async (e) => {
                 const file = e.target.files[0];
+                const team = e.target.getAttribute("data-team"); // "blue" or "red"
+                input.value = ""; // allow picking the same file again
                 if (!file) return;
 
-                // Restrict to 2MB to prevent localStorage quota issues
-                if (file.size > 2 * 1024 * 1024) {
-                    alert("The uploaded image is too large. Please select an image smaller than 2MB.");
-                    input.value = "";
+                let base64Data;
+                try {
+                    base64Data = await shrinkLogo(file);
+                } catch {
+                    toast("COULDN'T READ THAT IMAGE");
                     return;
                 }
 
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const base64Data = event.target.result;
-                    const team = e.target.getAttribute("data-team"); // "blue" or "red"
-
-                    // Save to localStorage
+                try {
                     localStorage.setItem(`logo-${team}`, base64Data);
+                } catch {
+                    // still show it live; it just won't survive a reload
+                    toast("STORAGE FULL: LOGO SHOWS NOW BUT WON'T BE RESTORED AFTER A RELOAD");
+                }
 
-                    // Sync locally across tabs
-                    channel.postMessage({ type: "logo-update", team, data: base64Data });
-
-                    // Sync remotely via WebSocket
-                    send({ type: "logo-update", team, data: base64Data });
-                };
-                reader.readAsDataURL(file);
+                // Sync locally across tabs, and remotely via WebSocket
+                channel.postMessage({ type: "logo-update", team, data: base64Data });
+                send({ type: "logo-update", team, data: base64Data });
             });
         });
     }

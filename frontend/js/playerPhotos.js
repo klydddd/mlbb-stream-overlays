@@ -3,8 +3,10 @@
 //   localStorage "player-photo-N"  +  message { type: "player-photo", slot, data }
 // Clearing sends { type: "clear-player-photos" }.
 
-import { send } from "./websocketClient.js";
-import { removeBackground, hasTransparency, isModelLoaded } from "./bgRemoval.js?v=2";
+import { send } from "./websocketClient.js?v=2";
+import { removeBackground, hasTransparency, isModelLoaded } from "./bgRemoval.js?v=3";
+import { toast } from "./toast.js";
+import { keepOnReset } from "./keepOnReset.js";
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -50,6 +52,7 @@ function downscale(dataUrl) {
 // ---------- Automatic background removal ----------
 
 const AUTO_BG_KEY = "photo-auto-bg";
+keepOnReset((key) => key === AUTO_BG_KEY); // a per-browser preference, not draft data
 
 function autoBgEnabled() {
   return localStorage.getItem(AUTO_BG_KEY) !== "off";
@@ -94,7 +97,7 @@ async function processUpload(slot, file, label) {
   } catch (err) {
     setBusy(label, false);
     setStatus(label, null);
-    alert(err.message || "Could not read that image.");
+    toast((err.message || "Could not read that image.").toUpperCase());
   }
 }
 
@@ -349,7 +352,7 @@ export function setPlayerPhoto(slot, data) {
     if (data) localStorage.setItem(`player-photo-${slot}`, data);
     else localStorage.removeItem(`player-photo-${slot}`);
   } catch (err) {
-    alert("Not enough storage for this photo. Try a smaller image or clear other photos/logos.");
+    toast("NOT ENOUGH STORAGE FOR THIS PHOTO · TRY A SMALLER IMAGE OR CLEAR OTHER PHOTOS / LOGOS");
     return false;
   }
   setThumb(slot, data);
@@ -498,4 +501,14 @@ if (document.readyState === "loading") {
 export function refreshPhotoThumbs() {
   for (let i = 1; i <= 10; i++) setThumb(i, localStorage.getItem(`player-photo-${i}`));
   refreshZoomControls();
+  showDraftZoom(getDraftZoom());
+  const autoAlign = document.getElementById("photo-auto-align");
+  if (autoAlign) autoAlign.checked = autoAlignEnabled();
 }
+
+// The other controller (or another tab) changed photos or their adjustments: js/stateMirror.js
+// saves its messages and re-dispatches them as storage events
+const PHOTO_KEYS = /^(player-photo-|photo-zoom-|photo-offset-|photo-offsetx-|photo-auto-align$|draft-photo-zoom$)/;
+window.addEventListener("storage", (e) => {
+  if (e.key === null || PHOTO_KEYS.test(e.key)) refreshPhotoThumbs();
+});

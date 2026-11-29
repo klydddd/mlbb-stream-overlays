@@ -5,7 +5,6 @@
     --white-color: rgba(255, 255, 255, 0.7);
     --font-primary: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
     --font-secondary: 'Anton', sans-serif;
-    --font-tertiary: 'Roboto', sans-serif;
 }
 
 /* Global reset */
@@ -13,21 +12,6 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-primary);
-}
-
-/* Consolidate font styles */
-.anton-regular {
-    font-family: var(--font-secondary);
-    font-weight: 400;
-    font-style: normal;
-}
-
-.roboto {
-    font-family: var(--font-tertiary);
-    font-optical-sizing: auto;
-    font-weight: normal;
-    font-style: normal;
-    font-variation-settings: "wdth" 100;
 }
 
 /* Optimize body styles */
@@ -82,7 +66,6 @@ body {
 }
 
 .pick,
-.pick-background,
 .ban {
     height: 100%;
     width: 50%;
@@ -135,14 +118,6 @@ body {
     font-weight: bolder;
 }
 
-.pick,
-.pick-background,
-.ban {
-    height: 100%;
-    width: 50%;
-    display: flex;
-
-}
 
 .player-pick {
     height: 100%;
@@ -324,23 +299,6 @@ p {
         opacity: 1;
     }
 }
-
-@keyframes wipeUp {
-    0% {
-        clip-path: inset(0 0 0 0);
-        opacity: 1;
-    }
-
-    100% {
-        clip-path: inset(0 0 100% 0);
-        opacity: 0;
-    }
-}
-
-.wipeUp {
-    animation: wipeUp 0.4s ease-out forwards;
-}
-
 
 /* Glow effects */
 .hero-portrait {
@@ -760,7 +718,7 @@ p {
     z-index: 1;
 }
 
-#logo-name-bg {
+.logo-name-bg {
     height: 100%;
     width: 100%;
     position: absolute;
@@ -774,7 +732,7 @@ p {
     align-items: center;
 }
 
-#logo-name-bg img {
+.logo-name-bg img {
     width: 100%;
     height: auto;
     object-fit: cover;
@@ -828,24 +786,6 @@ p {
     right: 0;
     margin: auto;
     transform-origin: center;
-}
-
-.warning .progress-fill {
-    animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-    0% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-
-    100% {
-        opacity: 1;
-    }
 }
 
 /* Pick Identifier (Triangles) */

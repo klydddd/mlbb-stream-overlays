@@ -1,8 +1,8 @@
 // RACE TO 1 / 2 / 3 toggle on the controller (MATCH INFO in SETUP, SCORE in INGAME).
 // Every [data-series-race] button sets it; all copies stay in step.
 // Display side and storage format: js/seriesRace.js.
-import { send, onMessage } from "./websocketClient.js";
-import { parseRace } from "./seriesRace.js?v=2";
+import { send, onMessage } from "./websocketClient.js?v=2";
+import { parseRace } from "./seriesRace.js?v=3";
 
 const channel = new BroadcastChannel("team_channel");
 let race = parseRace(localStorage.getItem("series-race"));

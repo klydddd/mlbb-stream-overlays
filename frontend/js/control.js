@@ -1,6 +1,13 @@
-import { send } from "./websocketClient.js";
-import { refreshPhotoThumbs } from "./playerPhotos.js?v=12";
-import { heroIsTaken, rejectTakenHero } from "./draftGuard.js";
+import { send, onMessage } from "./websocketClient.js?v=2";
+// Must be the same URL everywhere: a second URL (?v=12 here, ?v=13 in a <script> tag) made the
+// browser run playerPhotos.js twice, doubling every photo slider and every upload.
+import { refreshPhotoThumbs } from "./playerPhotos.js?v=14";
+import { heroIsTaken, rejectTakenHero } from "./draftGuard.js?v=2";
+import { mountStateMirror } from "./stateMirror.js";
+
+// Messages from the other controller (OBS dock + tablet) are saved and re-dispatched as
+// storage events, so every panel here follows it (js/stateMirror.js).
+mountStateMirror({ notify: "all" });
 
 const page = document.body.getAttribute("data-page"); // to determine which page is display and controller
 const channel = new BroadcastChannel("team_channel");
@@ -11,6 +18,7 @@ const toggle = document.getElementById('menuToggle');
 const options = menu.querySelectorAll('.menu-options div');
 const matchNumberInput = document.getElementById('matchNumberInput');
 const gameNumberInput = document.getElementById('gameNumberInput');
+if (toggle && !toggle.dataset.placeholder) toggle.dataset.placeholder = toggle.textContent; // "Select Match"
 
 // Round Name Dropdown
 toggle.addEventListener('click', () => {
@@ -281,10 +289,23 @@ if (switchBtn) {
 // (pages and rules: js/overlayChain.js)
 const SWITCH_TYPES = { heroes: "show-heroes-display", ingame: "show-ingame-display", cams: "show-cams-display" };
 window.addEventListener("draft-display-switch", (e) => {
+  if (e.detail?.remote) return; // the other controller already told the displays
   const msg = { type: SWITCH_TYPES[e.detail?.target] || "show-draft-display" };
   channel.postMessage(msg);
   send(msg);
 });
+
+// The other controller switched the overlay: run the same local side effects here (OBS cam
+// sources and background in js/obsWebsocket/, the timer's pending final switch), without
+// sending the message again. Only the OBS PC's controller can reach OBS.
+const TARGET_FOR = Object.fromEntries(Object.entries(SWITCH_TYPES).map(([t, type]) => [type, t]));
+TARGET_FOR["show-draft-display"] = "draft";
+function followRemoteSwitch(data) {
+  const target = TARGET_FOR[data?.type];
+  if (target) window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target, remote: true } }));
+}
+channel.addEventListener("message", (e) => followRemoteSwitch(e.data));
+onMessage(followRemoteSwitch);
 
 // Final phase reached (timer.js): display shows the LOCKED IN player photos
 window.addEventListener("draft-locked-in", () => {
@@ -313,23 +334,12 @@ const resetBtn = document.getElementById("reset");
 if (resetBtn) {
   resetBtn.addEventListener("click", () => {
     document.querySelectorAll("input[type='text']").forEach(input => input.value = "");
-    document.querySelectorAll("input[type='image']").forEach(img => {
-      img.src = "default.png";
-    });
-    document.querySelectorAll(".media-container").forEach(container => {
-      container.innerHTML = "";
-    });
 
+    // Setup modules write their own keys back right after this (sponsors, caster cams,
+    // waiting screen, series length, OBS settings): see the "reset" listeners in those files.
     localStorage.clear();
     channel.postMessage({ type: "reset" });
     send({ type: "reset" });
-
-    document.querySelectorAll(".hero-name").forEach(container => {
-      container.innerHTML = "";
-    });
-    document.querySelectorAll(".team-logo").forEach(container => {
-      container.innerHTML = "";
-    });
   });
 }
 
@@ -353,12 +363,20 @@ if (redInput) {
   });
 }
 
+function suggestionActive(dropdownPrefix, slot) {
+  const dropdown = document.getElementById(`${dropdownPrefix}-${slot}`);
+  return !!dropdown && dropdown.style.display === "block" && !!dropdown.querySelector(".dropdown-option.active");
+}
+
 // Pick inputs
 const pickInputs = [...Array(10)].map((_, i) => document.getElementById(`pick-${i + 1}`));
 pickInputs.forEach((input, index) => {
   if (input) {
     input.addEventListener('keydown', (e) => {
       if (e.key === "Enter") {
+        // a highlighted suggestion: js/autocomplete.js saves the full hero name instead of
+        // the half-typed text (sending both blanked the slot for a moment)
+        if (suggestionActive("dropdown", index + 1)) return;
         if (heroIsTaken(input.value, `heroPick-${index + 1}`)) {
           e.stopImmediatePropagation(); // keep autocomplete from picking a suggestion instead
           rejectTakenHero(input, `heroPick-${index + 1}`, input.value);
@@ -382,6 +400,9 @@ banInputs.forEach((input, index) => {
   if (input) {
     input.addEventListener('keydown', (e) => {
       if (e.key === "Enter") {
+        // a highlighted suggestion: js/autocomplete.js saves the full hero name instead of
+        // the half-typed text (sending both blanked the slot for a moment)
+        if (suggestionActive("dropdown-ban", index + 1)) return;
         if (heroIsTaken(input.value, `banPick-${index + 1}`)) {
           e.stopImmediatePropagation(); // keep autocomplete from picking a suggestion instead
           rejectTakenHero(input, `banPick-${index + 1}`, input.value);
@@ -448,37 +469,42 @@ if (matchNumberInput) {
   });
 }
 
-// Load saved values on startup
+// Load saved values on startup, and again when the other controller changes them
+// (skipping the field being typed in here)
+function setField(el, value) {
+  if (el && el !== document.activeElement && el.value !== value) el.value = value;
+}
+
 function initController() {
   const blueInput = document.getElementById("blueTeamName");
   const redInput = document.getElementById("redTeamName");
-  if (blueInput) blueInput.value = localStorage.getItem("blue-team-name") || "";
-  if (redInput) redInput.value = localStorage.getItem("red-team-name") || "";
+  setField(blueInput, localStorage.getItem("blue-team-name") || "");
+  setField(redInput, localStorage.getItem("red-team-name") || "");
 
   const teamCam1 = document.getElementById("team-cam-link-1");
   const teamCam2 = document.getElementById("team-cam-link-2");
-  if (teamCam1) teamCam1.value = localStorage.getItem("team-cam-link-1") || "";
-  if (teamCam2) teamCam2.value = localStorage.getItem("team-cam-link-2") || "";
+  setField(teamCam1, localStorage.getItem("team-cam-link-1") || "");
+  setField(teamCam2, localStorage.getItem("team-cam-link-2") || "");
 
   for (let i = 1; i <= 10; i++) {
     const pickInput = document.getElementById(`pick-${i}`);
-    if (pickInput) pickInput.value = localStorage.getItem(`heroPick-${i}`) || "";
+    setField(pickInput, localStorage.getItem(`heroPick-${i}`) || "");
 
     const nameInput = document.getElementById(`input-name-${i}`);
-    if (nameInput) nameInput.value = localStorage.getItem(`player-name-${i}`) || "";
+    setField(nameInput, localStorage.getItem(`player-name-${i}`) || "");
 
     const camInput = document.getElementById(`cam-${i}`);
-    if (camInput) camInput.value = localStorage.getItem(`camera-link-${i}`) || "";
+    setField(camInput, localStorage.getItem(`camera-link-${i}`) || "");
 
     const banInput = document.getElementById(`ban-${i}`);
-    if (banInput) banInput.value = localStorage.getItem(`banPick-${i}`) || "";
+    setField(banInput, localStorage.getItem(`banPick-${i}`) || "");
   }
 
-  if (gameNumberInput) gameNumberInput.value = localStorage.getItem("game-number") || "";
-  if (matchNumberInput) matchNumberInput.value = localStorage.getItem("match-number") || "";
+  setField(gameNumberInput, localStorage.getItem("game-number") || "");
+  setField(matchNumberInput, localStorage.getItem("match-number") || "");
   if (toggle) {
     const savedRound = localStorage.getItem("round-name");
-    if (savedRound) toggle.textContent = savedRound;
+    toggle.textContent = savedRound || toggle.dataset.placeholder || toggle.textContent;
   }
 }
 
@@ -487,3 +513,8 @@ if (document.readyState === "loading") {
 } else {
   initController();
 }
+
+const CONTROLLER_KEYS = /^(blue-team-name|red-team-name|team-cam-link-\d+|heroPick-\d+|banPick-\d+|player-name-\d+|camera-link-\d+|game-number|match-number|round-name)$/;
+window.addEventListener("storage", (e) => {
+  if (e.key === null || CONTROLLER_KEYS.test(e.key)) initController();
+});

@@ -1,11 +1,15 @@
 // heroesDisplay.js — drives heroes-display.html (full lineup screen).
 // Listens to the same sources as display.js: localStorage, BroadcastChannel("team_channel") and WebSocket.
 
-import { heroes } from "./hero.js?v=2";
-import { onMessage } from "./websocketClient.js";
+import { heroes } from "./hero.js?v=3";
+import { onMessage } from "./websocketClient.js?v=2";
 import { goTo } from "./overlayChain.js?v=2";
-import { mountSponsorStrip } from "./sponsorStrip.js?v=2";
-import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=2";
+import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import { mountStateMirror } from "./stateMirror.js";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
 
 // Role icons (small corner icon + big faded glyph on empty cards). Off for now;
 // set to true to bring them back.
