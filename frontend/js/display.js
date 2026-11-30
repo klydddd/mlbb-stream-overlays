@@ -1,4 +1,4 @@
-import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=3";
+import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=4";
 import { onMessage } from "./websocketClient.js?v=2";
 import { goTo } from "./overlayChain.js";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
@@ -14,6 +14,22 @@ const isFinalPhase = () => localStorage.getItem("phase-number") === "18";
 const blueName = localStorage.getItem(`blue-team-name`);
 const redName = localStorage.getItem(`red-team-name`);
 const roundName = document.getElementById('roundName');
+
+// Long round names ("LOWER BRACKET FINALS") shrink until they fit the center column instead
+// of running into the bans. Runs on every text change (any path that sets it), on a layout
+// switch (the camera layout's column is narrower), on resize and once the fonts have loaded.
+function fitRoundName() {
+  roundName.style.fontSize = "";
+  const room = roundName.clientWidth;
+  const need = roundName.scrollWidth;
+  if (!room || need <= room) return;
+  const size = parseFloat(getComputedStyle(roundName).fontSize);
+  roundName.style.fontSize = `${Math.max(12, Math.floor(size * room / need))}px`;
+}
+new MutationObserver(fitRoundName).observe(roundName, { childList: true, characterData: true, subtree: true });
+document.addEventListener("draft-layout", () => requestAnimationFrame(fitRoundName));
+window.addEventListener("resize", fitRoundName);
+document.fonts?.ready.then(fitRoundName);
 
 const resetText = (id, fallback) => {
   const el = document.getElementById(id);
@@ -193,12 +209,7 @@ function handleIncomingMessage(data) {
 function initializeHeroNames() {
   for (let i = 1; i <= 10; i++) {
     const heroNameP = document.getElementById(`hero-name-${i}`);
-    if (heroNameP && heroNameP.textContent.trim() === '') {
-      heroNameP.parentElement.style.opacity = '0';
-      heroNameP.parentElement.style.pointerEvents = 'none';
-      heroNameP.parentElement.style.height = '0';
-      heroNameP.parentElement.style.overflow = 'hidden';
-    }
+    if (heroNameP && heroNameP.textContent.trim() === '') heroNameP.parentElement.style.opacity = '0';
   }
 }
 
@@ -273,12 +284,13 @@ function playOutro(done) {
   };
 
   // Clip each section to its own box so sliding items vanish at the edge.
-  // (The name bar gets 20px extra below: names already sit ~15px under it.)
+  // (The name row reaches 60px up, onto the cards' name bars, and 20px below.)
   const CLIP = {
     ".ban-section": ["inset(0 0 0 0)", "inset(0 0 100% 0)"],               // wipe up
     ".pick-section": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],             // wipe down
-    ".name-section": ["inset(0 0 -20px 0)", "inset(100% 0 -20px 0)"],      // wipe down
+    ".name-section": ["inset(-60px 0 -20px 0)", "inset(100% 0 -20px 0)"],  // wipe down
     ".progress-container": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],
+    ".ct-ground": ["inset(0 0 0 0)", "inset(0 0 100% 0)"],                 // backdrop wipes up last
   };
   Object.entries(CLIP).forEach(([sel, [from]]) => {
     document.querySelectorAll(sel).forEach((el) => (el.style.clipPath = from));
@@ -470,8 +482,9 @@ const INTRO_CLIP = {
   // selector: [closed, open] (open = the outro's start state)
   ".ban-section": ["inset(0 0 100% 0)", "inset(0 0 0 0)"],
   ".pick-section": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
-  ".name-section": ["inset(100% 0 -20px 0)", "inset(0 0 -20px 0)"],
+  ".name-section": ["inset(100% 0 -20px 0)", "inset(-60px 0 -20px 0)"],
   ".progress-container": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
+  ".ct-ground": ["inset(0 0 100% 0)", "inset(0 0 0 0)"],
 };
 
 // Shut the panels right away, so the finished layout never flashes before the intro starts

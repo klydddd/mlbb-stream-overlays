@@ -60,8 +60,15 @@ function setCam(cam, caster, visible, globalView) {
   cam.querySelector(".caster-cam-name").textContent = (caster?.name || "").trim() || "CASTER";
 }
 
-function render({ layout, casters, view, obs } = {}) {
-  const count = layout === "1" ? 1 : layout === "2" ? 2 : 0;
+let last = {};
+
+function render(state = {}) {
+  last = state;
+  const { layout, casters, view, obs } = state;
+  // display.html's camera layout has no caster cams (js/draftLayout.js); the frames report as
+  // gone, so the controller hides the OBS cam sources too
+  const camera = document.documentElement.dataset.layout === "camera";
+  const count = camera ? 0 : layout === "1" ? 1 : layout === "2" ? 2 : 0;
   obsMode = !!obs;
   root.hidden = !count;
   root.dataset.count = String(count);
@@ -153,6 +160,7 @@ function handleMessage(data) {
 }
 
 render(fromStorage());
+document.addEventListener("draft-layout", () => render(last));
 
 const channel = new BroadcastChannel("team_channel");
 channel.addEventListener("message", (e) => handleMessage(e.data));

@@ -1,4 +1,4 @@
-import { heroes, updateBanPick, updateHeroPick } from "./hero.js?v=3";
+import { heroes, updateBanPick, updateHeroPick } from "./hero.js?v=4";
 import { send } from "./websocketClient.js?v=2";
 import { heroIsTaken, rejectTakenHero } from "./draftGuard.js?v=2";
 

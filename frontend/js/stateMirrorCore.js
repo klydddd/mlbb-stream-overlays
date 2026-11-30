@@ -14,7 +14,7 @@ const SLOTS = Array.from({ length: 10 }, (_, i) => i + 1);
 const PHOTO_GROUPS = ["global", "blue", "red"];
 
 // What RESET DRAFT clears. Setup survives it: sponsors, caster cams (and the INGAME casters
-// text built from them), the waiting screen, series length, OBS settings.
+// text built from them), the waiting screen, series length, overlay theme, draft layout, OBS settings.
 export const RESET_KEYS = [
   "blue-team-name", "red-team-name", "round-name", "game-number", "match-number",
   "blue-score", "red-score", "logo-blue", "logo-red",
@@ -140,6 +140,12 @@ export function mirrorWrites(msg, now = Date.now()) {
       return w;
     case "series-race":
       put("series-race", String(msg.value));
+      return w;
+    case "overlay-theme":
+      if (msg.value === "light" || msg.value === "dark") put("overlay-theme", msg.value);
+      return w;
+    case "draft-layout":
+      if (msg.value === "classic" || msg.value === "camera") put("draft-layout", msg.value);
       return w;
     case "sponsors":
       if (msg.sponsors && typeof msg.sponsors === "object") put("sponsors", JSON.stringify(msg.sponsors));

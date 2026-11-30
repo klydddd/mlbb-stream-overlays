@@ -1,432 +1,421 @@
-/* Define CSS variables for colors and fonts */
+/* display.css — the draft overlay (display.html), Chrome Trident look (tokens in css/chrome.css).
+   Spec: the Main / Dark artboards (UI-UWeek-Plan.md). The page is unscaled, built for a 1920x1080
+   source: the draft band sits at the bottom (--band-h tall) and the caster cams fill the space
+   above it (css/casterCams.css). Every class and id that js/display.js, hero.js, activePick.js,
+   displayTimer.js, draftPlayerPhotos.js and heroStatsDisplay.js use is kept. */
+
 :root {
-    --blue-color: rgba(135, 185, 245, 0.9);
-    --red-color: rgba(245, 169, 43, 0.9);
-    --white-color: rgba(255, 255, 255, 0.7);
-    --font-primary: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    --font-secondary: 'Anton', sans-serif;
+    --band-top: 0px;          /* space above the ban row */
+    --band-x: 48px;           /* side margin of the band */
+    --center-w: 300px;        /* timer / match info column */
+    --col-gap: 24px;
+    --ban-h: 96px;
+    --row-gap: 20px;
+    --pick-h: 400px;
+    --names-h: 40px;
+    --bar-h: 6px;
+    --band-bottom: 18px;
+    --pick-x: 0px;            /* side margin of the pick cards and names: flush with the screen edges */
+    --pick-gap: 0px;          /* cards side by side, no space between */
+    --card-r: 0px;            /* card corner radius */
+    --band-h: calc(var(--band-top) + var(--ban-h) + var(--row-gap) + var(--pick-h) + var(--names-h) + var(--bar-h) + var(--band-bottom));
+    --strip: 52px;            /* hero name strip at the bottom of a pick card */
+    --icon-filter: none;      /* role icons are white: kept on Obsidian, inverted on Pearl */
 }
 
-/* Global reset */
+:root[data-theme="light"] {
+    --icon-filter: invert(1);
+}
+
 * {
     margin: 0;
     padding: 0;
-    font-family: var(--font-primary);
 }
 
-/* Optimize body styles */
 body {
-    background-color: transparent;
+    background: transparent;
     width: 100vw;
-    bottom: 0;
-    display: block;
     position: absolute;
     bottom: 0;
     overflow: hidden;
-}
-
-/* Remove redundant and unused properties */
-.media-container img,
-.ban-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.ban-section {
-    width: 100%;
-    height: 70px;
-    display: flex;
-}
-
-.pick-section {
-    width: 100%;
-    height: 310px;
-    display: flex;
-}
-
-.gap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    width: 400px;
-    height: 100%;
-
-}
-
-.name-section {
-    width: 100%;
-    height: 35px;
-}
-
-.name {
-    font-weight: bolder;
-}
-
-.pick,
-.ban {
-    height: 100%;
-    width: 50%;
-    display: flex;
-}
-
-.player-pick {
-    height: 100%;
-    width: 20%;
-    display: flex;
-}
-
-.media-container,
-.ban-container {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-    /* optional, hides overflow if cover crops image */
-}
-
-.ban-section {
-    width: 100%;
-    height: 70px;
-    display: flex;
-}
-
-.pick-section {
-    width: 100%;
-    height: 310px;
-    display: flex;
-}
-
-.gap {
-    display: flex;
-    flex-direction: column;
-    align-items: flex;
-    justify-content: end;
-    width: 400px;
-    height: 100%;
-}
-
-.name-section {
-    width: 100%;
-    height: 35px;
-
-}
-
-.name {
-    font-weight: bolder;
-}
-
-
-.player-pick {
-    height: 100%;
-    width: 20%;
-    display: flex;
-}
-
-.media-container,
-.ban-container {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-    /* optional, hides overflow if cover crops image */
-}
-
-.media-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    /* or 'contain' depending on your preference */
-    display: block;
-    /* remove inline space below images */
-    scale: 1.2;
-    /* transform: translateY(10px); */
-}
-
-
-.ban-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    /* or 'contain' depending on your preference */
-    display: block;
-    /* remove inline space below images */
-    scale: 1.7;
-    transform: translateY(10px);
-}
-
-
-/* Base style (already defined) */
-.hero-name {
-    height: 310px;
-    width: 0;
-    position: absolute;
-    justify-content: center;
-    text-align: center;
-    z-index: 100;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.5s ease, transform 0.5s ease, height 2s ease;
-}
-
-
-
-
-
-.hero-name-text {
-    animation: none !important;
-    writing-mode: vertical-lr;
-    padding-top: 10px;
-    padding-left: 2px;
-    font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
-    font-weight: 1000;
-    text-align: center;
-
-}
-
-.blue-ban,
-.red-ban {
-    display: flex;
-    width: 50%;
-    /* justify-content: center; */
-    align-items: center;
-    justify-content: end;
-}
-
-.red-ban {
-    flex-direction: row-reverse;
-    justify-content: start;
-}
-
-.ban-container {
-    height: 70px;
-    width: 70px;
-    position: relative;
-    overflow: hidden;
-}
-
-.ban-portrait {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: filter 0.5s ease;
-
-}
-
-.team-name {
-    width: 73.35%;
-    /*Change to 55.7% if 5-ban, 73.35% if 3-ban*/
-    font-size: 30px;
-    font-weight: 800;
-    font-family: var(--font-primary);
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.team-logo {
-    width: 20%;
-    height: 70px;
-    position: absolute;
-    top: 0px;
-    /* left: 0; */
-}
-
-.blue-logo {
-    left: 0;
-}
-
-.red-logo {
-    right: 0px;
-
-}
-
-#red-team-name {
-    text-align: right;
-    margin-right: 160px;
-}
-
-#blue-team-name {
-    text-align: center;
-    margin-left: 160px;
-}
-
-.name-section {
-    display: flex;
-    flex-direction: row;
-    width: 100vw;
-    height: 30px;
-    justify-content: center;
-    align-items: center;
-}
-
-.blue-names,
-.red-names {
-    display: flex;
-    flex-direction: row;
-    width: 50%;
-    justify-content: center;
-    align-items: center;
-    height: 30px;
-}
-
-.red-names {
-    flex-direction: row-reverse;
-}
-
-.name {
-    width: 20%;
-    height: 100%;
-    text-align: center;
-    margin-top: 15px;
+    font-family: var(--ct-font-label);
+    color: var(--ct-ink);
 }
 
 p {
     text-transform: uppercase;
 }
 
-@keyframes wipeDown {
-    0% {
-        clip-path: inset(0 0 100% 0);
-        opacity: 0;
-    }
-
-    100% {
-        clip-path: inset(0 0 0 0);
-        opacity: 1;
-    }
+/* ---------- ground: full-screen backdrop with holo smears and the trident watermark ---------- */
+.ct-ground {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: var(--ct-ground);
+    overflow: hidden;
+    pointer-events: none;
 }
 
-/* Glow effects */
-.hero-portrait {
+.ct-ground::after {
+    content: "";
+    position: absolute;
+    left: 510px;
+    top: 90px;
+    width: 900px;
+    height: 900px;
+    background: url("../Assets/storm/trident.png") center / contain no-repeat;
+    opacity: var(--ct-watermark);
+}
+
+/* ---------- the three band rows share one grid: blue | center | red ---------- */
+.ban-section,
+.pick-section,
+.name-section {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 var(--band-x);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--center-w) minmax(0, 1fr);
+    column-gap: var(--col-gap);
+}
+
+.pick-section,
+.name-section {
+    padding: 0 var(--pick-x);
+}
+
+.ban-section { height: var(--ban-h); margin-top: var(--band-top); }
+
+/* red side always in the third column (the camera layout takes the center items out of the flow) */
+.red-ban,
+.red-pick,
+.red-names {
+    grid-column: 3;
+}
+.pick-section { height: var(--pick-h); margin-top: var(--row-gap); }
+.name-section { height: var(--names-h); }
+
+.gap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+/* ---------- ban row: logo, team name, bans ---------- */
+.ban {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.red-ban {
+    flex-direction: row-reverse;
+}
+
+.team-name {
+    flex: 1;
+    min-width: 0;
+    height: 80px;
+    margin-right: 8px;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-rows: 1fr max-content 1fr; /* auto would collapse the clipped name to 0 */
+    column-gap: 16px;
+    row-gap: 8px;
+}
+
+.red-ban .team-name {
+    margin: 0 0 0 8px;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    text-align: right;
+}
+
+/* BLUE SIDE / RED SIDE above the name */
+.team-name::before {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    content: "BLUE SIDE";
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    line-height: 1;
+    color: var(--ct-blue);
+}
+
+.red-ban .team-name::before {
+    grid-column: 1;
+    content: "RED SIDE";
+    color: var(--ct-red);
+}
+
+/* logo in a chrome ring; js/showLogo.js sets display/padding/background inline, the fill
+   below covers its background colour */
+.team-logo {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: 80px;
+    height: 80px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    --ct-fill: var(--ct-slot);
+    padding: 12px !important;
+    overflow: hidden;
+}
+
+.red-ban .team-logo {
+    grid-column: 2;
+}
+
+.team-logo img {
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* the old blurred logo behind the name isn't part of this look */
+.logo-name-bg {
+    display: none !important;
+}
+
+.team-name p {
+    grid-column: 2;
+    grid-row: 2;
+    font-family: var(--ct-font-display);
+    font-weight: 900;
+    font-size: 32px;
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.red-ban .team-name p {
+    grid-column: 1;
+}
+
+.ban-container {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background: linear-gradient(var(--ct-slot), var(--ct-slot)) padding-box, var(--ct-chrome) border-box;
+}
+
+.ban-container img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    animation: wipeDown 0.4s ease-out;
-    animation-delay: 0.5s;
-    animation-fill-mode: both;
-    transition: filter 0.5s ease;
+    object-position: 50% 18%;
+    display: block;
 }
 
-.hero-portrait-silent {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    animation: wipeDown 0.4s ease-out;
-    animation-fill-mode: both;
-    transition: filter 0.5s ease;
+.ban-portrait {
+    transition: filter 0.5s ease, opacity 0.5s ease;
 }
 
-
-
-
-@keyframes floatUpDown {
-
-    0%,
-    100% {
-        transform: translateY(0px);
-    }
-
-    50% {
-        transform: translateY(15px);
-    }
+/* after the shake (js/hero.js updateBanPick) */
+.ban-portrait.grayscale {
+    filter: grayscale(0.85) contrast(1.05);
+    opacity: 0.8;
 }
 
-
-
-.float {
-    animation: floatUpDown 5s ease-in-out infinite;
-}
-
-/* Portrait glow once a hero has locked in (hero.js adds .portrait-glow to the slot when
-   the portrait starts floating). The brightness boost is a constant filter, drawn once,
-   and the glow is a fixed team-colour layer over the portrait whose opacity pulses at an
-   uneven rhythm. Each slot gets its own random --glow-delay / --glow-duration, so the
-   slots don't pulse together. This replaces the old JS interval that switched
-   drop-shadow filters every few seconds (AUDIT_OPTIMIZATION.md #5). */
-.hero-portrait.float,
-.hero-portrait-silent.float {
-    filter: brightness(1.1) saturate(1.1);
-}
-
-.media-container.portrait-glow::after {
-    content: '';
+/* team-coloured slash over a banned hero */
+.ban-container:not(:empty)::after {
+    content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0;
-    animation: portrait-glow var(--glow-duration, 9s) ease-in-out var(--glow-delay, 0s) infinite;
+    background: linear-gradient(135deg, transparent 48%, var(--side) 48.5%, var(--side) 51.5%, transparent 52%);
 }
 
-.media-container.portrait-glow.glow-blue::after {
-    background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(169, 205, 248, 0.22) 0%, rgba(135, 185, 245, 0.1) 55%, rgba(111, 168, 240, 0.32) 100%);
-}
+.blue-ban .ban-container { --side: var(--ct-blue); }
+.red-ban .ban-container { --side: var(--ct-red); }
 
-.media-container.portrait-glow.glow-red::after {
-    background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(248, 196, 106, 0.22) 0%, rgba(245, 169, 43, 0.1) 55%, rgba(232, 150, 26, 0.32) 100%);
-}
-
-@keyframes portrait-glow {
-    0%, 100% { opacity: 0; }
-    12% { opacity: 0.55; }
-    26% { opacity: 0.55; }
-    34% { opacity: 0; }
-    46% { opacity: 1; }
-    60% { opacity: 1; }
-    68% { opacity: 0.3; }
-    80% { opacity: 0.8; }
-    90% { opacity: 0; }
-}
-
-/* Lock-in flash (hero.js adds .blue-select / .red-select for 1 s): a fixed team-colour
-   edge glow on a layer under the hero portrait; only its opacity animates, instead of a
-   300px inset box-shadow redrawn every frame (AUDIT_OPTIMIZATION.md #3). */
-.pick-section:not(.pick-section-background) .media-container {
-    isolation: isolate;
-}
-
-.media-container.blue-select::before,
-.media-container.red-select::before {
-    content: '';
+/* active ban slot (.bans from js/activePick.js): a pulsing inner glow under the portrait */
+.bans::before {
+    content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
+    box-shadow: inset 0 0 18px var(--ct-spark-glow);
     opacity: 0;
-    animation: select-flash 1s ease-out;
+    animation: glow-pulse 1s infinite;
 }
 
-.media-container.blue-select::before {
-    background: radial-gradient(ellipse at center, rgba(135, 185, 245, 0.35) 0%, rgb(135, 185, 245) 100%);
+@keyframes glow-pulse {
+    50% { opacity: 1; }
 }
 
-.media-container.red-select::before {
-    background: radial-gradient(ellipse at center, rgba(245, 169, 43, 0.35) 0%, rgb(245, 169, 43) 100%);
+.shake {
+    animation: shake 0.3s ease-in-out;
 }
 
-@keyframes select-flash {
-    50% {
-        opacity: 1;
-    }
+@keyframes shake {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(-5px, -1px); }
+    40%  { transform: translate(5px, 1px); }
+    60%  { transform: translate(-3px, -1px); }
+    80%  { transform: translate(3px, 1px); }
+    100% { transform: translate(0, 0); }
 }
 
-
-/* Active pick slot effects (classes .blue-picks / .red-picks set by activePick.js, which
-   also inserts the .pick-fx-* layers on first use). Every moving layer animates only
-   transform, so the browser composites it on the GPU instead of repainting the slot each
-   frame (see AUDIT_OPTIMIZATION.md #2). The layers are hidden unless the slot is active. */
-.pick-section-background .media-container {
-    contain: paint;
+/* match info in the ban row's center column */
+.ban-section > .gap {
+    justify-content: center;
 }
 
-/* positioned so it stacks in DOM order with the backdrop (below) and the photo (above) */
-.pick-section-background .media-container > img:not(.draft-player-photo) {
+.match-info {
+    max-width: 100%; /* never wider than the center column; js/display.js shrinks the round name */
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    line-height: 1;
+    color: var(--ct-muted);
+    white-space: nowrap;
+}
+
+.match-info br {
+    display: none;
+}
+
+#gameNumber::after {
+    content: " ·";
+}
+
+#roundName {
+    display: block;
+    margin-top: 8px;
+    font-family: var(--ct-font-display);
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ---------- pick cards ----------
+   Two layers on the same grid. Behind (.pick-section-background, z-index -1): the card itself,
+   chrome frame, hatch, role icon, player photo, active-slot effects and the name strip.
+   In front: the hero portrait (#hero-N) and the hero name (#hero-name-bg-N) over the strip. */
+.pick {
+    display: flex;
+    gap: var(--pick-gap);
+    min-width: 0;
+}
+
+.player-pick,
+.pick-section-background .pick > .media-container {
+    flex: 1 1 0;
+    min-width: 0;
     position: relative;
 }
 
+.pick-section-background {
+    position: absolute;
+    margin-top: 0;
+    top: calc(var(--band-top) + var(--ban-h) + var(--row-gap));
+    left: 0;
+    z-index: -1;
+}
+
+.blue-pick { --side: var(--ct-blue); --side-glow: var(--ct-blue-glow); }
+.red-pick { --side: var(--ct-red); --side-glow: var(--ct-red-glow); }
+
+.media-container {
+    position: relative;
+    overflow: hidden;
+}
+
+/* the card */
+.pick-section-background .pick > .media-container {
+    height: 100%;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    border-radius: var(--card-r);
+    background: var(--ct-hatch) padding-box, linear-gradient(var(--ct-slot), var(--ct-slot)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
+    transition: box-shadow 0.35s ease;
+}
+
+/* name strip: panel with a team-colour line on top, over every layer of the card */
+.pick-section-background .pick > .media-container::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--strip);
+    box-sizing: border-box;
+    z-index: 2;
+    background: var(--ct-panel);
+    border-top: 3px solid var(--side);
+}
+
+/* role icon (white art on transparent, centered in the portrait area) */
+.pick-section-background .media-container > img:not(.draft-player-photo) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--strip);
+    width: 100%;
+    height: calc(100% - var(--strip));
+    object-fit: contain;
+    filter: var(--icon-filter);
+    opacity: 0.3;
+    transition: opacity 0.35s ease;
+}
+
+/* active pick slot (.blue-picks / .red-picks from js/activePick.js): team ring and glow */
+.pick-section-background .media-container:is(.blue-picks, .red-picks) {
+    z-index: 1; /* ring and glow over the cards next to it */
+    box-shadow: 0 0 0 3px var(--side), 0 0 40px var(--side-glow);
+}
+
+/* ... and a sparkle in the top corner */
+.pick-section-background .media-container:is(.blue-picks, .red-picks)::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    aspect-ratio: 1;
+    z-index: 3;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C12.6 8 16 11.4 24 12C16 12.6 12.6 16 12 24C11.4 16 8 12.6 0 12C8 11.4 11.4 8 12 0Z' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 0 8px var(--ct-spark-glow));
+    animation: sparkle-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes sparkle-twinkle {
+    0%, 100% { transform: scale(0.8) rotate(0deg); }
+    50% { transform: scale(1.1) rotate(45deg); }
+}
+
+/* effect layers in the active slot (inserted by js/activePick.js). Each moving layer animates
+   transform only, so it stays on the GPU (AUDIT_OPTIMIZATION.md #2). */
 .pick-fx-backdrop,
 .pick-fx-glow {
     display: none;
@@ -441,46 +430,28 @@ p {
     display: block;
 }
 
-/* Backdrop: a subtle, low-opacity team-colour gradient drifting slowly behind the
-   player photo. The layer is 250% of the slot and slides from its top-left corner to
-   its bottom-right corner (-60% of its own size = -150% of the slot). */
+/* a faint team-colour sheen drifting behind the photo (250% of the slot, slides corner to corner) */
 .pick-fx-backdrop {
     top: 0;
     left: 0;
     width: 250%;
     height: 250%;
     will-change: transform;
+    background-image: linear-gradient(135deg, transparent 0%, var(--side-glow) 30%, transparent 50%, var(--side-glow) 72%, transparent 100%);
     animation: pick-backdrop 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 
-.blue-picks > .pick-fx-backdrop {
-    background-image: linear-gradient(135deg,
-            rgba(47, 111, 214, 0.06) 0%, rgba(63, 134, 238, 0.22) 30%, rgba(156, 200, 255, 0.1) 50%,
-            rgba(30, 80, 190, 0.24) 72%, rgba(47, 111, 214, 0.06) 100%);
-}
-
-.red-picks > .pick-fx-backdrop {
-    background-image: linear-gradient(135deg,
-            rgba(236, 138, 31, 0.06) 0%, rgba(245, 169, 43, 0.22) 30%, rgba(255, 214, 140, 0.1) 50%,
-            rgba(200, 95, 15, 0.24) 72%, rgba(236, 138, 31, 0.06) 100%);
-}
-
 @keyframes pick-backdrop {
-    from {
-        transform: translate(0, 0);
-    }
-
-    to {
-        transform: translate(-60%, -60%);
-    }
+    from { transform: translate(0, 0); }
+    to { transform: translate(-60%, -60%); }
 }
 
-/* Glow rising from the bottom of the slot up to about chest height, above the photo
-   and role icon. Layers, top to bottom: two sets of light sparks drifting upward, a
-   bright edge line, a breathing bloom and a soft base wash. The mask sits on this
-   wrapper, which never animates, and fades everything out before the face. */
+/* light rising from the name strip up to chest height, masked out before the face */
 .pick-fx-glow {
-    inset: 0;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--strip);
     z-index: 1;
     overflow: hidden;
     -webkit-mask-image: linear-gradient(to top, #000 0%, #000 22%, transparent 50%);
@@ -499,25 +470,15 @@ p {
     bottom: 0;
 }
 
-.blue-picks .pick-fx-base {
-    background: linear-gradient(to top, rgba(20, 70, 170, 0.45) 0%, rgba(20, 70, 170, 0) 30%);
+.pick-fx-base {
+    background: linear-gradient(to top, var(--side-glow) 0%, transparent 30%);
 }
 
-.red-picks .pick-fx-base {
-    background: linear-gradient(to top, rgba(170, 70, 10, 0.45) 0%, rgba(170, 70, 10, 0) 30%);
+.pick-fx-edge {
+    background: linear-gradient(to top, var(--side) 0%, var(--side) 1.2%, transparent 6%);
 }
 
-.blue-picks .pick-fx-edge {
-    background: linear-gradient(to top, rgba(225, 240, 255, 0.95) 0%, rgba(80, 145, 240, 0.85) 1.5%, rgba(80, 145, 240, 0) 7%);
-}
-
-.red-picks .pick-fx-edge {
-    background: linear-gradient(to top, rgba(255, 244, 220, 0.95) 0%, rgba(245, 160, 40, 0.9) 1.5%, rgba(245, 160, 40, 0) 7%);
-}
-
-/* Bloom: drawn at its largest size (190% x 52% of the slot, bottom-centred) and scaled
-   down from the bottom edge to its smallest (140% x 26%), so it breathes up towards the
-   chest and settles back. */
+/* bloom: drawn at its largest and scaled down from the bottom edge, so it breathes */
 .pick-fx-glow > .pick-fx-bloom {
     left: -45%;
     right: auto;
@@ -526,31 +487,16 @@ p {
     height: 52%;
     transform-origin: 50% 100%;
     will-change: transform;
+    background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--side-glow) 0%, var(--side-glow) 35%, transparent 85%);
     animation: pick-bloom 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 
-.blue-picks .pick-fx-bloom {
-    background: radial-gradient(ellipse 50% 100% at 50% 100%,
-            rgba(47, 111, 214, 0.85) 0%, rgba(63, 134, 238, 0.45) 40%, rgba(63, 134, 238, 0.12) 65%, rgba(63, 134, 238, 0) 85%);
-}
-
-.red-picks .pick-fx-bloom {
-    background: radial-gradient(ellipse 50% 100% at 50% 100%,
-            rgba(236, 138, 31, 0.9) 0%, rgba(245, 169, 43, 0.5) 40%, rgba(245, 169, 43, 0.14) 65%, rgba(245, 169, 43, 0) 85%);
-}
-
 @keyframes pick-bloom {
-    from {
-        transform: scale(0.7368, 0.5);
-    }
-
-    to {
-        transform: scale(1, 1);
-    }
+    from { transform: scale(0.7368, 0.5); }
+    to { transform: scale(1, 1); }
 }
 
-/* Sparks: tall repeating tiles that slide up by a whole number of tiles per loop,
-   so the loop is seamless (37x53 tiles move 2 tiles, 61x79 tiles move 1 tile). */
+/* sparks: repeating tiles sliding up a whole number of tiles per loop (seamless) */
 .pick-fx-sparks-a,
 .pick-fx-sparks-b {
     top: 0;
@@ -560,6 +506,7 @@ p {
 .pick-fx-sparks-a {
     height: calc(100% + 106px);
     background-size: 37px 53px;
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 1.1px, rgba(255, 255, 255, 0) 2px);
     animation: pick-sparks-a 3.4s linear infinite;
 }
 
@@ -567,341 +514,297 @@ p {
     height: calc(100% + 79px);
     background-size: 61px 79px;
     background-position: 19px 31px;
+    background-image: radial-gradient(circle, var(--ct-spark-glow) 0 1.5px, transparent 2.6px);
     animation: pick-sparks-b 3.4s linear infinite;
 }
 
-.pick-fx-sparks-a {
-    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 1.1px, rgba(255, 255, 255, 0) 2px);
-}
-
-.blue-picks .pick-fx-sparks-b {
-    background-image: radial-gradient(circle, rgba(170, 210, 255, 0.8) 0 1.5px, rgba(170, 210, 255, 0) 2.6px);
-}
-
-.red-picks .pick-fx-sparks-b {
-    background-image: radial-gradient(circle, rgba(255, 220, 150, 0.85) 0 1.5px, rgba(255, 220, 150, 0) 2.6px);
-}
-
 @keyframes pick-sparks-a {
-    to {
-        transform: translateY(-106px);
-    }
+    to { transform: translateY(-106px); }
 }
 
 @keyframes pick-sparks-b {
-    to {
-        transform: translateY(-79px);
-    }
+    to { transform: translateY(-79px); }
 }
 
-/* Ban glow on the active ban slot: a fixed inset shadow on a layer under the ban
-   portrait; only its opacity pulses (AUDIT_OPTIMIZATION.md #3). */
-.ban-container {
+/* player photo in the active slot (js/draftPlayerPhotos.js): replaces the role icon */
+.pick-section-background .pick .media-container img.draft-player-photo {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: calc(100% - var(--strip));
+    filter: none;
+    /* DRAFT PHOTO ZOOM from the controller (set on :root by draftPlayerPhotos.js) */
+    scale: var(--draft-photo-zoom, 1);
+    transform-origin: 50% 10%;
+    object-fit: cover;
+    object-position: 50% 10%;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.pick-section-background .media-container.has-player-photo:is(.blue-picks, .red-picks) > img.draft-player-photo {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.pick-section-background .media-container.has-player-photo:is(.blue-picks, .red-picks) > img:not(.draft-player-photo) {
+    opacity: 0;
+}
+
+/* front layer: portrait inside the frame, above the name strip */
+.pick-section:not(.pick-section-background) .media-container {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    right: 2px;
+    bottom: calc(var(--strip) + 2px);
+    border-radius: 0;
     isolation: isolate;
 }
 
-.bans::before {
-    content: '';
+.pick-section:not(.pick-section-background) .media-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+    display: block;
+    scale: 1.2;
+}
+
+/* hero name: a team-colour band hanging from the card's top corner (top-left on blue, top-right
+   on red), spelled downwards letter by letter; js/hero.js shows it (opacity) once a hero is in.
+   Same length on every card (75% of the art), solid at the top and fading out at the bottom;
+   the same colours in both themes, so the white text reads over any hero art. The fade sits on
+   the opaque hero art, so OBS composites it cleanly. */
+.hero-name {
+    position: absolute;
+    top: 2px;
+    width: 26px;
+    height: calc((100% - var(--strip)) * 0.75);
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0;
+    box-sizing: border-box;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.blue-hero-name {
+    left: 2px;
+    background: linear-gradient(180deg, #3a86bd 0%, #1b4a72 45%, rgba(27, 74, 114, 0) 100%);
+}
+
+.red-hero-name {
+    right: 2px;
+    background: linear-gradient(180deg, #bd3a5f 0%, #761b38 45%, rgba(118, 27, 56, 0) 100%);
+}
+
+.hero-name-text {
+    max-height: 100%;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-family: var(--ct-font-label);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); /* long names reach the faded end */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes wipeDown {
+    0% { clip-path: inset(0 0 100% 0); }
+    100% { clip-path: inset(0 0 0 0); }
+}
+
+.hero-portrait {
+    animation: wipeDown 0.4s ease-out 0.5s both;
+    transition: filter 0.5s ease;
+}
+
+.hero-portrait-silent {
+    animation: wipeDown 0.4s ease-out both;
+    transition: filter 0.5s ease;
+}
+
+@keyframes floatUpDown {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(15px); }
+}
+
+.float {
+    animation: floatUpDown 5s ease-in-out infinite;
+}
+
+/* glow once a hero has locked in (.portrait-glow from js/hero.js): a fixed team-colour layer
+   whose opacity pulses at each slot's own random rhythm (AUDIT_OPTIMIZATION.md #5) */
+.hero-portrait.float,
+.hero-portrait-silent.float {
+    filter: brightness(1.06) saturate(1.08);
+}
+
+.media-container.portrait-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 0%, transparent 50%, var(--side-glow) 100%);
+    animation: portrait-glow var(--glow-duration, 9s) ease-in-out var(--glow-delay, 0s) infinite;
+}
+
+@keyframes portrait-glow {
+    0%, 100% { opacity: 0; }
+    12% { opacity: 0.55; }
+    26% { opacity: 0.55; }
+    34% { opacity: 0; }
+    46% { opacity: 1; }
+    60% { opacity: 1; }
+    68% { opacity: 0.3; }
+    80% { opacity: 0.8; }
+    90% { opacity: 0; }
+}
+
+/* lock-in flash (.blue-select / .red-select for 1 s): team colour under the portrait,
+   only its opacity animates (AUDIT_OPTIMIZATION.md #3) */
+.media-container.blue-select::before,
+.media-container.red-select::before {
+    content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.7);
     opacity: 0;
-    animation: glow-pulse 1s infinite;
+    background: radial-gradient(ellipse at center, var(--side-glow) 0%, var(--side) 100%);
+    animation: select-flash 1s ease-out;
 }
 
-@keyframes glow-pulse {
-    50% {
-        opacity: 1;
-    }
+@keyframes select-flash {
+    50% { opacity: 1; }
 }
 
-
-.shake {
-    animation: shake 0.3s ease-in-out;
-}
-
-.grayscale {
-    filter: grayscale(100%);
-}
-
-@keyframes shake {
-    0% {
-        transform: translate(0, 10px);
-    }
-
-    20% {
-        transform: translate(-5px, 9px);
-    }
-
-    40% {
-        transform: translate(5px, 11px);
-    }
-
-    60% {
-        transform: translate(-3px, 9px);
-    }
-
-    80% {
-        transform: translate(3px, 11px);
-    }
-
-    100% {
-        transform: translate(0, 10px);
-    }
-}
-
-.pick-section-background {
-    position: absolute;
-    top: 70px;
-    z-index: -1;
-
-}
-
-.pick-section-background .blue-pick .media-container {
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.103);
-}
-
-.pick-section-background .red-pick .media-container {
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.103);
-}
-
-.pick-section-background .media-container:after {
-    content: '';
-    top: 0;
-    transform: translateX(100%);
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    z-index: 1;
-    animation: slide 1.5s infinite;
-
-    /* 
-  CSS Gradient - complete browser support from http://www.colorzilla.com/gradient-editor/ 
-  */
-    background: -webkit-linear-gradient(bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(128, 186, 232, 0) 99%, rgba(125, 185, 232, 0) 100%);
-    /* Chrome10+,Safari5.1+ */
-}
-
-/* No shimmer behind a locked hero: the portrait covers the slot (.filled from hero.js) */
-.pick-section-background .media-container.filled:after {
-    animation: none;
-    display: none;
-}
-
-/* animation */
-
-@keyframes slide {
-    0% {
-        transform: translateY(-100%);
-    }
-
-    100% {
-        transform: translateY(100%);
-    }
-}
-
-
-
-.pick-section-background .pick .media-container img {
-    filter: invert();
-}
-
-
-.ban {
+/* ---------- center column: trident, timer, phase label, sponsors ---------- */
+.pick-section:not(.pick-section-background) > .gap {
+    justify-content: flex-start;
     position: relative;
 }
 
-.team-logo,
-.team-logo p {
-    z-index: 1;
+.pick-section:not(.pick-section-background) > .gap::before {
+    content: "";
+    flex: none;
+    width: 120px;
+    height: 120px;
+    margin-top: 4px;
+    background: url("../Assets/storm/trident.png") center / contain no-repeat;
+    filter: drop-shadow(var(--ct-mark-shadow));
 }
-
-.logo-name-bg {
-    height: 100%;
-    width: 100%;
-    position: absolute;
-    z-index: -1;
-    opacity: 1;
-    filter: brightness(0.4);
-    left: 0;
-    top: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.logo-name-bg img {
-    width: 100%;
-    height: auto;
-    object-fit: cover;
-}
-
-.countdown {
-    font-size: 80px;
-}
-
-/* Timer and Progress Bar Design */
 
 .timer-container {
+    flex: none;
+    width: 100%;
+    height: 112px;
     display: flex;
     justify-content: center;
     align-items: center;
-    text-align: center;
-    width: 100%;
-    height: 200px;
-
 }
 
 .timer {
-    width: 100px;
-    font-size: 3.5rem;
-    font-family: monospace;
-    font-family: anton;
+    min-width: 150px;
+    text-align: center;
+    font-family: var(--ct-font-display);
+    font-weight: 900;
+    font-size: 104px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
-.progress-container {
-    width: 100%;
-    height: 5px;
-    position: relative;
-    display: flex;
-    justify-content: center;
-}
-
-.progress-track {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-}
-
-.progress-fill {
-    position: absolute;
-    height: 100%;
-    width: 100%;
-    background: radial-gradient(#6fa8f0, #87b9f5);
-    box-shadow: 0 0 10px #24314B;
-    left: 0;
-    right: 0;
-    margin: auto;
-    transform-origin: center;
-}
-
-/* Pick Identifier (Triangles) */
-
-#triangle-left {
-    width: 0;
-    height: 0;
-    border-top: 25px solid transparent;
-    border-right: 50px solid #87b9f5;
-    border-bottom: 25px solid transparent;
-    animation: bluePick 2s ease-in-out 2s infinite;
-    margin-right: 10px;
-    opacity: 1;
-    scale: 70%;
-}
-
+/* turn arrows (opacity set by js/activePick.js) */
+#triangle-left,
 #triangle-right {
     width: 0;
     height: 0;
-    border-top: 25px solid transparent;
-    border-left: 50px solid #f5a92b;
-    border-bottom: 25px solid transparent;
-    margin-left: 10px;
+    border-top: 13px solid transparent;
+    border-bottom: 13px solid transparent;
+}
+
+#triangle-left {
+    border-right: 22px solid var(--ct-blue);
+    margin-right: 6px;
+    animation: bluePick 2s ease-in-out 2s infinite;
+}
+
+#triangle-right {
+    border-left: 22px solid var(--ct-red);
+    margin-left: 6px;
     animation: redPick 2s ease-in-out 2s infinite;
-    opacity: 1;
-    scale: 70%;
 }
 
 @keyframes redPick {
-    0% {
-        transform: translateX(0);
-    }
-
-    40% {
-        transform: translateX(15px);
-    }
-
-    80% {
-        transform: translateX(0) rotateX(0deg);
-    }
-
-    90% {
-        transform: rotateX(90deg);
-    }
-
-    100% {
-        transform: rotateX(0deg);
-    }
+    0% { transform: translateX(0); }
+    40% { transform: translateX(12px); }
+    80% { transform: translateX(0) rotateX(0deg); }
+    90% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
 }
 
 @keyframes bluePick {
-    0% {
-        transform: translateX(0);
-    }
-
-    40% {
-        transform: translateX(-15px);
-    }
-
-    80% {
-        transform: translateX(0) rotateX(0deg);
-    }
-
-    90% {
-        transform: rotateX(90deg);
-    }
-
-    100% {
-        transform: rotateX(0deg);
-    }
+    0% { transform: translateX(0); }
+    40% { transform: translateX(-12px); }
+    80% { transform: translateX(0) rotateX(0deg); }
+    90% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
 }
 
-/* Design in gap of pickings */
+/* PICKING / BANNING, under a short chrome rule (the inline 60px height is overridden) */
+.pick-section:not(.pick-section-background) > .gap .phaseDiv {
+    flex: none;
+    height: auto !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
 
-.match-info {
-    margin-top: 30px;
-    text-align: center;
-    /* font-family: Roboto; */
-    font-size: 1.1rem;
-    font-weight: 900;
+.phaseDiv::before {
+    content: "";
+    width: 170px;
+    height: 2px;
+    margin: 6px 0 12px;
+    background: var(--ct-chrome);
+}
+
+#pickOrBan {
+    font-size: 15px;
+    font-weight: 700 !important;
+    letter-spacing: 0.34em;
+    line-height: 1;
+    color: var(--ct-ink);
+    white-space: nowrap;
 }
 
 .container {
+    flex: 1;
+    min-height: 0;
     width: 100%;
-    height: 100%;
 }
 
-.name-section .gap {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-.blue-score,
-.red-score {
-    display: flex;
-    align-items: center;
-    width: 50%;
-    height: 100%;
-    gap: 5px;
-    margin: 0 10px;
-}
-
-.red-score {
-    justify-content: right;
-}
-
-.score {
-    width: 40px;
-    height: 50%;
-}
-/* ---------- sponsor slideshow under DRAFTING (js/sponsorSlideshow.js) ---------- */
+/* ---------- center sponsor slideshow (js/sponsorSlideshow.js) ---------- */
 .center-sponsors {
     position: relative;
     width: 100%;
     height: 100%;
+    box-sizing: border-box;
 }
 
 .center-sponsors[hidden] {
@@ -915,8 +818,8 @@ p {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding-bottom: 10px;
+    gap: 10px;
+    padding: 14px 20px 6px;
     box-sizing: border-box;
     opacity: 0;
     transition: opacity 0.6s ease;
@@ -927,10 +830,10 @@ p {
 }
 
 .center-sponsors .sponsor-label {
-    color: rgb(0, 16, 31);
-    font-size: 0.75rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
+    color: var(--ct-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
     line-height: 1;
 }
 
@@ -938,75 +841,7 @@ p {
     display: none;
 }
 
-.center-sponsors .sponsor-slide img {
-    max-width: 85%;
-    height: 72px;
-    object-fit: contain;
-}
-
-
-/* ---------- center column layout ----------
-   GAME / MATCH / ROUND sits in the ban row's center box; the pick column below
-   starts with the timer, and the sponsor slideshow takes the rest. */
-.ban-section > .gap {
-    justify-content: center;
-}
-
-.ban-section .match-info {
-    margin-top: 0;
-    line-height: 1.25;
-}
-
-.pick-section:not(.pick-section-background) > .gap {
-    justify-content: flex-start;
-}
-
-.pick-section:not(.pick-section-background) > .gap .timer-container {
-    flex: none;
-    height: 70px; /* just fits the 56px digits and arrows */
-    margin-top: 0;
-}
-
-.pick-section:not(.pick-section-background) > .gap .phaseDiv {
-    flex: none;
-    height: 22px !important; /* overrides the inline 60px */
-}
-
-.pick-section:not(.pick-section-background) > .gap .container {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-}
-
-/* bigger sponsor slideshow in the freed-up space, set apart from DRAFTING by a short rule */
-.center-sponsors {
-    margin: 10px 0 0;
-    width: 100%;
-    height: calc(100% - 10px); /* margin included, so it doesn't spill past the column */
-    box-sizing: border-box;
-}
-
-/* short divider line between DRAFTING and the sponsors */
-.center-sponsors::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 15%;
-    right: 15%;
-    border-top: 2px solid rgba(0, 16, 31, 0.12);
-}
-
-.center-sponsors .sponsor-slide {
-    gap: 10px;
-    padding: 16px 24px 18px; /* breathing room from the divider, column edges and score bars */
-}
-
-.center-sponsors .sponsor-label {
-    font-size: 1rem;
-}
-
-/* logos fill all the space left inside the padding, under the label:
-   1 logo uses the whole row, 2 logos split it side by side */
+/* 1 logo uses the whole row, 2 logos split it */
 .center-sponsors .sponsor-logos {
     flex: 1;
     min-height: 0;
@@ -1026,58 +861,105 @@ p {
     object-fit: contain;
 }
 
-/* keep the timer digits' line box inside the shorter 70px timer row */
-.pick-section:not(.pick-section-background) > .gap .timer {
-    line-height: 1;
+/* ---------- player names on the cards' name bars, series pips in the middle ----------
+   The name row sits right under the cards; the names are lifted up onto the bars, and only the
+   pips stay in the row. */
+.blue-names,
+.red-names {
+    position: relative;
+    top: calc(3px - var(--strip));
+    align-self: start;
+    height: calc(var(--strip) - 3px);
+    display: flex;
+    gap: var(--pick-gap);
+    align-items: center;
+    min-width: 0;
 }
 
-/* ---------- Player photo in the active pick slot (js/draftPlayerPhotos.js) ---------- */
-/* The photo fades in while the slot is active (.blue-picks / .red-picks from activePick.js)
-   and replaces the role icon. The hero portrait in the foreground covers it on pick. */
-.pick-section-background .pick .media-container img.draft-player-photo {
+.blue-names { grid-column: 1; }
+.name-section > .gap { grid-column: 2; }
+
+.name {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 6px;
+    box-sizing: border-box;
+    text-align: center;
+    font-family: var(--ct-font-display);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.name-section .gap {
+    flex-direction: row;
+    justify-content: center;
+    gap: 40px;
+}
+
+.blue-score,
+.red-score {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* a game not won yet: an outlined diamond; won (js/display.js setScore): solid chrome */
+.score {
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    transform: rotate(45deg);
+    border: 1.5px solid var(--ct-muted);
+    transition: background 0.3s, border-color 0.3s;
+}
+
+.score.won {
+    border-color: transparent;
+    background: var(--ct-chrome);
+}
+
+/* ---------- progress bar (js/displayTimer.js scales it, js/activePick.js colours it) ---------- */
+.progress-container {
+    width: 100%;
+    height: var(--bar-h);
+    margin-bottom: var(--band-bottom);
+    box-sizing: border-box;
+    padding: 0 var(--band-x);
+}
+
+.progress-track {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--ct-slot);
+}
+
+.progress-fill {
     position: absolute;
     inset: 0;
-    filter: none;
-    /* DRAFT PHOTO ZOOM from the controller (set on :root by draftPlayerPhotos.js),
-       zooming towards the head near the top of the slot */
-    scale: var(--draft-photo-zoom, 1);
-    transform-origin: 50% 10%;
-    object-fit: cover;
-    object-position: 50% 10%;
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity 0.35s ease, transform 0.35s ease;
+    background: var(--ct-chrome);
+    transform-origin: center;
 }
 
-.pick-section-background .media-container > img:not(.draft-player-photo) {
-    transition: opacity 0.35s ease;
-}
-
-.pick-section-background .media-container.has-player-photo:is(.blue-picks, .red-picks) > img.draft-player-photo {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.pick-section-background .media-container.has-player-photo:is(.blue-picks, .red-picks) > img:not(.draft-player-photo) {
-    opacity: 0;
-}
-
-/* ---------- Lock-in reveal: player photos over the hero portraits (js/draftPlayerPhotos.js) ---------- */
-/* Shown for ~3s when the draft ends, before the outro. Opaque on purpose (see the
-   outro note in display.js): no translucent layers over the hero art in OBS. */
+/* ---------- lock-in reveal: player photos over the hero portraits (js/draftPlayerPhotos.js) ----------
+   Opaque on purpose (no translucent layers over the hero art in OBS). */
 .lockin-card {
     position: absolute;
     inset: 0;
-    z-index: 3; /* above the hero portrait, below the hero name bar (z-index 100) */
+    z-index: 3; /* above the portrait, below the hero name (z-index 100) */
     overflow: hidden;
-}
-
-.lockin-blue {
-    background: linear-gradient(160deg, #e6effc 0%, #bcd4f6 55%, #8db4ee 100%);
-}
-
-.lockin-red {
-    background: linear-gradient(160deg, #fdf1de 0%, #f8d9a8 55%, #f1b964 100%);
+    background: var(--ct-hatch), var(--ct-slot);
 }
 
 .pick-section .media-container .lockin-card img {
@@ -1095,20 +977,261 @@ p {
 
 /* team-colour light from below, with a bright edge line */
 .lockin-card::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
+    background:
+        linear-gradient(to top, var(--side) 0%, var(--side) 1.2%, transparent 6%),
+        linear-gradient(to top, var(--side-glow) 0%, transparent 40%);
 }
 
-.lockin-blue::after {
-    background:
-        linear-gradient(to top, rgba(225, 240, 255, 0.95) 0%, rgba(80, 145, 240, 0.9) 1.5%, rgba(80, 145, 240, 0) 7%),
-        linear-gradient(to top, rgba(47, 111, 214, 0.7) 0%, rgba(47, 111, 214, 0.25) 22%, rgba(47, 111, 214, 0) 42%);
+/* player photo frame in front of the hero art: camera layout only (js/draftPlayerPhotos.js) */
+.cam-photo {
+    display: none;
 }
 
-.lockin-red::after {
-    background:
-        linear-gradient(to top, rgba(255, 244, 220, 0.95) 0%, rgba(245, 160, 40, 0.9) 1.5%, rgba(245, 160, 40, 0) 7%),
-        linear-gradient(to top, rgba(236, 138, 31, 0.75) 0%, rgba(236, 138, 31, 0.28) 22%, rgba(236, 138, 31, 0) 42%);
+/* =====================================================================================
+   Camera layout (<html data-layout="camera">, js/draftLayout.js): the draft is a band at
+   the bottom over a scrim, everything above it stays transparent for the camera feed.
+   No caster cams (js/casterCamsDisplay.js), no center slideshow (the top strip still shows
+   when the controller picks it). Spec: the DraftCam / DraftCamDark artboards.
+   Band: plates 704-784, picks 800-1056 (149 x 256), center box 840-1080 x 696-792.
+   ===================================================================================== */
+:root[data-layout="camera"] {
+    --band-top: 8px;
+    --band-x: 32px;
+    --center-w: 240px;
+    --ban-h: 80px;
+    --row-gap: 16px;
+    --pick-h: 256px;
+    --names-h: 0px;
+    --bar-h: 0px;
+    --band-bottom: 24px;
+    --strip: 58px;
+}
+
+/* scrim (and the holo smears) only behind the band */
+[data-layout="camera"] .ct-ground {
+    top: auto;
+    height: 470px;
+    background: linear-gradient(to top, var(--ct-scrim) 0%, var(--ct-scrim) 62%, transparent 100%);
+}
+
+[data-layout="camera"] .ct-ground::after,
+[data-layout="camera"] .container,
+[data-layout="camera"] .phaseDiv::before {
+    display: none;
+}
+
+[data-layout="camera"] .pick-section:not(.pick-section-background) {
+    position: relative;
+    margin-bottom: var(--band-bottom);
+}
+
+/* ---- team plates: logo, side label, name, bans ---- */
+[data-layout="camera"] .ban {
+    gap: 6px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: linear-gradient(var(--ct-panel), var(--ct-panel)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
+}
+
+[data-layout="camera"] .team-name {
+    height: 56px;
+    grid-template-columns: 54px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 6px;
+}
+
+[data-layout="camera"] .red-ban .team-name {
+    grid-template-columns: minmax(0, 1fr) 54px;
+}
+
+[data-layout="camera"] .team-logo {
+    width: 54px;
+    height: 54px;
+    align-self: center;
+    padding: 8px !important;
+}
+
+[data-layout="camera"] .team-name::before {
+    font-size: 11px;
+}
+
+[data-layout="camera"] .team-name p {
+    font-size: 28px;
+    line-height: 1;
+}
+
+[data-layout="camera"] .ban-container {
+    width: 56px;
+    height: 56px;
+}
+
+/* GAME · MATCH and the round under the trident (body y 240 = screen y 936) */
+[data-layout="camera"] .ban-section {
+    position: relative;
+}
+
+[data-layout="camera"] .ban-section > .gap {
+    position: absolute;
+    top: calc(240px - var(--band-top));
+    left: calc(50% - var(--center-w) / 2);
+    width: var(--center-w);
+}
+
+[data-layout="camera"] .match-info {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+}
+
+[data-layout="camera"] #roundName {
+    font-size: 30px;
+    margin-top: 6px;
+}
+
+/* ---- center: timer box at the top of the band, then the trident ---- */
+[data-layout="camera"] .pick-section:not(.pick-section-background) > .gap {
+    position: absolute;
+    top: calc(-1 * (var(--band-top) + var(--ban-h) + var(--row-gap)));
+    left: calc(50% - var(--center-w) / 2);
+    width: var(--center-w);
+    height: 230px;
+}
+
+[data-layout="camera"] .timer-container {
+    order: 1;
+    height: 96px;
+    box-sizing: border-box;
+    padding-bottom: 22px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: linear-gradient(var(--ct-panel), var(--ct-panel)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
+}
+
+[data-layout="camera"] .timer {
+    min-width: 84px;
+    font-size: 58px;
+}
+
+[data-layout="camera"] #triangle-left,
+[data-layout="camera"] #triangle-right {
+    border-top-width: 9px;
+    border-bottom-width: 9px;
+}
+
+[data-layout="camera"] #triangle-left { border-right-width: 15px; }
+[data-layout="camera"] #triangle-right { border-left-width: 15px; }
+
+[data-layout="camera"] .pick-section:not(.pick-section-background) > .gap .phaseDiv {
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+}
+
+[data-layout="camera"] #pickOrBan {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+}
+
+[data-layout="camera"] .pick-section:not(.pick-section-background) > .gap::before {
+    order: 2;
+    margin-top: 14px;
+}
+
+/* ---- pick cards (side by side, flush with the screen edges, like classic): hero art fading
+   out at the bottom, player photo in front ---- */
+[data-layout="camera"] .pick-section:not(.pick-section-background) .media-container {
+    bottom: auto;
+    height: 82%;
+}
+
+[data-layout="camera"] .pick-section:not(.pick-section-background) .media-container > img {
+    object-position: 50% 12%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+[data-layout="camera"] .cam-photo {
+    display: block;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    right: 2px;
+    bottom: calc(var(--strip) + 2px);
+    z-index: 1; /* over the hero art, under the hero name */
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Only while the slot is picking (.slot-active from js/activePick.js): the photo rises out of
+   the name bar with a small overshoot, then a chrome sheen sweeps across the card; when the
+   turn moves on it drops back down. Transform only, no opacity (OBS greys half-transparent
+   pixels), and out of the frame it is clipped. */
+[data-layout="camera"] .cam-photo > img.draft-player-photo {
+    translate: 0 105%;
+    transition: translate 0.35s cubic-bezier(0.55, 0, 0.75, 0.2);
+}
+
+[data-layout="camera"] .player-pick.slot-active > .cam-photo > img.draft-player-photo {
+    translate: 0 0;
+    transition: translate 0.65s cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}
+
+[data-layout="camera"] .cam-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.5) 48%, rgba(200, 238, 245, 0.35) 52%, transparent 65%);
+    translate: -110% 0;
+}
+
+[data-layout="camera"] .player-pick.slot-active > .cam-photo::after {
+    animation: photo-sheen 0.9s ease-out 0.4s both;
+}
+
+@keyframes photo-sheen {
+    from { translate: -110% 0; }
+    to { translate: 110% 0; }
+}
+
+/* in the front frame the photo is sized and placed in px by js/draftPlayerPhotos.js */
+[data-layout="camera"] .cam-photo > img.draft-player-photo {
+    position: absolute;
+    display: block;
+    max-width: none;
+    filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.35));
+}
+
+[data-layout="camera"] .cam-photo > img:not([src]) {
+    display: none;
+}
+
+/* the name row (pips) laid over the bottom of the cards; the names land on the name bars */
+[data-layout="camera"] .name-section {
+    position: absolute;
+    left: 0;
+    top: calc(var(--band-top) + var(--ban-h) + var(--row-gap) + var(--pick-h));
+    height: var(--strip);
+}
+
+/* series pips under the round name, level with the name bars */
+[data-layout="camera"] .name-section .gap {
+    gap: 24px;
+    translate: 0 -100%;
+}
+
+/* thin timer bar along the bottom edge */
+[data-layout="camera"] .progress-container {
+    position: absolute;
+    left: 0;
+    bottom: 10px;
+    height: 4px;
+    margin: 0;
 }

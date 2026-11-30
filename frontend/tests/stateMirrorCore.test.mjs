@@ -42,7 +42,7 @@ test("reset clears draft data but keeps event setup", () => {
   assert.equal(w["heroPick-1"], null);
   assert.equal(w["logo-blue"], null);
   assert.equal(w["phase-number"], null);
-  for (const kept of ["sponsors", "caster-layout", "caster-link-1", "casters", "waiting-schedule", "series-race"]) {
+  for (const kept of ["sponsors", "caster-layout", "caster-link-1", "casters", "waiting-schedule", "series-race", "overlay-theme", "draft-layout"]) {
     assert.equal(kept in w, false, kept);
     assert.equal(RESET_KEYS.includes(kept), false, kept);
   }
@@ -69,4 +69,16 @@ test("caster cams keep defaults missing", () => {
   assert.equal(w["caster-x-1"], null);
   assert.equal(w["caster-y-1"], "-20");
   assert.equal(w["caster-name-2"], null);
+});
+
+test("overlay theme stores light or dark only", () => {
+  assert.deepEqual(asMap(mirrorWrites({ type: "overlay-theme", value: "light" })), { "overlay-theme": "light" });
+  assert.deepEqual(asMap(mirrorWrites({ type: "overlay-theme", value: "dark" })), { "overlay-theme": "dark" });
+  assert.deepEqual(mirrorWrites({ type: "overlay-theme", value: "neon" }), []);
+  assert.deepEqual(mirrorWrites({ type: "overlay-theme-request" }), []);
+});
+
+test("draft layout stores classic or camera only", () => {
+  assert.deepEqual(asMap(mirrorWrites({ type: "draft-layout", value: "camera" })), { "draft-layout": "camera" });
+  assert.deepEqual(mirrorWrites({ type: "draft-layout", value: "wide" }), []);
 });

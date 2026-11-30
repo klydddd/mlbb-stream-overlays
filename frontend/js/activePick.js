@@ -41,6 +41,7 @@ function applyPhase(phase, { onLoad = false } = {}) {
   const v = phaseVisual(n);
   document.querySelectorAll(".bans").forEach((el) => el.classList.remove("bans"));
   document.querySelectorAll(".blue-picks, .red-picks").forEach((el) => el.classList.remove("blue-picks", "red-picks"));
+  document.querySelectorAll(".player-pick.slot-active").forEach((el) => el.classList.remove("slot-active"));
 
   v.bans.forEach((i) => document.querySelector(`.ban-${i}`)?.classList.add("bans"));
   [[v.bluePicks, "blue-picks"], [v.redPicks, "red-picks"]].forEach(([slots, cls]) => {
@@ -49,6 +50,8 @@ function applyPhase(phase, { onLoad = false } = {}) {
       if (!div) return;
       ensurePickFx(div);
       div.classList.add(cls);
+      // the front slot too: the camera layout shows the player photo there (css/display.css)
+      document.getElementById(`hero-${i}`)?.parentElement.classList.add("slot-active");
     });
   });
 
@@ -56,7 +59,8 @@ function applyPhase(phase, { onLoad = false } = {}) {
   if (phaseTexts.textContent !== "LOCKED IN") phaseTexts.textContent = v.label;
   bluePickIdentifier.style.opacity = v.blueArrow;
   redPickIdentifier.style.opacity = v.redArrow;
-  if (v.bar || n < 1) progressBar.style.background = v.bar;
+  // "blue" / "red" in the phase's bar colour mean the theme's team colours (css/chrome.css)
+  if (v.bar || n < 1) progressBar.style.background = v.bar.replace(/\b(blue|red)\b/g, "var(--ct-$1)");
 }
 
 const readPhase = () => {
