@@ -69,6 +69,7 @@ Copy the series-race pattern (`js/seriesRace.js`, `js/seriesRaceController.js`) 
 - Picks become about 149×256. The hero art fades out at the bottom, and the player photo stands in front of it on the name bar (player name large, hero small).
   `js/draftPlayerPhotos.js` already places `player-photo-N` in the pick slots, but only while a slot is active and behind the hero. In the camera layout, keep it visible and put it in front. Reuse the head alignment, zoom and offset (`photo-zoom-N` etc.) from `js/heroesDisplay.js`.
 - In OBS, check that the camera-feed source behind the browser source lines up with the band.
+- Decided against the artboard (keep these): the player photo shows only on the slot that's picking (rises in, drops back), pick cards run flush to the screen edges (≈162 px, not 149), and the hero name stays on the classic vertical ribbon. The series pips sit under the round name, not in the plates.
 
 **Day 4: heroes lineup** ([Heroes](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Heroes))
 - Take the fixed 1920×1080 stage (`fitStage`) back from the stash first, then restyle: chrome team plates, a two-tone ribbon, and cards with a role chip and hero plus player name. Keep the player photo layer (`.card-photo`).

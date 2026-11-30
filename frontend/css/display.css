@@ -1018,6 +1018,13 @@ p {
     background: linear-gradient(to top, var(--ct-scrim) 0%, var(--ct-scrim) 62%, transparent 100%);
 }
 
+/* the smears are laid out for the full 1080 stage; fade them in like the scrim so the
+   ground's top edge doesn't cut them off in a hard line */
+[data-layout="camera"] .ct-ground .holo {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+}
+
 [data-layout="camera"] .ct-ground::after,
 [data-layout="camera"] .container,
 [data-layout="camera"] .phaseDiv::before {
@@ -1072,14 +1079,14 @@ p {
     height: 56px;
 }
 
-/* GAME · MATCH and the round under the trident (body y 240 = screen y 936) */
+/* GAME · MATCH and the round under the trident (body y 260 = screen y 956) */
 [data-layout="camera"] .ban-section {
     position: relative;
 }
 
 [data-layout="camera"] .ban-section > .gap {
     position: absolute;
-    top: calc(240px - var(--band-top));
+    top: calc(260px - var(--band-top));
     left: calc(50% - var(--center-w) / 2);
     width: var(--center-w);
 }
@@ -1142,6 +1149,8 @@ p {
 
 [data-layout="camera"] .pick-section:not(.pick-section-background) > .gap::before {
     order: 2;
+    width: 140px;
+    height: 140px;
     margin-top: 14px;
 }
 
