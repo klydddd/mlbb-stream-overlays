@@ -4,21 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preload" href="Assets/fonts/Anton-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="css/fonts.css?v=2">
     <link rel="stylesheet" href="css/chrome.css?v=3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="css/heroes-display.css?v=33">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/heroes-display.css?v=34">
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <title>Heroes Display</title>
 </head>
 
 <body>
     <div class="stage">
+
+        <!-- Chrome Trident backdrop (css/chrome.css): ground + holo smears -->
+        <div class="hd-ground" aria-hidden="true">
+            <div class="holo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
 
         <!-- Sponsor strip across the top (js/sponsorStrip.js), same logos as the other overlays.
              While it has logos, .stage gets .has-strip and the lineup below shrinks to fit under it. -->
@@ -45,43 +47,48 @@
 
         <!-- Corner labels -->
         <div class="corner corner-left">
-            <span class="chevrons">&#9654;&#9654;</span>
+            <span class="diamond chrome-fill"></span>
             <span id="hd-round-name">PLAYOFFS</span>
-            <span class="chevrons outline">&#9655;&#9655;</span>
         </div>
         <div class="corner corner-right">
-            <span class="chevrons">&#9654;&#9654;</span>
             <span>MATCH <span id="hd-match-number">0</span> &middot; GAME <span id="hd-game-number">0</span></span>
-            <span class="spark">&#10033;</span>
+            <span class="diamond chrome-fill"></span>
         </div>
 
-        <!-- Header: team plates + center logo -->
+        <!-- Header: team plates (logo, side, name, series pips) + trident -->
         <header class="header">
             <div class="team-plate blue">
                 <div class="plate-logo" id="hd-logo-blue"></div>
-                <div class="plate-name"><span id="hd-blue-team-name">BLUE TEAM</span></div>
-                <div class="plate-pips" id="hd-pips-blue">
-                    <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                <div class="plate-text">
+                    <span class="plate-side">BLUE SIDE</span>
+                    <div class="plate-name chrome-text"><span id="hd-blue-team-name">BLUE TEAM</span></div>
+                    <div class="plate-pips" id="hd-pips-blue">
+                        <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                    </div>
                 </div>
             </div>
 
             <div class="center-logo">
-                <img src="Assets/defaults/GD LOGO.png" alt="">
+                <img src="Assets/storm/trident.png" alt="">
+                <span class="sparkle" aria-hidden="true"></span>
             </div>
 
             <div class="team-plate red">
-                <div class="plate-pips" id="hd-pips-red">
-                    <span class="pip"></span><span class="pip"></span><span class="pip"></span>
-                </div>
-                <div class="plate-name"><span id="hd-red-team-name">RED TEAM</span></div>
                 <div class="plate-logo" id="hd-logo-red"></div>
+                <div class="plate-text">
+                    <span class="plate-side">RED SIDE</span>
+                    <div class="plate-name chrome-text"><span id="hd-red-team-name">RED TEAM</span></div>
+                    <div class="plate-pips" id="hd-pips-red">
+                        <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                    </div>
+                </div>
             </div>
         </header>
 
         <!-- Ribbon -->
         <div class="ribbon">
-            <div class="ribbon-dark"><span id="hd-ribbon-round">PLAYOFFS</span></div>
-            <div class="ribbon-gold"><span>MATCH <span id="hd-ribbon-match">0</span> GAME <span id="hd-ribbon-game">0</span></span></div>
+            <div class="ribbon-round"><span id="hd-ribbon-round">PLAYOFFS</span></div>
+            <div class="ribbon-match chrome-fill"><span>MATCH <span id="hd-ribbon-match">0</span> &middot; GAME <span id="hd-ribbon-game">0</span></span></div>
         </div>
 
         <!-- Hero cards: populated by js/heroesDisplay.js -->
@@ -92,7 +99,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/heroesDisplay.js?v=43"></script>
+    <script type="module" src="js/heroesDisplay.js?v=44"></script>
     <script type="module" src="js/overlayTheme.js?v=2"></script>
 </body>
 

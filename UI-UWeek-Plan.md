@@ -73,6 +73,7 @@ Copy the series-race pattern (`js/seriesRace.js`, `js/seriesRaceController.js`) 
 
 **Day 4: heroes lineup** ([Heroes](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Heroes))
 - Take the fixed 1920×1080 stage (`fitStage`) back from the stash first, then restyle: chrome team plates, a two-tone ribbon, and cards with a role chip and hero plus player name. Keep the player photo layer (`.card-photo`).
+- Done. `fitStage` was already in `f417408`, so nothing came from the stash. Role chips are on (`SHOW_ROLES = true`). The page now paints its own ground and holo (`.hd-ground`), which wipes in on the intro and out last on the outro, together with the trident.
 
 **Day 5: in-game HUD** ([Game](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Game))
 - Restyle `css/gameDisplay.css` only. All positions stay as they are (scoreboard 337→1920 × 87, casters 1507/87, map type 1507/136). Over a live game the HUD must stay readable in Pearl too, so test it on real footage.

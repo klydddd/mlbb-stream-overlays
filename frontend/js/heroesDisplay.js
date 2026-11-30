@@ -12,9 +12,8 @@ import { measureHead, framePhoto, createPhotoSettings } from "./photoFraming.js?
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 
-// Role icons (small corner icon + big faded glyph on empty cards). Off for now;
-// set to true to bring them back.
-const SHOW_ROLES = false;
+// Role icons: a chip in the card's top corner + a big faded glyph on empty cards.
+const SHOW_ROLES = true;
 
 const ROLE_IMG = {
   EXP: "Assets/defaults/EXP.png",
@@ -317,10 +316,13 @@ function playOutro(done) {
   go(document.querySelector(".ribbon"), [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 50% 0 50%)" }], 250, 320);
   go(document.querySelector(".team-plate.blue"), [{ translate: "0 0" }, { translate: "-1100px 0" }], 380, 450);
   go(document.querySelector(".team-plate.red"), [{ translate: "0 0" }, { translate: "1100px 0" }], 380, 450);
+  go(document.querySelector(".center-logo"), [{ translate: "0 0" }, { translate: "0 -320px" }], 380, 420);
   document.querySelectorAll(".corner").forEach((el) =>
     go(el, [{ translate: "0 0" }, { translate: "0 -90px" }], 420, 320));
   const strip = document.getElementById("hd-sponsors");
   if (strip && !strip.hidden) go(strip, [{ translate: "0 0" }, { translate: "0 -110%" }], 480, 320);
+  const ground = document.querySelector(".hd-ground"); // backdrop wipes up last
+  go(ground, [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], end, 300);
   setTimeout(done, end + 60);
 }
 
