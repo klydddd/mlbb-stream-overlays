@@ -286,8 +286,12 @@ if (switchBtn) {
 //   timer RESET               -> heroes-display.html goes back to display.html
 //   SHOW INGAME button        -> the overlay goes to gameDisplay.html
 //   SHOW CAMS button          -> the overlay goes to cams.html
+//   SHOW TACTICAL / TECHNICAL PAUSE -> the overlay goes to pause.html
 // (pages and rules: js/overlayChain.js)
-const SWITCH_TYPES = { heroes: "show-heroes-display", ingame: "show-ingame-display", cams: "show-cams-display" };
+const SWITCH_TYPES = {
+  heroes: "show-heroes-display", ingame: "show-ingame-display", cams: "show-cams-display",
+  "tactical-pause": "show-tactical-pause", "technical-pause": "show-technical-pause",
+};
 window.addEventListener("draft-display-switch", (e) => {
   if (e.detail?.remote) return; // the other controller already told the displays
   const msg = { type: SWITCH_TYPES[e.detail?.target] || "show-draft-display" };
@@ -323,6 +327,12 @@ document.getElementById("show-ingame-display")?.addEventListener("click", () => 
 });
 document.getElementById("show-cams-display")?.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "cams" } }));
+});
+document.getElementById("show-tactical-pause")?.addEventListener("click", () => {
+  window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "tactical-pause" } }));
+});
+document.getElementById("show-technical-pause")?.addEventListener("click", () => {
+  window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "technical-pause" } }));
 });
 document.getElementById("show-draft-display")?.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "draft" } }));

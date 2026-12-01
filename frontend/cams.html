@@ -10,21 +10,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/cams.css?v=15">
+    <link rel="stylesheet" href="css/cams.css?v=17">
     <title>Caster Cams</title>
 </head>
 
 <!-- Caster cams screen (OBS browser source, 1920x1080, Chrome Trident backdrop).
-     Sponsor strip on top (js/sponsorStrip.js), the 1 or 2 caster cams from the controller's
-     CASTER CAMS panel (js/casterCamsDisplay.js), and the next match from the WAITING
-     schedule (js/camsDisplay.js). -->
-<body data-cam-page="cams">
+     Sponsor strip on top (js/sponsorStrip.js), empty transparent space for cameras placed in
+     OBS, and the match card from the WAITING schedule at the bottom (js/camsDisplay.js). -->
+<body>
     <div class="stage" id="stage">
-
-        <!-- Chrome Trident backdrop (css/cams.css): ground + holo smears -->
-        <div class="cams-ground" aria-hidden="true">
-            <div class="holo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
 
         <div class="cams-sponsors" id="cams-sponsors" hidden>
             <div class="sponsor-group" data-group="partner" hidden>
@@ -42,18 +36,6 @@
             <div class="sponsor-group" data-group="monitor" hidden>
                 <span class="sponsor-group-label">OFFICIAL MONITOR</span>
                 <div class="sponsor-group-logos"></div>
-            </div>
-        </div>
-
-        <!-- same ids/classes as display.html, so js/casterCamsDisplay.js drives both -->
-        <div class="caster-cams" id="caster-cams" data-report="chain" hidden>
-            <div class="caster-cam" hidden>
-                <div class="caster-cam-frame"><iframe title="Caster 1 camera" allow="autoplay; fullscreen" scrolling="no"></iframe></div>
-                <div class="caster-cam-name">CASTER</div>
-            </div>
-            <div class="caster-cam" hidden>
-                <div class="caster-cam-frame"><iframe title="Caster 2 camera" allow="autoplay; fullscreen" scrolling="no"></iframe></div>
-                <div class="caster-cam-name">CASTER</div>
             </div>
         </div>
 
@@ -94,8 +76,7 @@
         </div>
     </template>
 
-    <script type="module" src="js/casterCamsDisplay.js?v=8"></script>
-    <script type="module" src="js/camsDisplay.js?v=16"></script>
+    <script type="module" src="js/camsDisplay.js?v=19"></script>
     <script type="module" src="js/overlayTheme.js?v=2"></script>
 </body>
 

@@ -50,15 +50,6 @@ body {
     box-shadow: var(--ct-shadow);
 }
 
-/* ---------- background: ground everywhere except the video box ---------- */
-.wt-ground {
-    position: absolute;
-    inset: 0;
-    background: var(--ct-ground);
-    clip-path: path(evenodd, "M0 0H1920V1080H0Z M50 273H1202V921H50Z");
-    pointer-events: none;
-}
-
 /* ---------- side texts ---------- */
 .side-text {
     position: absolute;

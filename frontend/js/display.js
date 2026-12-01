@@ -1,6 +1,6 @@
 import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=4";
 import { onMessage } from "./websocketClient.js?v=2";
-import { goTo } from "./overlayChain.js";
+import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=2";
 
@@ -86,6 +86,10 @@ function handleIncomingMessage(data) {
     case "show-cams-display":
       // SHOW CAMS on the controller: outro, then the caster cams screen
       playOutro(() => goTo("cams.html"));
+      return;
+    case "show-tactical-pause":
+    case "show-technical-pause":
+      playOutro(() => goTo(PAGE_FOR[data.type]));
       return;
     case "show-heroes-display":
       // Last phase countdown finished: play the outro, then switch to the lineup screen (same room)
@@ -290,7 +294,6 @@ function playOutro(done) {
     ".pick-section": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],             // wipe down
     ".name-section": ["inset(-60px 0 -20px 0)", "inset(100% 0 -20px 0)"],  // wipe down
     ".progress-container": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],
-    ".ct-ground": ["inset(0 0 0 0)", "inset(0 0 100% 0)"],                 // backdrop wipes up last
   };
   Object.entries(CLIP).forEach(([sel, [from]]) => {
     document.querySelectorAll(sel).forEach((el) => (el.style.clipPath = from));
@@ -484,7 +487,6 @@ const INTRO_CLIP = {
   ".pick-section": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
   ".name-section": ["inset(100% 0 -20px 0)", "inset(-60px 0 -20px 0)"],
   ".progress-container": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
-  ".ct-ground": ["inset(0 0 100% 0)", "inset(0 0 0 0)"],
 };
 
 // Shut the panels right away, so the finished layout never flashes before the intro starts

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link rel="stylesheet" href="css/chrome.css?v=4">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pause.css?v=2">
+    <title>Pause</title>
+</head>
+
+<!-- Pause screen (OBS browser source, 1920x1080, transparent behind the panel).
+     pause.html#tactical = TACTICAL PAUSE, pause.html#technical = TECHNICAL PAUSE.
+     Reached from the draft source with SHOW TACTICAL PAUSE / SHOW TECHNICAL PAUSE
+     (js/overlayChain.js); js/pauseDisplay.js. -->
+<body>
+    <div class="stage" id="stage">
+        <div class="pause-card chrome-frame" id="pause-card">
+            <span class="sparkle pause-sparkle" aria-hidden="true"></span>
+            <!-- league logo if the file exists, else the trident -->
+            <img class="pause-logo" src="Assets/gameProper/league-logo.png" alt="" onerror="this.onerror = null; this.src = 'Assets/storm/trident.png'">
+            <div class="pause-line"><span class="pause-title chrome-text" id="pause-title">TACTICAL PAUSE</span></div>
+            <div class="pause-line"><span class="pause-sub" id="pause-sub">THE GAME WILL RESUME SHORTLY</span></div>
+        </div>
+    </div>
+
+    <script type="module" src="js/pauseDisplay.js?v=1"></script>
+    <script type="module" src="js/overlayTheme.js?v=2"></script>
+</body>
+
+</html>

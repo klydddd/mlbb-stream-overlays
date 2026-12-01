@@ -26,8 +26,11 @@ const CHAIN_KEY = "obs-cam-chain";         // names of the draft source(s) found
 const CAMS = [1, 2];
 const camName = (n) => `Caster Cam ${n}`;
 const FEED = { width: 1280, height: 720 };
-const CHAIN_PAGE = /\/(display|cams|heroes-display|gameDisplay)\.html$/i;
-const PAGE_OF_TARGET = { draft: "draft", cams: "cams", heroes: "heroes", ingame: "ingame" };
+const CHAIN_PAGE = /\/(display|cams|heroes-display|gameDisplay|pause)\.html$/i;
+const PAGE_OF_TARGET = {
+  draft: "draft", cams: "cams", heroes: "heroes", ingame: "ingame",
+  "tactical-pause": "pause", "technical-pause": "pause", // no cams: they stay hidden
+};
 
 const $ = (id) => document.getElementById(id);
 const button = $("caster-obs-toggle");

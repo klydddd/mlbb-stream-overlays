@@ -1,13 +1,14 @@
-// Caster cams screen (cams.html). The cams themselves are js/casterCamsDisplay.js;
-// this file scales the stage, mounts the sponsor strip and shows the next match.
+// Cams screen (cams.html): no caster cams of its own, the space above the match card is left
+// transparent for cameras placed in OBS. This file scales the stage, mounts the sponsor strip
+// and shows the next match.
 // Reached from the draft source with SHOW CAMS, or used as its own OBS source.
 //
 // Match card: rotates through the WAITING schedule (localStorage "waiting-schedule",
 // message { type: "waiting-schedule", matches }); see "Match card rotation" below.
 //
 // On connect it sends { type: "waiting-request" } (js/waitingController.js resends the
-// schedule) and { type: "cams-request" } (js/casterCams.js and js/sponsors.js resend
-// the cams and the sponsor logos), so an OBS on another PC gets the current state.
+// schedule) and { type: "cams-request" } (js/sponsors.js resends the sponsor logos),
+// so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
 import { mountStateMirror } from "./stateMirror.js?v=2";
@@ -15,7 +16,7 @@ import { mountStateMirror } from "./stateMirror.js?v=2";
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
-import { followSwitch } from "./overlayChain.js?v=2";
+import { followSwitch } from "./overlayChain.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -268,11 +269,7 @@ function playOutro(done) {
     end = Math.max(end, delay + duration);
   };
   run($("next-match"), [{ transform: "none" }, { transform: "translateY(calc(100% + 40px))" }], 0, 420);
-  document.querySelectorAll(".caster-cam").forEach((cam, i) =>
-    run(cam, [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], 80 + i * 90, 420));
   run($("cams-sponsors"), [{ transform: "none" }, { transform: "translateY(-100%)" }], 160, 380);
-  // backdrop wipes up last
-  run(document.querySelector(".cams-ground"), [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], end, 300);
   setTimeout(done, end + 60);
 }
 

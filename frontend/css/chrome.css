@@ -24,10 +24,8 @@
     --ct-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
     --ct-mark-shadow: 0 0 30px rgba(196, 223, 238, 0.35);
     --ct-spark-glow: rgba(196, 223, 238, 0.95);
-    --ct-scrim: rgba(7, 9, 14, 0.88);  /* under the draft band over a camera feed */
     --ct-holo-opacity: 0.2;
     --ct-holo-blend: screen;
-    --ct-watermark: 0.06;
     --ct-hatch: repeating-linear-gradient(135deg, transparent 0 11px, rgba(124, 121, 112, 0.10) 11px 12px);
 
     --ct-font-display: "Cinzel", Georgia, serif;
@@ -51,10 +49,8 @@
     --ct-shadow: 0 14px 30px rgba(70, 66, 90, 0.14);
     --ct-mark-shadow: 0 10px 24px rgba(90, 110, 140, 0.25);
     --ct-spark-glow: rgba(110, 170, 210, 0.95);
-    --ct-scrim: rgba(247, 247, 250, 0.9);
     --ct-holo-opacity: 0.8;
     --ct-holo-blend: normal;
-    --ct-watermark: 0.09;
 }
 
 /* Gradient text. If OBS's browser can't clip backgrounds to text, swap this for color: var(--ct-ink). */

@@ -3,7 +3,7 @@
 
 import { heroes } from "./hero.js?v=4";
 import { onMessage } from "./websocketClient.js?v=2";
-import { goTo } from "./overlayChain.js?v=2";
+import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=2";
@@ -354,6 +354,10 @@ function handleMessage(data) {
       return;
     case "show-cams-display":
       playOutro(() => goTo("cams.html"));
+      return;
+    case "show-tactical-pause":
+    case "show-technical-pause":
+      playOutro(() => goTo(PAGE_FOR[data.type]));
       return;
     case "reset":
       setBlueName("");

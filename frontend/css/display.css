@@ -46,27 +46,6 @@ p {
     text-transform: uppercase;
 }
 
-/* ---------- ground: full-screen backdrop with holo smears and the trident watermark ---------- */
-.ct-ground {
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background: var(--ct-ground);
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.ct-ground::after {
-    content: "";
-    position: absolute;
-    left: 510px;
-    top: 90px;
-    width: 900px;
-    height: 900px;
-    background: url("../Assets/storm/trident.png") center / contain no-repeat;
-    opacity: var(--ct-watermark);
-}
-
 /* ---------- the three band rows share one grid: blue | center | red ---------- */
 .ban-section,
 .pick-section,
@@ -1011,21 +990,6 @@ p {
     --strip: 58px;
 }
 
-/* scrim (and the holo smears) only behind the band */
-[data-layout="camera"] .ct-ground {
-    top: auto;
-    height: 470px;
-    background: linear-gradient(to top, var(--ct-scrim) 0%, var(--ct-scrim) 62%, transparent 100%);
-}
-
-/* the smears are laid out for the full 1080 stage; fade them in like the scrim so the
-   ground's top edge doesn't cut them off in a hard line */
-[data-layout="camera"] .ct-ground .holo {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
-}
-
-[data-layout="camera"] .ct-ground::after,
 [data-layout="camera"] .container,
 [data-layout="camera"] .phaseDiv::before {
     display: none;
