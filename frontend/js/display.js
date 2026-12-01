@@ -2,7 +2,7 @@ import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./h
 import { onMessage } from "./websocketClient.js?v=2";
 import { goTo } from "./overlayChain.js";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
-import { mountStateMirror } from "./stateMirror.js";
+import { mountStateMirror } from "./stateMirror.js?v=2";
 
 // Save what arrives over BroadcastChannel / WebSocket, so this page (and the heroes / in-game
 // pages it switches to) reload with it. The draft phase has no message handler of its own

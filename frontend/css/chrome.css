@@ -14,6 +14,8 @@
     --ct-rule: #5d5a52;
     --ct-chrome: linear-gradient(135deg, #ffffff 0%, #e9dfa9 15%, #4b4943 16%, #5d5a52 27%, #f1ede0 28%, #a9d2e6 50%, #ffffff 57%, #4b4943 58%, #6b6860 68%, #c6e1ef 69%, #ffffff 100%);
     --ct-chrome-text: linear-gradient(180deg, #ffffff 0%, #f4eed3 34%, #d6ca90 47%, #8d8a80 48%, #c4dfee 62%, #ffffff 100%);
+    /* pale chrome without the graphite bands, for chips that carry dark text (#2b2a26) in both themes */
+    --ct-chrome-soft: linear-gradient(135deg, #fffef7 0%, #eee5bb 22%, #f8f5ec 42%, #d3e7f1 68%, #ffffff 100%);
     --ct-blue: #9fd3ee;
     --ct-red: #f2a9c0;
     --ct-blue-glow: rgba(159, 211, 238, 0.45);

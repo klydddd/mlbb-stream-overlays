@@ -5,7 +5,7 @@ import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=2";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
-import { mountStateMirror } from "./stateMirror.js";
+import { mountStateMirror } from "./stateMirror.js?v=2";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -68,17 +68,20 @@ async function drain(key) {
 
 // ---------- Setters ----------
 
-// Team names must always show in full on one line in the space before the pips.
-// First squeeze horizontally (design default 82%, down to 70%), then shrink the font.
-const NAME_FONT_PX = 39;
-const NAME_SPACE_PX = 104; // plate padding to the first pip
-const NAME_SQUEEZE = 0.82;
-const NAME_SQUEEZE_MIN = 0.7;
+// Team names must always show in full on one line in the space between the stats and the
+// team-coloured rule (css/gameDisplay.css). First squeeze horizontally a little (down to 88%),
+// then shrink the font.
+const NAME_FONT = "900 {px}px Cinzel";
+const NAME_FONT_PX = 24;
+const NAME_SPACE_PX = 156;
+const NAME_SQUEEZE = 1;
+const NAME_SQUEEZE_MIN = 0.88;
+const NAME_TRACKING = 0.04; // letter-spacing in em, not included in measureText
 const measureCtx = document.createElement("canvas").getContext("2d");
 
 function fitName(el) {
-  measureCtx.font = `${NAME_FONT_PX}px Anton`;
-  const natural = measureCtx.measureText(el.textContent).width;
+  measureCtx.font = NAME_FONT.replace("{px}", NAME_FONT_PX);
+  const natural = measureCtx.measureText(el.textContent).width + el.textContent.length * NAME_TRACKING * NAME_FONT_PX;
   let squeeze = NAME_SQUEEZE;
   let fontPx = NAME_FONT_PX;
   if (natural * squeeze > NAME_SPACE_PX) {
@@ -136,8 +139,8 @@ async function switchTeams(blueName, redName) {
   });
 }
 
-// re-fit once Anton has loaded (measurements before that use the fallback font)
-document.fonts.load(`${NAME_FONT_PX}px Anton`).then(() => {
+// re-fit once Cinzel has loaded (measurements before that use the fallback font)
+document.fonts.load(NAME_FONT.replace("{px}", NAME_FONT_PX)).then(() => {
   fitName($("blue-name"));
   fitName($("red-name"));
 });

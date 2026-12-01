@@ -10,13 +10,12 @@
 // the cams and the sponsor logos), so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
-import { mountStateMirror } from "./stateMirror.js";
+import { mountStateMirror } from "./stateMirror.js?v=2";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { followSwitch } from "./overlayChain.js?v=2";
-import { applyGrain } from "./grain.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -27,7 +26,6 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 fitStage();
-applyGrain(stage); // texture on the match card, as on waiting.html
 
 // the cams grow into the space when the strip or the match card is hidden (css)
 mountSponsorStrip($("cams-sponsors"), {
@@ -273,6 +271,8 @@ function playOutro(done) {
   document.querySelectorAll(".caster-cam").forEach((cam, i) =>
     run(cam, [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], 80 + i * 90, 420));
   run($("cams-sponsors"), [{ transform: "none" }, { transform: "translateY(-100%)" }], 160, 380);
+  // backdrop wipes up last
+  run(document.querySelector(".cams-ground"), [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], end, 300);
   setTimeout(done, end + 60);
 }
 

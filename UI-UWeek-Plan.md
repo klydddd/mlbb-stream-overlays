@@ -77,15 +77,18 @@ Copy the series-race pattern (`js/seriesRace.js`, `js/seriesRaceController.js`) 
 
 **Day 5: in-game HUD** ([Game](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Game))
 - Restyle `css/gameDisplay.css` only. All positions stay as they are (scoreboard 337→1920 × 87, casters 1507/87, map type 1507/136). Over a live game the HUD must stay readable in Pearl too, so test it on real footage.
+- Done. Two small changes outside the CSS were needed. `fitName` in `js/gameDisplay.js` now measures Cinzel instead of Anton (24 px, 156 px of room, squeeze down to 88%, then smaller type). The center `<img>` falls back to the trident when `league-logo.png` is missing. The caster and map positions stay at 87/136, not the artboard's 91/140. The map panel's corner sparkle is left out, because the intro's clip would cut it off. Still to do: check the Pearl HUD over real footage.
 
 **Day 6: waiting and cams** ([Waiting](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Waiting), [Cams](https://claude.ai/artifact/TuyogkQ2AXPkaqjpG3cqpU#artboard-Cams))
 - Restyle `css/waiting.css` (the countdown, schedule and ticker positions don't change) and `css/cams.css` (match card as two thirds plus one third). Losing teams stay shaded through `js/matchResult.js`.
+- Done. Both pages keep their own geometry and take the artboards' look. On waiting the ground has a hole cut for the video box, which stays transparent with a chrome edge. The ticker gets a LATEST chip, and its "fits or scrolls" check in `js/waiting.js` now measures the real space. Losers fade (opacity on an opaque panel). The film grain is gone (`js/grain.js` deleted), and so are the petals. Chips with dark text use the new `--ct-chrome-soft` (no graphite bands), which also fixes the heroes ribbon. Cams paints its own ground, which wipes out last in its outro. Cam frames have no shadow, because the intro clip cut it off.
 
 **Day 7: OBS run-through and docs**
 - Run a full show in OBS for both themes: SHOW DRAFT, then HEROES, then INGAME, then CAMS, plus the waiting scene, RESET DRAFT, a relay restart, and an OBS refresh in the middle of a draft.
 - Every out transition must still be slides and wipes only, never opacity.
 - Bump `?v=` on every changed CSS and JS import.
 - Update `CLAUDE.md` (chrome.css, the theme and layout keys) and `FUNCTIONS.md` (the new controls).
+- Done except the OBS run-through. Versions were audited against `f417408`: `stateMirrorCore.js` / `stateMirror.js` had no `?v=`, so OBS could keep the old mirror without the theme and layout cases. They're `?v=2` everywhere now. `chrome.css` is at v4. All outros checked: slides and wipes only. Still to do in OBS: the full show in both themes (SHOW DRAFT → HEROES → INGAME → CAMS, the waiting scene, RESET DRAFT, a relay restart, an OBS refresh mid-draft), the gradient text in CEF, the holo and scrim transparency, and the camera layout against the real camera source.
 
 ## Risks
 

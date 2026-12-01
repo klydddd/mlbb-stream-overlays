@@ -13,12 +13,11 @@
 // On connect this page sends { type: "waiting-request" } and the controller resends everything.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
-import { mountStateMirror } from "./stateMirror.js";
+import { mountStateMirror } from "./stateMirror.js?v=2";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
-import { applyGrain } from "./grain.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,9 +27,6 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 fitStage();
-
-// Film grain on the panels (.grain) and the match rows (js/grain.js)
-applyGrain($("stage"));
 
 function readJSON(key, fallback) {
   try {
@@ -129,7 +125,9 @@ function renderTicker() {
   const span = document.createElement("span");
   span.textContent = text;
   track.appendChild(span);
-  const room = track.parentElement.clientWidth - 104; // ticker padding
+  // space from where the track starts (after the LATEST chip) to the ticker's right padding
+  const box = track.parentElement;
+  const room = box.clientWidth - track.offsetLeft - parseFloat(getComputedStyle(box).paddingRight);
   if (text && span.offsetWidth > room) {
     // loop: two copies, slide by one copy's width at ~90px/s
     track.appendChild(span.cloneNode(true));

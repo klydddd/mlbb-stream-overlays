@@ -14,7 +14,7 @@
 // Only keys whose value really changed are written or re-dispatched, so the same message
 // arriving over storage, BroadcastChannel and WebSocket does nothing extra.
 import { onMessage } from "./websocketClient.js?v=2";
-import { mirrorWrites } from "./stateMirrorCore.js";
+import { mirrorWrites } from "./stateMirrorCore.js?v=2";
 
 let mounted = false;
 
