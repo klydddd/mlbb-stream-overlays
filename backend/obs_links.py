@@ -5,6 +5,7 @@ Used by Start-Stats-Reader.bat / Start-Stats-Reader.command:
 Exits 1 (with a message) when the URL has no ?room= code.
 """
 
+import os
 import re
 import sys
 
@@ -24,14 +25,20 @@ def main():
         print("  That address has no ?room= code in it. Copy the whole address from the controller.")
         return 1
     room = found.group(1)
-    # everything before controller.html (or the query), e.g. http://localhost:8080/
-    base = re.split(r"controller\.html|\?", url, maxsplit=1)[0]
-    if not re.match(r"https?://", base):
-        base = "http://localhost:8080/"
-    if not base.endswith("/"):
-        base += "/"
+    # The readers send to the relay on this PC, and the hosted site (Vercel) has no relay,
+    # so overlays loaded from it never get WebSocket-only messages like ingame-stats.
+    base = "http://localhost:8080/"
 
     print()
+    if os.environ.get("WS_URL"):
+        # The reader sends to the broadcast PC's relay; OBS there loads its own localhost.
+        print("  The stats go to the broadcast PC. Paste these links into OBS ON THAT PC.")
+        print()
+    elif not re.match(r"https?://(localhost|127\.0\.0\.1)[:/]", url):
+        print("  NOTE: that controller isn't on localhost. Live stats only reach pages on")
+        print(f"  {base}, so open the controller (and the OBS dock) at:")
+        print(f"    {base}controller.html?room={room}")
+        print()
     print(f"  OBS LINKS  (room {room})")
     print("  ---------")
     print("  In OBS: Sources > + > Browser, paste one link as the URL, set width 1920 and height 1080.")

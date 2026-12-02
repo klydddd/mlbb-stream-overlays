@@ -17,6 +17,10 @@ export PYTHONUTF8=1
 SERVER_PID=""
 SERVER_LOG="$VENV/server.log"
 BOXES_FILE="$BACKEND/ingame_stats_config.json"
+# The broadcast PC's relay (set with menu choice 5), kept per Mac in the gitignored venv folder.
+WS_FILE="$VENV/ws-url.txt"
+[ -z "$WS_URL" ] && [ -f "$WS_FILE" ] && WS_URL="$(cat "$WS_FILE")"
+export WS_URL
 
 printf '\033]0;MLBB Stats Reader\007'   # window title
 
@@ -112,7 +116,10 @@ server_up() {
 ensure_server() {
     # The overlays talk through the local server on port 8080. Start it if it is not running.
     # (Skipped when WS_URL points the reader at a server somewhere else.)
-    [ -n "$WS_URL" ] && return 0
+    if [ -n "$WS_URL" ]; then
+        echo "  Sending to the overlay server on the broadcast PC: $WS_URL"
+        return 0
+    fi
     if server_up; then
         echo "  Overlay server is running."
         return 0
@@ -232,6 +239,50 @@ run_reader() {
     pause
 }
 
+# Ask for the broadcast PC's address and save it as WS_URL. Empty WS_URL = the server on this Mac.
+set_relay() {
+    clear
+    echo
+    echo "  BROADCAST PC ADDRESS"
+    echo "  --------------------"
+    echo "  Use this when OBS runs on another PC. On that PC, double-click"
+    echo "  Start-Stats-Reader.bat and choose 4 (starts the overlay server)."
+    echo "  Then type that PC's IP address here, e.g. 192.168.1.50"
+    echo "  (on Windows: open Command Prompt, run ipconfig, look for IPv4 Address)."
+    echo "  A full address like ws://192.168.1.50:8080/ws works too."
+    echo
+    echo "  Now: ${WS_URL:-this Mac (no broadcast PC set)}"
+    echo "  Press Enter to keep it, or type LOCAL to send to this Mac again."
+    echo
+    read -r -p "  Broadcast PC address: " ADDR || exit 0
+    ADDR="$(printf '%s' "$ADDR" | tr -d '[:space:]')"
+    case "$ADDR" in
+        "") return ;;
+        [Ll][Oo][Cc][Aa][Ll])
+            WS_URL=""; rm -f "$WS_FILE"
+            echo "  Stats go to the overlay server on this Mac again."
+            pause; return ;;
+        ws://*|wss://*) WS_URL="${ADDR%/}" ;;
+        *)  # an IP, host:port or a pasted http:// address: keep host[:port], default port 8080
+            HOSTPORT="$(printf '%s' "$ADDR" | sed -E 's#^[a-zA-Z]+://##; s#[/?\#].*$##')"
+            if [ -z "$HOSTPORT" ]; then echo "  That is not an address."; pause; return; fi
+            case "$HOSTPORT" in *:*) ;; *) HOSTPORT="$HOSTPORT:8080" ;; esac
+            WS_URL="ws://$HOSTPORT/ws" ;;
+    esac
+    export WS_URL
+    echo "$WS_URL" > "$WS_FILE"
+    HEALTH="$(printf '%s' "$WS_URL" | sed -E 's#^ws#http#; s#/ws/?$##')/api/health"
+    echo
+    if curl -fsS -m 3 "$HEALTH" >/dev/null 2>&1; then
+        echo "  Saved. The overlay server on the broadcast PC answered."
+    else
+        echo "  Saved, but nothing answered at $HEALTH"
+        echo "  Check that the overlay server runs on the broadcast PC (choice 4 there),"
+        echo "  that both PCs are on the same network, and that its firewall allows port 8080."
+    fi
+    pause
+}
+
 # ================= menu =================
 
 while true; do
@@ -247,12 +298,14 @@ while true; do
     else
         echo "   FIRST TIME? Choose 1 first to mark where the numbers are."
     fi
+    echo "   Stats go to: ${WS_URL:-the overlay server on this Mac}"
     echo
     echo "   1  Set up the boxes  - first time, or if the stream layout changed"
     echo "   2  Start reading stats"
     echo "   3  Start reading stats with a preview window - to check it works"
     echo "   4  Start the overlay server and show the OBS links  (no stats reader)"
-    echo "   5  Quit"
+    echo "   5  Set the broadcast PC address  - when OBS runs on another PC"
+    echo "   6  Quit"
     echo
     read -r -p "  Type a number and press Enter: " CHOICE || exit 0   # input closed
     case "$CHOICE" in
@@ -260,6 +313,7 @@ while true; do
         2) run_reader ;;
         3) run_reader --debug ;;
         4) serve_only ;;
-        5) exit 0 ;;
+        5) set_relay ;;
+        6) exit 0 ;;
     esac
 done
