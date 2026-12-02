@@ -6,7 +6,7 @@ import { onMessage } from "./websocketClient.js?v=2";
 import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 import { measureHead, framePhoto, createPhotoSettings } from "./photoFraming.js?v=1";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)

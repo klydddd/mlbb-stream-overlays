@@ -13,7 +13,7 @@
 // On connect this page sends { type: "waiting-request" } and the controller resends everything.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();

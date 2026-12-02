@@ -5,13 +5,13 @@ import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=3";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import {
   playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
-} from "./gameDisplayAnim.js?v=6";
+} from "./gameDisplayAnim.js?v=7";
 
 // pips per team: race to 1/2/3 from the controller (js/seriesRace.js)
 let MAX_WINS = DEFAULT_RACE;
@@ -98,6 +98,8 @@ function applyName(side) {
   const el = $(`${side}-name`);
   el.textContent = wantedName[side];
   fitName(el);
+  // cam frame chip: the real name only, not the "TEAM" placeholder
+  $(`${side}-cam-tag`).textContent = wantedName[side] === "TEAM" ? "" : wantedName[side];
 }
 
 function setTeamName(side, name) {
@@ -269,6 +271,19 @@ function clearStats() {
   setKills("red", 0);
 }
 
+// ---------- Player cam frames (INGAME > CAMS > CAM FRAMES, js/ingame.js) ----------
+// localStorage cam-frames ("on" | missing = off) and cam-frame-size (cam width px, missing = 480),
+// messages {type: "cam-frames" | "cam-frame-size", value}. Event setup: RESET DRAFT keeps them.
+
+function setCamFrames(value) {
+  $("stage").classList.toggle("show-cams", value === "on");
+}
+
+function setCamFrameSize(value) {
+  const w = Math.min(640, Math.max(320, Number(value) || 480));
+  $("stage").style.setProperty("--cam-w", `${w}px`);
+}
+
 // ---------- Team logos ----------
 // Uploaded on the controller (js/showLogo.js) as Base64 data: localStorage logo-blue /
 // logo-red, plus {type: "logo-update", team, data} and {type: "clear-logos"} messages.
@@ -304,6 +319,8 @@ function loadFromStorage() {
   setMapType(ls("map-type"));
   setLogo("blue", ls("logo-blue"));
   setLogo("red", ls("logo-red"));
+  setCamFrames(ls("cam-frames"));
+  setCamFrameSize(ls("cam-frame-size"));
 }
 
 // ---------- Messages (BroadcastChannel + WebSocket) ----------
@@ -346,6 +363,12 @@ function handleMessage(data) {
     case "ingame-stats":
       setStats(data.stats);
       return;
+    case "cam-frames":
+      setCamFrames(data.value);
+      return;
+    case "cam-frame-size":
+      setCamFrameSize(data.value);
+      return;
     case "logo-update":
       if (data.team === "blue" || data.team === "red") setLogo(data.team, data.data);
       return;
@@ -374,6 +397,8 @@ function handleStorage(e) {
     case "map-type": return setMapType(v);
     case "logo-blue": return setLogo("blue", v);
     case "logo-red": return setLogo("red", v);
+    case "cam-frames": return setCamFrames(v);
+    case "cam-frame-size": return setCamFrameSize(v);
   }
 }
 

@@ -4,7 +4,7 @@
 // (no reload); any other switch plays the outro and leaves (draft source only).
 import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=3";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();

@@ -11,7 +11,7 @@
 // so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();

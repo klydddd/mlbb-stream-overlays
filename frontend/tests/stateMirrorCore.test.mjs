@@ -42,7 +42,7 @@ test("reset clears draft data but keeps event setup", () => {
   assert.equal(w["heroPick-1"], null);
   assert.equal(w["logo-blue"], null);
   assert.equal(w["phase-number"], null);
-  for (const kept of ["sponsors", "caster-layout", "caster-link-1", "casters", "waiting-schedule", "series-race", "overlay-theme", "draft-layout"]) {
+  for (const kept of ["sponsors", "caster-layout", "caster-link-1", "casters", "waiting-schedule", "series-race", "overlay-theme", "draft-layout", "cam-frames", "cam-frame-size"]) {
     assert.equal(kept in w, false, kept);
     assert.equal(RESET_KEYS.includes(kept), false, kept);
   }
@@ -81,4 +81,11 @@ test("overlay theme stores light or dark only", () => {
 test("draft layout stores classic or camera only", () => {
   assert.deepEqual(asMap(mirrorWrites({ type: "draft-layout", value: "camera" })), { "draft-layout": "camera" });
   assert.deepEqual(mirrorWrites({ type: "draft-layout", value: "wide" }), []);
+});
+
+test("cam frames: on/off and size, defaults stored as missing", () => {
+  assert.deepEqual(mirrorWrites({ type: "cam-frames", value: "on" }), [["cam-frames", "on"]]);
+  assert.deepEqual(mirrorWrites({ type: "cam-frames", value: "" }), [["cam-frames", null]]);
+  assert.deepEqual(mirrorWrites({ type: "cam-frame-size", value: "560" }), [["cam-frame-size", "560"]]);
+  assert.deepEqual(mirrorWrites({ type: "cam-frame-size", value: "480" }), [["cam-frame-size", null]]);
 });

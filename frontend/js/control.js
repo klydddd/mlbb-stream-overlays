@@ -3,7 +3,7 @@ import { send, onMessage } from "./websocketClient.js?v=2";
 // browser run playerPhotos.js twice, doubling every photo slider and every upload.
 import { refreshPhotoThumbs } from "./playerPhotos.js?v=14";
 import { heroIsTaken, rejectTakenHero } from "./draftGuard.js?v=2";
-import { mountStateMirror } from "./stateMirror.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
 
 // Messages from the other controller (OBS dock + tablet) are saved and re-dispatched as
 // storage events, so every panel here follows it (js/stateMirror.js).

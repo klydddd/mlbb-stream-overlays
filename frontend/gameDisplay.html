@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
-    <link rel="stylesheet" href="css/gameDisplay.css?v=12">
+    <link rel="stylesheet" href="css/gameDisplay.css?v=13">
     <title>Game Overlay</title>
 </head>
 
@@ -18,6 +18,10 @@
      Driven by the INGAME tab of controller.html via js/gameDisplay.js. -->
 <body>
     <div class="stage" id="stage">
+
+        <!-- player cam frames (INGAME > CAMS > CAM FRAMES): transparent, put the cam sources under them in OBS -->
+        <div class="cam blue"><span class="cam-tag" id="blue-cam-tag"></span></div>
+        <div class="cam red"><span class="cam-tag" id="red-cam-tag"></span></div>
 
         <!-- top scoreboard -->
         <div class="scoreboard">
@@ -109,7 +113,7 @@
         </defs>
     </svg>
 
-    <script type="module" src="js/gameDisplay.js?v=24"></script>
+    <script type="module" src="js/gameDisplay.js?v=25"></script>
     <script type="module" src="js/overlayTheme.js?v=2"></script>
 </body>
 

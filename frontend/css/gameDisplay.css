@@ -457,3 +457,47 @@ body {
     letter-spacing: 0.28em;
     color: var(--ct-muted);
 }
+
+/* ---------- player cam frames (ported from codm-overlays hud.css) ---------- */
+/* transparent, chrome edge drawn inside, flush to the bottom corners. Off unless .show-cams;
+   width from the controller's slider (--cam-w, set by js/gameDisplay.js) */
+.cam {
+    position: absolute;
+    bottom: 0;
+    width: var(--cam-w, 480px);
+    aspect-ratio: 16 / 9;
+    display: none;
+}
+
+.stage.show-cams .cam { display: block; }
+
+.cam.blue { left: 0; }
+.cam.red { right: 0; }
+
+.cam::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid;
+    border-image: var(--ct-chrome) 1;
+    pointer-events: none;
+}
+
+/* team name chip on the cam's top edge */
+.cam-tag {
+    position: absolute;
+    top: 0;
+    padding: 6px 18px 6px 14px;
+    background: var(--ct-chrome-soft);
+    color: #2b2a26; /* dark on the chrome in both themes */
+    font-family: var(--ct-font-display);
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.cam.blue .cam-tag { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); border-left: 5px solid var(--ct-blue); }
+.cam.red .cam-tag { right: 0; padding: 6px 14px 6px 18px; clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%); border-right: 5px solid var(--ct-red); }
+.cam-tag:empty { display: none; }

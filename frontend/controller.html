@@ -533,6 +533,11 @@
                 <button type="button" class="toggle-btn" data-ingame-cam="player-5" aria-pressed="false">PLAYER 5</button>
                 <button type="button" class="toggle-btn" data-ingame-cam="team" aria-pressed="false">TEAM CAMS</button>
                 <button type="button" id="ingame-cams-off">ALL CAMS OFF</button>
+                <div class="caster-view-row">
+                    <span class="caster-tag">CAM FRAMES</span>
+                    <button type="button" class="toggle-btn caster-small-btn" id="cam-frames" aria-pressed="false" title="Chrome frames for two player cams in the bottom corners of the in-game overlay (put the cam sources under them in OBS)">ON</button>
+                    <label class="caster-slider">SIZE <input type="range" id="cam-frame-size" min="320" max="640" step="8" value="480" aria-label="Cam frame width"><output id="cam-frame-size-value">480 px</output></label>
+                </div>
             </div>
         </section>
 
@@ -650,7 +655,7 @@
     <script type="module" src="js/showLogo.js?v=3"></script>
     <script type="module" src="js/clear.js?v=2"></script>
     <script type="module" src="js/autocomplete.js?v=5"></script>
-    <script type="module" src="js/ingame.js?v=2"></script>
+    <script type="module" src="js/ingame.js?v=3"></script>
     <script type="module" src="js/seriesRaceController.js?v=3"></script>
     <script type="module" src="js/overlaySettingsController.js?v=1"></script>
     <script type="module" src="js/heroStatsController.js?v=2"></script>

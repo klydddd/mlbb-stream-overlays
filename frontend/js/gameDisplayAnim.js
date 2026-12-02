@@ -96,6 +96,9 @@ export function playIntro() {
   anim($(".map-type"), [{ clipPath: "inset(0 0 0 100%)" }, { clipPath: FULL }], { duration: 500, delay: 920 });
   anim($(".map-type-icon"), [{ translate: "-83px 0" }, { translate: "0 0" }], { duration: 500, delay: 1050 });
 
+  // 8. Player cam frames wipe up from the bottom edge
+  $$(".cam").forEach((cam) => anim(cam, [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: FULL }], { duration: 450, delay: 600 }));
+
   return new Promise((resolve) => setTimeout(resolve, REDUCED ? 0 : INTRO_MS));
 }
 
@@ -114,6 +117,7 @@ export function playOutro() {
   go($(".map-type"), [{ clipPath: FULL }, { clipPath: "inset(0 0 0 100%)" }], 0, 320);
   go($(".casters"), [{ clipPath: FULL }, { clipPath: "inset(0 0 0 100%)" }], 60, 320);
   go($(".sponsors"), [{ clipPath: FULL }, { clipPath: "inset(0 0 100% 0)" }], 60, 320);
+  $$(".cam").forEach((cam) => go(cam, [{ clipPath: FULL }, { clipPath: "inset(100% 0 0 0)" }], 60, 320));
 
   // 2. Scores, pips and stat icons go
   ["blue", "red"].forEach((side) => {

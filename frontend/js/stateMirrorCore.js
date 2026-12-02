@@ -141,6 +141,12 @@ export function mirrorWrites(msg, now = Date.now()) {
     case "series-race":
       put("series-race", String(msg.value));
       return w;
+    case "cam-frames":
+      put("cam-frames", msg.value === "on" ? "on" : null);
+      return w;
+    case "cam-frame-size":
+      put("cam-frame-size", orNull(msg.value, 480));
+      return w;
     case "overlay-theme":
       if (msg.value === "light" || msg.value === "dark") put("overlay-theme", msg.value);
       return w;
