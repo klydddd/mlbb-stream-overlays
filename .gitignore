@@ -7,3 +7,6 @@ AUDITS
 .superpowers/
 .stats-venv/
 .stats-venv-mac/
+
+*.zip
+.DS_Store

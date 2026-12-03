@@ -93,7 +93,7 @@ The script will:
    - Enable WebSocket Server
    - Disable Authentication
 2. Go to **Docks > Custom Browser Docks**
-   - Add URL: `https://mlbb-stream-overlays.vercel.app/controller.html`
+   - Add URL: `http://localhost:8080/controller.html` (with the relay server running). The Vercel site has no WebSocket relay, so the AI bot and the live stats reader can't reach pages loaded from it.
 3. Open the dock and click **SHOW DISPLAY**
 4. In Draft Overlay Source settings:
    - Enable "Control Audio via OBS"
