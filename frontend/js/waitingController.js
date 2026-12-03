@@ -10,7 +10,7 @@
 //                                                        { type: "waiting-logo", logo }
 // Answers { type: "waiting-request" } (sent by waiting.html on connect) with the full state,
 // and resends the countdown every 5 s while it runs so a late display catches up.
-import { send, onMessage } from "./websocketClient.js";
+import { send, onMessage } from "./websocketClient.js?v=2";
 
 const channel = new BroadcastChannel("team_channel");
 const MAX_MATCHES = 4;
@@ -335,5 +335,27 @@ document.getElementById("reset")?.addEventListener("click", () => {
 function handleRequest(data) {
   if (data?.type === "waiting-request") sendAll();
 }
+
+// The other controller changed the waiting screen: js/stateMirror.js saved its message and
+// re-dispatched it as a storage event. Reload this panel from storage so the two controllers
+// don't overwrite each other with stale copies. (key null = RESET DRAFT, written back above)
+window.addEventListener("storage", (e) => {
+  if (e.key === "waiting-countdown") {
+    countdown = readJSON("waiting-countdown", countdown);
+    renderCountdown();
+  } else if (e.key === "waiting-info") {
+    info = readJSON("waiting-info", {});
+    INFO_FIELDS.forEach((field) => {
+      const input = document.querySelector(`[data-waiting-info="${field}"]`);
+      if (input && input !== document.activeElement) input.value = info[field] || "";
+    });
+  } else if (e.key === "waiting-logo") {
+    eventLogo = localStorage.getItem("waiting-logo") || "";
+    renderLogo();
+  } else if (e.key === "waiting-schedule") {
+    matches = readJSON("waiting-schedule", []);
+    if (!list?.contains(document.activeElement)) renderSchedule();
+  }
+});
 channel.addEventListener("message", (e) => handleRequest(e.data));
 onMessage(handleRequest);

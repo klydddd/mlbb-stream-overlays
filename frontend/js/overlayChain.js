@@ -6,6 +6,7 @@
 //   show-heroes-display -> heroes-display.html   (SHOW HEROES, last phase countdown)
 //   show-ingame-display -> gameDisplay.html      (SHOW INGAME)
 //   show-cams-display   -> cams.html             (SHOW CAMS)
+//   show-tactical-pause / show-technical-pause -> pause.html#tactical / #technical
 //
 // gameDisplay.html and cams.html can also be standalone OBS sources, which must stay
 // put. goTo() marks this tab (sessionStorage "overlay-chain") as the draft source, and
@@ -16,12 +17,15 @@ export const PAGE_FOR = {
   "show-heroes-display": "heroes-display.html",
   "show-ingame-display": "gameDisplay.html",
   "show-cams-display": "cams.html",
+  "show-tactical-pause": "pause.html#tactical",
+  "show-technical-pause": "pause.html#technical",
 };
 
-// Load another overlay page in this tab, same room (query string kept).
+// Load another overlay page in this tab, same room (query string kept, before any #hash).
 export function goTo(page) {
   try { sessionStorage.setItem("overlay-chain", "1"); } catch { /* ignore */ }
-  window.location.href = page + window.location.search;
+  const [file, hash] = page.split("#");
+  window.location.href = file + window.location.search + (hash ? "#" + hash : "");
 }
 
 export function inDraftChain() {

@@ -1,18 +1,22 @@
-// Caster cams screen (cams.html). The cams themselves are js/casterCamsDisplay.js;
-// this file scales the stage, mounts the sponsor strip and shows the next match.
+// Cams screen (cams.html): no caster cams of its own, the space above the match card is left
+// transparent for cameras placed in OBS. This file scales the stage, mounts the sponsor strip
+// and shows the next match.
 // Reached from the draft source with SHOW CAMS, or used as its own OBS source.
 //
 // Match card: rotates through the WAITING schedule (localStorage "waiting-schedule",
 // message { type: "waiting-schedule", matches }); see "Match card rotation" below.
 //
 // On connect it sends { type: "waiting-request" } (js/waitingController.js resends the
-// schedule) and { type: "cams-request" } (js/casterCams.js and js/sponsors.js resend
-// the cams and the sponsor logos), so an OBS on another PC gets the current state.
+// schedule) and { type: "cams-request" } (js/sponsors.js resends the sponsor logos),
+// so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
-import { onMessage, send } from "./websocketClient.js";
-import { mountSponsorStrip } from "./sponsorStrip.js";
-import { followSwitch } from "./overlayChain.js?v=2";
-import { applyGrain } from "./grain.js";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
+import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
+import { followSwitch } from "./overlayChain.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -23,7 +27,6 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 fitStage();
-applyGrain(stage); // texture on the match card, as on waiting.html
 
 // the cams grow into the space when the strip or the match card is hidden (css)
 mountSponsorStrip($("cams-sponsors"), {
@@ -266,8 +269,6 @@ function playOutro(done) {
     end = Math.max(end, delay + duration);
   };
   run($("next-match"), [{ transform: "none" }, { transform: "translateY(calc(100% + 40px))" }], 0, 420);
-  document.querySelectorAll(".caster-cam").forEach((cam, i) =>
-    run(cam, [{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], 80 + i * 90, 420));
   run($("cams-sponsors"), [{ transform: "none" }, { transform: "translateY(-100%)" }], 160, 380);
   setTimeout(done, end + 60);
 }
@@ -291,12 +292,8 @@ window.addEventListener("storage", (e) => {
   if (e.key === null || e.key === "waiting-info") setStage(readStage());
 });
 
-// Ask the controller for its current state once the socket is up. send() returns
-// false until the socket is open; give up after ~10 s (no relay = same browser only).
-let asks = 0;
-const ask = setInterval(() => {
-  if (send({ type: "waiting-request" })) {
-    send({ type: "cams-request" });
-    clearInterval(ask);
-  } else if (++asks > 20) clearInterval(ask);
-}, 500);
+// Ask the controller for its current state on every (re)connect to the relay
+onOpen(() => {
+  send({ type: "waiting-request" });
+  send({ type: "cams-request" });
+});

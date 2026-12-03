@@ -8,9 +8,9 @@
 // and the numbers count up from 0. Outro: everything wipes back up.
 // Same rule as js/gameDisplayAnim.js: no opacity fades (OBS greys semi-transparent pixels);
 // motion uses clip-path, translate and scale only.
-import { onMessage } from "./websocketClient.js";
+import { onMessage } from "./websocketClient.js?v=2";
 import { aggregate, heroStatLine } from "./heroStatsCore.js";
-import * as api from "./heroStatsApi.js";
+import * as api from "./heroStatsApi.js?v=2";
 
 const SHOW_DELAY_MS = 900;   // let the hero wipe-in land first
 const HOLD_MS = 4000;        // how long the stats stay up once the intro finishes

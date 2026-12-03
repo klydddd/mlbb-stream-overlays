@@ -14,7 +14,7 @@
 // this browser's localStorage ("obs-ws-url", "obs-ws-password"). They are put back after
 // RESET DRAFT, which clears localStorage. Nothing here is sent to the overlays.
 
-import { DEFAULT_URL, URL_KEY, PASSWORD_KEY, read, write, connect, errorText } from "./obsClient.js";
+import { DEFAULT_URL, URL_KEY, PASSWORD_KEY, DRIVE_KEY, read, write, connect, errorText, drivesObs } from "./obsClient.js?v=2";
 
 const BG_KEY = "obs-bg-source";
 const DEFAULT_BG = "MAIN BG";
@@ -26,6 +26,7 @@ const settings = $("obs-settings");
 const urlInput = $("obs-url");
 const passwordInput = $("obs-password");
 const bgInput = $("obs-bg");
+const driveInput = $("obs-drive");
 
 function setStatus(text, kind = "") {
   status.textContent = text;
@@ -100,7 +101,9 @@ async function setBackground(visible) {
 
 // one change at a time, in click order (quick clicks never leave it in the wrong state)
 let bgQueue = Promise.resolve();
+// Switches from the other controller arrive here too (js/control.js, detail.remote).
 window.addEventListener("draft-display-switch", (e) => {
+  if (!drivesObs()) return; // a tablet: the OBS PC's controller does it
   const visible = e.detail?.target !== "ingame";
   bgQueue = bgQueue.then(() => setBackground(visible));
 });
@@ -111,6 +114,7 @@ function fillSettings() {
   urlInput.value = read(URL_KEY) || DEFAULT_URL;
   passwordInput.value = read(PASSWORD_KEY);
   bgInput.value = read(BG_KEY) || DEFAULT_BG;
+  if (driveInput) driveInput.checked = drivesObs();
 }
 
 $("obs-settings-toggle").addEventListener("click", () => {
@@ -119,7 +123,12 @@ $("obs-settings-toggle").addEventListener("click", () => {
 });
 
 // kept in memory too, for RESET DRAFT below
-const saved = { url: read(URL_KEY), password: read(PASSWORD_KEY), bg: read(BG_KEY) };
+const saved = { url: read(URL_KEY), password: read(PASSWORD_KEY), bg: read(BG_KEY), drive: read(DRIVE_KEY) };
+
+driveInput?.addEventListener("change", () => {
+  saved.drive = driveInput.checked ? "1" : "0";
+  write(DRIVE_KEY, saved.drive);
+});
 
 bgInput.addEventListener("change", () => {
   const v = bgInput.value.trim();
@@ -144,6 +153,7 @@ $("reset")?.addEventListener("click", () => {
   write(URL_KEY, saved.url);
   write(PASSWORD_KEY, saved.password);
   write(BG_KEY, saved.bg);
+  write(DRIVE_KEY, saved.drive);
   fillSettings(); // reset also blanks every text input, this one included
 });
 

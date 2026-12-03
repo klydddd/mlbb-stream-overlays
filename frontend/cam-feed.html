@@ -56,13 +56,13 @@
     </script>
     <!-- answer: on connect, ask the controller for the cams (js/casterCams.js answers "cams-request") -->
     <script type="module">
-        import { send } from "./js/websocketClient.js";
+        import { send } from "./js/websocketClient.js?v=2";
         let asks = 0;
         const ask = setInterval(() => {
             if (send({ type: "cams-request" }) || ++asks > 20) clearInterval(ask);
         }, 500);
     </script>
-    <script type="module" src="js/casterCamsDisplay.js?v=6"></script>
+    <script type="module" src="js/casterCamsDisplay.js?v=8"></script>
 </body>
 
 </html>

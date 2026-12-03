@@ -1,20 +1,14 @@
-/* Heroes Display — full-draft lineup screen (1920x1080, transparent for OBS) */
+/* heroes-display.css — full-draft lineup screen (heroes-display.html), Chrome Trident look
+   (tokens in css/chrome.css). Spec: the Heroes / HeroesDark artboards (UI-UWeek-Plan.md).
+   Every class and id js/heroesDisplay.js uses is kept. */
 
 :root {
-    /* Same palette as default.css / display.css, plus stronger shades for solid plates */
-    --blue-color: rgba(135, 185, 245, 0.9);
-    --red-color: rgba(245, 169, 43, 0.9);
-    /* Palette from default.css / display.css */
-    --blue-strong: #87b9f5;
-    --blue-deep: #6fa8f0;
-    --red-strong: #f5a92b;
-    --red-deep: #e8961a;
-    --dark: rgb(33, 33, 33);
-    --ink: rgb(0, 2, 32);
-    --plate-white: aliceblue;
-    --pip-off: rgba(24, 24, 24, 0.229);
-    --font-display: 'Anton', sans-serif;
-    --font-body: 'Roboto', system-ui, sans-serif;
+    --bar: 76px;              /* name bar at the bottom of a card: hero name over player name */
+    --icon-filter: none;      /* role icons are white: kept on Obsidian, inverted on Pearl */
+}
+
+:root[data-theme="light"] {
+    --icon-filter: invert(1);
 }
 
 * {
@@ -39,9 +33,20 @@ body {
     left: 0;
     width: 1920px;
     height: 1080px;
+    overflow: hidden;
     transform-origin: 0 0;
-    font-family: var(--font-body);
-    color: var(--ink);
+    font-family: var(--ct-font-label);
+    color: var(--ct-ink);
+}
+
+/* ---------- Ground: radial backdrop + holo smears ---------- */
+
+.hd-ground {
+    position: absolute;
+    inset: 0;
+    background: var(--ct-ground);
+    overflow: hidden;
+    pointer-events: none;
 }
 
 /* ---------- Corner labels ---------- */
@@ -51,86 +56,86 @@ body {
     top: 30px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-weight: 900;
-    font-size: 18px;
-    letter-spacing: 0.5px;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: var(--ink);
-    text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    color: var(--ct-muted);
 }
 
 .corner-left {
-    left: 30px;
+    left: 40px;
 }
 
 .corner-right {
-    right: 30px;
+    right: 40px;
 }
 
-.chevrons {
-    font-size: 13px;
-    letter-spacing: -3px;
+.diamond {
+    width: 10px;
+    height: 10px;
+    rotate: 45deg;
 }
 
-.chevrons.outline {
-    opacity: 0.8;
-}
-
-.spark {
-    font-size: 22px;
-}
-
-/* ---------- Header ---------- */
+/* ---------- Header: team plates + trident ---------- */
 
 .header {
     position: absolute;
-    top: 30px;
+    top: 40px;
     left: 0;
     width: 100%;
     height: 240px;
-    display: flex;
+    padding: 0 72px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px minmax(0, 1fr);
     align-items: center;
-    justify-content: center;
-    gap: 40px;
+    gap: 24px;
 }
 
 .center-logo {
-    width: 260px;
-    height: 240px;
+    position: relative;
     display: flex;
-    align-items: center;
     justify-content: center;
 }
 
-/* GD logo hidden for now — delete this rule to show it again (space is kept) */
 .center-logo img {
-    visibility: hidden;
+    width: 240px;
+    height: 240px;
+    object-fit: contain;
+    filter: drop-shadow(var(--ct-mark-shadow));
 }
 
-.center-logo img {
-    height: 100%;
-    width: auto;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+.center-logo .sparkle {
+    position: absolute;
+    right: 18px;
+    top: 30px;
+    width: 38px;
 }
 
 .team-plate {
-    width: 540px;
-    height: 108px;
+    min-width: 0;
     display: flex;
-    align-items: stretch;
-    background: var(--plate-white);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    align-items: center;
+    gap: 24px;
+}
+
+.team-plate.red {
+    flex-direction: row-reverse;
 }
 
 .plate-logo {
-    width: 140px;
-    height: 100%;
-    background: var(--plate-white);
+    width: 132px;
+    height: 132px;
+    flex: none;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    background: linear-gradient(var(--ct-slot), var(--ct-slot)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
+    padding: 18px;
     overflow: hidden;
 }
 
@@ -140,151 +145,175 @@ body {
     object-fit: contain;
 }
 
-.plate-name {
-    flex: 1;
+.plate-text {
+    min-width: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 30px;
-    overflow: hidden;
-    position: relative;
-    z-index: 1;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.plate-name span {
-    font-family: var(--font-display);
-    font-size: 64px;
+.team-plate.red .plate-text {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.plate-side {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.32em;
+}
+
+.team-plate.blue .plate-side { color: var(--ct-blue); }
+.team-plate.red .plate-side { color: var(--ct-red); }
+
+.plate-name {
+    max-width: 100%;
+    font-weight: 900;
+    font-size: 58px;
     line-height: 1;
-    color: #fff;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     white-space: nowrap;
-    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.team-plate.blue .plate-name {
-    background: linear-gradient(135deg, var(--blue-strong), var(--blue-deep));
-    clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
-    margin-right: -20px;
-}
-
-.team-plate.red .plate-name {
-    background: linear-gradient(225deg, var(--red-strong), var(--red-deep));
-    clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
-    margin-left: -20px;
-}
-
 .plate-pips {
-    width: 100px;
-    background: var(--plate-white);
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-}
-
-.team-plate.blue .plate-pips {
-    padding-left: 20px;
+    gap: 12px;
+    padding-left: 2px; /* the rotated diamonds reach past their box */
 }
 
 .team-plate.red .plate-pips {
-    padding-right: 20px;
+    padding: 0 2px 0 0;
 }
 
 .pip {
-    width: 11px;
-    height: 48px;
-    background: var(--pip-off);
-    transition: background-color 0.4s ease;
+    width: 14px;
+    height: 14px;
+    rotate: 45deg;
+    border: 1.5px solid var(--ct-muted);
 }
 
-.team-plate.blue .pip.won {
-    background: var(--blue-strong);
+.pip.won {
+    border-color: transparent;
+    background: var(--ct-chrome);
 }
 
-.team-plate.red .pip.won {
-    background: var(--red-strong);
-}
-
-/* ---------- Ribbon ---------- */
+/* ---------- Ribbon: round | match + game, two tones in one chrome pill ---------- */
 
 .ribbon {
     position: absolute;
-    top: 282px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 560px;
+    top: 296px;
+    width: 800px;
+    height: 52px;
     display: flex;
-    height: 40px;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+    border: 2px solid transparent;
+    border-radius: 26px;
+    overflow: hidden;
+    background: linear-gradient(var(--ct-panel), var(--ct-panel)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
 }
 
 .ribbon > div {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
-    padding: 0 40px;
-    font-weight: 900;
-    font-size: 17px;
-    text-transform: uppercase;
+    justify-content: center;
     white-space: nowrap;
+    text-transform: uppercase;
 }
 
-.ribbon-dark {
-    background: var(--dark);
-    color: #fff;
-    clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+.ribbon-round {
+    font-family: var(--ct-font-display);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.18em;
+    color: var(--ct-ink);
 }
 
-.ribbon-gold {
-    background: var(--plate-white);
-    color: var(--ink);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+.ribbon-match {
+    background: var(--ct-chrome-soft);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    color: #2b2a26; /* dark on the chrome in both themes */
 }
 
 /* ---------- Cards ---------- */
 
 .cards {
     position: absolute;
-    top: 334px;
-    left: 50px;
-    right: 50px;
-    bottom: 100px;
+    top: 380px;
+    left: 30px;
+    right: 30px;
+    bottom: 40px;
     display: flex;
-    justify-content: center;
-    gap: 44px;
+    gap: 60px;
 }
 
 .team-cards {
+    flex: 1;
+    min-width: 0;
     display: flex;
-    gap: 12px;
-    height: 100%;
+    gap: 10px;
 }
 
 .card {
     position: relative;
-    width: 170px;
-    height: 100%;
+    flex: 1 1 0;
+    min-width: 0;
     overflow: hidden;
-    background: var(--plate-white);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: linear-gradient(var(--ct-panel), var(--ct-panel)) padding-box, var(--ct-chrome) border-box;
+    box-shadow: var(--ct-shadow);
 }
 
-/* Empty-slot placeholder: big faded role glyph + shimmer, like display.html */
+/* art region: everything above the name bar */
+.card-placeholder,
+.card-art,
+.card-glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--bar);
+}
+
+/* Empty slot: hatched slot fill, big faded role glyph, shimmer */
 .card-placeholder {
+    background-color: var(--ct-slot);
+    background-size: 0 0; /* the role image is set inline here; only ::after draws it */
+}
+
+.card-placeholder::before,
+.card-placeholder::after {
+    content: "";
     position: absolute;
     inset: 0;
+}
+
+.card-placeholder::before {
+    background: var(--ct-hatch);
+}
+
+.card-placeholder::after {
+    background-image: inherit;
     background-repeat: no-repeat;
     background-position: center 45%;
-    background-size: 320% auto;
-    filter: invert(1);
+    background-size: 240% auto;
+    filter: var(--icon-filter);
     opacity: 0.25;
 }
 
 .card::after {
-    content: '';
+    content: "";
     position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(125, 185, 232, 0) 100%);
+    inset: 0 0 var(--bar) 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(200, 238, 245, 0) 100%);
     transform: translateY(-100%);
     animation: hd-shimmer 2.2s infinite;
     pointer-events: none;
@@ -296,71 +325,38 @@ body {
 }
 
 .card-art {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 100%;
     overflow: hidden;
-    transition: height 0.6s ease;
 }
 
-/* With a player photo: hero art shrinks to the top of the card and fades into
-   the team color, so the player stands in front of it (like the reference). */
-.card.picked.has-photo .card-art {
-    height: 400px; /* ~62% of the 646px card */
-    /* Fade the art out over its last 60px. Its bottom edge can land on a fraction of a
-       pixel (e.g. when the lineup is scaled down under the sponsor strip), and the
-       browser then blends the dark hero art into that edge row as a thin dark line.
-       That stretch is already solid team colour (the ::after fade) over the same-colour
-       card, so fading it out changes nothing visible. */
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), transparent 100%);
-}
-
-.team-cards.blue .card.picked.has-photo {
-    background: var(--blue-strong);
-}
-
-.team-cards.red .card.picked.has-photo {
-    background: var(--red-strong);
+/* With a player photo the hero art fades out at the bottom, so the player stands in front
+   of it on the name bar (like the camera layout of display.html) */
+.card.picked.has-photo .card-art > img,
+.card.picked.has-photo .card-glow {
+    -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 92%);
+    mask-image: linear-gradient(to bottom, #000 50%, transparent 92%);
 }
 
 .card-art img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
+    object-position: 50% 15%;
     display: block;
     scale: 1.1;
     animation: hd-reveal 0.5s ease-out both;
     transition: filter 0.5s ease;
 }
 
-/* Team-tinted fade at the base of the art, like the reference's warm gradient */
-.card-art::after {
-    content: '';
-    position: absolute;
-    inset: 50% 0 0 0;
-    pointer-events: none;
-}
-
-.team-cards.blue .card-art::after {
-    background: linear-gradient(180deg, rgba(135, 185, 245, 0) 0%, rgba(135, 185, 245, 0.9) calc(100% - 110px), #87b9f5 calc(100% - 80px));
-}
-
-.team-cards.red .card-art::after {
-    background: linear-gradient(180deg, rgba(245, 169, 43, 0) 0%, rgba(245, 169, 43, 0.9) calc(100% - 110px), #f5a92b calc(100% - 80px));
-}
-
-/* Player photo: cut-out standing on the name bar, over the hero art (like the reference).
-   The frame is everything above the name bar; heroesDisplay.js places the image in
-   pixels (auto head alignment, zoom, pan). */
+/* Player photo: cut-out standing on the name bar, over the hero art. heroesDisplay.js places
+   the image in pixels (auto head alignment, zoom, pan) inside this frame. */
 .card-photo {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
-    bottom: 46px;
+    bottom: var(--bar);
     z-index: 2;
+    overflow: hidden;
     pointer-events: none;
 }
 
@@ -376,102 +372,91 @@ body {
     transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
 }
 
-@keyframes hd-photo-in {
-    0% {
-        opacity: 0;
-        transform: translateY(20px);
-    }
+/* name bar: team-coloured top rule, hero name (chrome) over the player name */
+.card-player {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--bar);
+    z-index: 3;
+    padding: 0 8px 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: var(--ct-panel);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1.2;
+    color: var(--ct-muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.team-cards.blue .card-player { border-top: 3px solid var(--ct-blue); }
+.team-cards.red .card-player { border-top: 3px solid var(--ct-red); }
+
+/* empty slot: the player name alone, centred in the bar */
+.card:not(.picked) .card-player {
+    align-items: center;
+    padding-bottom: 0;
 }
 
 .card-hero-name {
     position: absolute;
     left: 0;
     right: 0;
-    top: 0;
-    z-index: 2;
-    padding: 14px 8px 40px;
+    bottom: 38px;
+    z-index: 4;
+    padding: 0 8px;
     text-align: center;
-    font-family: var(--font-body);
+    font-family: var(--ct-font-display);
     font-weight: 900;
-    font-size: 20px;
-    letter-spacing: 0.5px;
-    line-height: 1;
-    color: #fff;
+    font-size: 22px;
+    letter-spacing: 0.05em;
+    line-height: 1.1;
     text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 100%);
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
     pointer-events: none;
     animation: hd-name-in 0.5s ease-out 0.3s both;
 }
 
+.card:not(.picked) .card-hero-name {
+    display: none;
+}
+
+/* role chip in the outer top corner */
 .card-role {
     position: absolute;
-    bottom: 46px;
-    width: 44px;
-    height: 44px;
-    padding: 4px;
+    top: 12px;
+    width: 40px;
+    height: 40px;
     z-index: 3;
-    /* Also renders the icon if it is set directly on .card-role (older cached markup) */
-    background-repeat: no-repeat;
-    background-origin: content-box;
-    background-position: center 50%;
-    background-size: 280% auto;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #2b2a26;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
 }
+
+.team-cards.blue .card-role { left: 12px; }
+.team-cards.red .card-role { right: 12px; }
 
 .card-role-icon {
     display: block;
     width: 100%;
     height: 100%;
     background-repeat: no-repeat;
-    background-position: center 50%;
-    background-size: 280% auto;
-}
-
-.team-cards.blue .card-role {
-    left: 0;
-}
-
-.team-cards.red .card-role {
-    right: 0;
-}
-
-.card-player {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 46px;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-display);
-    font-size: 28px;
-    color: #fff;
-    text-transform: uppercase;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 6px;
-}
-
-.team-cards.blue .card-player {
-    background: var(--blue-strong);
-}
-
-.team-cards.red .card-player {
-    background: var(--red-strong);
-}
-
-.card:not(.picked) .card-hero-name {
-    display: none;
+    background-position: 50% 52%;
+    background-size: 112px auto;
 }
 
 @keyframes hd-reveal {
@@ -487,19 +472,26 @@ body {
 }
 
 @keyframes hd-shimmer {
-    0% {
-        transform: translateY(-100%);
-    }
-
-    100% {
-        transform: translateY(100%);
-    }
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
 }
 
 @keyframes hd-name-in {
     0% {
         opacity: 0;
-        transform: translateY(-12px);
+        transform: translateY(12px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes hd-photo-in {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
     }
 
     100% {
@@ -511,43 +503,21 @@ body {
 /* ---------- Float + glow (same as display.css) ---------- */
 
 @keyframes floatUpDown {
-
-    0%,
-    100% {
-        transform: translateY(0px);
-    }
-
-    50% {
-        transform: translateY(15px);
-    }
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(15px); }
 }
 
 .card-art img.float {
     animation: floatUpDown 5s ease-in-out infinite;
-}
-
-/* Glow once the art is floating (heroesDisplay.js adds .glowing to the card): a constant
-   brightness filter, drawn once, plus a fixed team-colour layer over the art whose
-   opacity pulses at an uneven rhythm. Each card gets its own random --glow-delay /
-   --glow-duration. Replaces the JS interval that switched drop-shadow filters
-   (AUDIT_OPTIMIZATION.md #5). The layer matches .card-art's box, under the player photo. */
-.card-art img.float {
     filter: brightness(1.1) saturate(1.1);
 }
 
+/* Glow once the art is floating (heroesDisplay.js adds .glowing to the card): a fixed
+   team-colour layer over the art whose opacity pulses at an uneven rhythm. Each card gets
+   its own random --glow-delay / --glow-duration (AUDIT_OPTIMIZATION.md #5). */
 .card-glow {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 100%;
     pointer-events: none;
     opacity: 0;
-    transition: height 0.6s ease;
-}
-
-.card.picked.has-photo .card-glow {
-    height: 400px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), transparent 100%);
 }
 
 .card.glowing .card-glow {
@@ -555,11 +525,11 @@ body {
 }
 
 .team-cards.blue .card-glow {
-    background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(169, 205, 248, 0.22) 0%, rgba(135, 185, 245, 0.1) 55%, rgba(111, 168, 240, 0.32) 100%);
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 0%, transparent 50%, var(--ct-blue-glow) 100%);
 }
 
 .team-cards.red .card-glow {
-    background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(248, 196, 106, 0.22) 0%, rgba(245, 169, 43, 0.1) 55%, rgba(232, 150, 26, 0.32) 100%);
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 0%, transparent 50%, var(--ct-red-glow) 100%);
 }
 
 @keyframes card-glow {
@@ -574,10 +544,10 @@ body {
     90% { opacity: 0; }
 }
 
-/* Select flash on a live pick: a fixed team-colour edge glow whose opacity animates,
-   instead of a 300px inset box-shadow redrawn every frame (AUDIT_OPTIMIZATION.md #3) */
+/* Select flash on a live pick: a fixed team-colour edge glow whose opacity animates
+   (AUDIT_OPTIMIZATION.md #3) */
 .card::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -586,24 +556,26 @@ body {
 }
 
 .card.blue-select::before {
-    background: radial-gradient(ellipse at center, rgba(135, 185, 245, 0.35) 0%, rgb(135, 185, 245) 100%);
+    background: radial-gradient(ellipse at center, transparent 30%, var(--ct-blue) 100%);
     animation: select-flash 1s ease-out;
 }
 
 .card.red-select::before {
-    background: radial-gradient(ellipse at center, rgba(245, 169, 43, 0.35) 0%, rgb(245, 169, 43) 100%);
+    background: radial-gradient(ellipse at center, transparent 30%, var(--ct-red) 100%);
     animation: select-flash 1s ease-out;
 }
 
 @keyframes select-flash {
-    50% {
-        opacity: 1;
-    }
+    50% { opacity: 1; }
 }
 
 /* ---------- Intro (plays on load, e.g. after the draft overlay's outro) ----------
    No opacity on purpose: OBS browser sources show semi-transparent pixels over the
    transparent page as grey, so everything slides in from off-screen or wipes open. */
+
+.hd-ground {
+    animation: hd-in-ground 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 
 .corner {
     animation: hd-in-top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
@@ -617,6 +589,10 @@ body {
     animation: hd-in-right 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
 }
 
+.center-logo {
+    animation: hd-in-top-far 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+
 .ribbon {
     animation: hd-in-wipe 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both;
 }
@@ -626,8 +602,19 @@ body {
     animation-delay: calc(0.45s + var(--i, 0) * 90ms);
 }
 
+/* backdrop wipes down from the top edge */
+@keyframes hd-in-ground {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
 @keyframes hd-in-top {
     from { translate: 0 -90px; }
+    to { translate: 0 0; }
+}
+
+@keyframes hd-in-top-far {
+    from { translate: 0 -320px; }
     to { translate: 0 0; }
 }
 
@@ -654,9 +641,9 @@ body {
 }
 
 /* ---------- Sponsor strip (js/sponsorStrip.js) ---------- */
-/* Full-width strip on top, same look as the one on display.html. While it shows,
-   the rest of the lineup (.stage-content) is scaled down and moved under it, so the
-   cards keep their exact layout (the photo/head alignment measures unscaled sizes). */
+/* Full-width strip on top. While it shows, the rest of the lineup (.stage-content) is scaled
+   down and moved under it, so the cards keep their exact layout (the photo/head alignment
+   measures unscaled sizes). */
 .stage {
     /* strip height; keep --hd-strip-scale = (1080 - height) / 1080 in step with it */
     --hd-strip-h: 100px;
@@ -684,10 +671,10 @@ body {
     display: flex;
     align-items: stretch;
     justify-content: center;
-    background: var(--plate-white);
-    border-bottom: 4px solid;
-    border-image: linear-gradient(90deg, var(--blue-strong) 50%, var(--red-strong) 50%) 1;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+    background: var(--ct-panel);
+    border-bottom: 3px solid;
+    border-image: var(--ct-chrome) 1;
+    box-shadow: var(--ct-shadow);
     animation: hd-strip-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -711,15 +698,14 @@ body {
 }
 
 .hd-sponsor-strip .sponsor-group + .sponsor-group:not([hidden]) {
-    border-left: 2px solid rgba(0, 16, 31, 0.12);
+    border-left: 1px solid var(--ct-rule);
 }
 
 .hd-sponsor-strip .sponsor-group-label {
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 900;
-    letter-spacing: 0.14em;
+    color: var(--ct-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
     line-height: 1;
 }
 

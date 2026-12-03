@@ -46,6 +46,7 @@ const WS_URL = getWebSocketUrl();
 
 let socket = null;
 let messageHandlers = [];
+let openHandlers = [];
 let isConnected = false;
 
 function connect() {
@@ -56,15 +57,23 @@ function connect() {
         socket.onopen = () => {
             console.log("Connected to", WS_URL);
             isConnected = true;
+            openHandlers.forEach((handler) => {
+                try { handler(); } catch (error) { console.error("open handler failed:", error); }
+            });
         };
 
         socket.onmessage = (event) => {
+            let data;
             try {
-                const data = JSON.parse(event.data);
-                messageHandlers.forEach((handler) => handler(data));
+                data = JSON.parse(event.data);
             } catch (error) {
                 console.error("Error parsing message:", error);
+                return;
             }
+            // one failing handler must not stop the others from getting the message
+            messageHandlers.forEach((handler) => {
+                try { handler(data); } catch (error) { console.error("message handler failed:", error); }
+            });
         };
 
         socket.onclose = () => {
@@ -93,6 +102,13 @@ function onMessage(handler) {
     messageHandlers.push(handler);
 }
 
+// Runs handler on every (re)connect to the relay, and right away if already connected.
+// Pages use it to ask the controller for state, so a relay restart doesn't leave them stale.
+function onOpen(handler) {
+    openHandlers.push(handler);
+    if (isConnected) handler();
+}
+
 function getConnectionStatus() {
     return isConnected;
 }
@@ -103,5 +119,6 @@ connect();
 export {
     send,
     onMessage,
+    onOpen,
     getConnectionStatus
 };

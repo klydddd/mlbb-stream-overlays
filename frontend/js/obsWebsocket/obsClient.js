@@ -119,5 +119,18 @@ export function errorText(err) {
   return (err.message || "OBS ERROR") + hint;
 }
 
+// Does this controller run the automatic OBS changes (background source, caster cam sources)?
+// With an OBS dock plus a tablet, both see every page switch, but only the OBS PC can reach
+// OBS. Per browser: localStorage "obs-drive" ("1" / "0"); when unset, off on a private LAN
+// address (a tablet opening http://192.168.x.x:8080) and on everywhere else.
+export const DRIVE_KEY = "obs-drive";
+const LAN_HOST = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)|\.local$/;
+export function drivesObs() {
+  const v = read(DRIVE_KEY);
+  if (v === "1") return true;
+  if (v === "0") return false;
+  return !LAN_HOST.test(location.hostname);
+}
+
 // connect with the saved OBS SETTINGS
 export const connectSaved = () => connect(read(URL_KEY) || DEFAULT_URL, read(PASSWORD_KEY));

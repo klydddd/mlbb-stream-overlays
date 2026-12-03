@@ -1,3 +1,4 @@
+// voice: null = no voiceline file yet (Hirara, Marcel, Sora); the pick shows without audio.
 export const heroes = [
   { name: 'Aamon', img: 'Assets/HeroPick/aamon.png', voice: 'Assets/Voicelines/aamon.ogg' },
   { name: 'Akai', img: 'Assets/HeroPick/akai.png', voice: 'Assets/Voicelines/akai.ogg' },
@@ -56,7 +57,7 @@ export const heroes = [
   { name: 'Hayabusa', img: 'Assets/HeroPick/hayabusa.png', voice: 'Assets/Voicelines/hayabusa.ogg' },
   { name: 'Helcurt', img: 'Assets/HeroPick/helcurt.png', voice: 'Assets/Voicelines/helcurt.ogg' },
   { name: 'Hilda', img: 'Assets/HeroPick/hilda.png', voice: 'Assets/Voicelines/hilda.ogg' },
-  { name: 'Hirara', img: 'Assets/HeroPick/hirara.png', voice: 'Assets/Voicelines/hirara.ogg' },
+  { name: 'Hirara', img: 'Assets/HeroPick/hirara.png', voice: null },
   { name: 'Hylos', img: 'Assets/HeroPick/hylos.png', voice: 'Assets/Voicelines/hylos.ogg' },
   { name: 'Irithel', img: 'Assets/HeroPick/irithel.png', voice: 'Assets/Voicelines/irithel.ogg' },
   { name: 'Ixia', img: 'Assets/HeroPick/ixia.png', voice: 'Assets/Voicelines/ixia.ogg' },
@@ -84,7 +85,7 @@ export const heroes = [
   { name: 'Lunox', img: 'Assets/HeroPick/lunox.png', voice: 'Assets/Voicelines/lunox.ogg' },
   { name: 'Luo Yi', img: 'Assets/HeroPick/luo_yi.png', voice: 'Assets/Voicelines/luoyi.ogg' },
   { name: 'Lylia', img: 'Assets/HeroPick/lylia.png', voice: 'Assets/Voicelines/lylia.ogg' },
-  { name: 'Marcel', img: 'Assets/HeroPick/marcel.png', voice: 'Assets/Voicelines/marcel.ogg' },
+  { name: 'Marcel', img: 'Assets/HeroPick/marcel.png', voice: null },
   { name: 'Martis', img: 'Assets/HeroPick/martis.png', voice: 'Assets/Voicelines/martis.ogg' },
   { name: 'Masha', img: 'Assets/HeroPick/masha.png', voice: 'Assets/Voicelines/masha.ogg' },
   { name: 'Mathilda', img: 'Assets/HeroPick/mathilda.png', voice: 'Assets/Voicelines/mathilda.ogg' },
@@ -110,7 +111,7 @@ export const heroes = [
   { name: 'Saber', img: 'Assets/HeroPick/saber.png', voice: 'Assets/Voicelines/saber.ogg' },
   { name: 'Selena', img: 'Assets/HeroPick/selena.png', voice: 'Assets/Voicelines/selena.ogg' },
   { name: 'Silvanna', img: 'Assets/HeroPick/silvanna.png', voice: 'Assets/Voicelines/silvanna.ogg' },
-  { name: 'Sora', img: 'Assets/HeroPick/sora.png', voice: 'Assets/Voicelines/sora.ogg' },
+  { name: 'Sora', img: 'Assets/HeroPick/sora.png', voice: null },
   { name: 'Sun', img: 'Assets/HeroPick/sun.png', voice: 'Assets/Voicelines/sun.ogg' },
   { name: 'Suyou', img: 'Assets/HeroPick/suyou.png', voice: 'Assets/Voicelines/suyou.ogg' },
   { name: 'Terizla', img: 'Assets/HeroPick/terizla.png', voice: 'Assets/Voicelines/terizla.ogg' },
@@ -178,12 +179,7 @@ function hideHeroName(heroSlot) {
   const nameText = document.getElementById(`hero-name-${heroSlot}`);
   const nameDiv = document.getElementById(`hero-name-bg-${heroSlot}`);
   if (nameText) nameText.textContent = '';
-  if (nameDiv) {
-    nameDiv.style.opacity = '0';
-    nameDiv.style.pointerEvents = 'none';
-    nameDiv.style.width = '0';
-    nameDiv.style.overflow = 'hidden';
-  }
+  if (nameDiv) nameDiv.style.opacity = '0';
 }
 
 function showHeroName(heroSlot, name) {
@@ -192,12 +188,7 @@ function showHeroName(heroSlot, name) {
   const nameDiv = document.getElementById(`hero-name-bg-${heroSlot}`);
   if (nameText && nameDiv) {
     nameText.textContent = name;
-    nameDiv.style.transition = 'opacity 0.3s ease, width 1s ease';
-    nameDiv.style.opacity = '1';
-    nameDiv.style.pointerEvents = 'auto';
-    nameDiv.style.height = '310px';
-    nameDiv.style.width = '30px';
-    nameDiv.style.overflow = 'visible';
+    nameDiv.style.opacity = '1'; // the name strip's size and fade are in css/display.css
   }
 }
 
@@ -245,7 +236,7 @@ export function updateHeroPick(index, heroName, silent = false) {
     container.innerHTML = "";
     container.appendChild(img);
 
-    if (!silent) {
+    if (!silent && hero.voice) {
       const audio = document.createElement('audio');
       audio.autoplay = true;
       const source = document.createElement('source');
@@ -264,7 +255,9 @@ export function updateHeroPick(index, heroName, silent = false) {
 }
 
 export function updateHeroPickSilent(index, heroName) {
-  const hero = heroes.find(h => h.name.toLowerCase() === heroName.toLowerCase());
+  // heroName can be null (a cleared slot during the final phase)
+  const name = typeof heroName === "string" ? heroName.trim().toLowerCase() : "";
+  const hero = name ? heroes.find(h => h.name.toLowerCase() === name) : null;
   const container = containers[index];
   const heroSlot = index + 1;
 

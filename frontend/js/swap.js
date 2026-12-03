@@ -10,7 +10,7 @@
 //     Storage events arrive in write order, so a display in another tab knows these two
 //     pick changes are a swap and renders them without voicelines / stats pop-ups.
 //   BroadcastChannel + WebSocket: { type: "hero-swap", picks: { [slot]: name, ... } }
-import { send } from "./websocketClient.js";
+import { send } from "./websocketClient.js?v=2";
 
 const channel = new BroadcastChannel("team_channel");
 let selected = null; // { btn, slot, side }

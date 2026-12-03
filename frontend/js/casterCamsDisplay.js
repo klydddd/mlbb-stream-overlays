@@ -12,7 +12,7 @@
 // OBS sources onto them. Which page reports: root data-report = "always" (display.html) or
 // "chain" (cams.html: only as the draft source, not as a standalone cams source).
 // cam-feed.html sets data-only = N: it plays just that cam, whatever the OBS setting.
-import { onMessage, send } from "./websocketClient.js";
+import { onMessage, send } from "./websocketClient.js?v=2";
 import { readCasterView, readGlobalView, camTransform } from "./casterView.js";
 
 const root = document.getElementById("caster-cams");
@@ -60,8 +60,15 @@ function setCam(cam, caster, visible, globalView) {
   cam.querySelector(".caster-cam-name").textContent = (caster?.name || "").trim() || "CASTER";
 }
 
-function render({ layout, casters, view, obs } = {}) {
-  const count = layout === "1" ? 1 : layout === "2" ? 2 : 0;
+let last = {};
+
+function render(state = {}) {
+  last = state;
+  const { layout, casters, view, obs } = state;
+  // display.html's camera layout has no caster cams (js/draftLayout.js); the frames report as
+  // gone, so the controller hides the OBS cam sources too
+  const camera = document.documentElement.dataset.layout === "camera";
+  const count = camera ? 0 : layout === "1" ? 1 : layout === "2" ? 2 : 0;
   obsMode = !!obs;
   root.hidden = !count;
   root.dataset.count = String(count);
@@ -148,16 +155,23 @@ function fromStorage() {
 
 function handleMessage(data) {
   if (!data || typeof data !== "object") return;
-  if (data.type === "caster-cams") render(data);
-  else if (data.type === "reset") render({ obs: obsMode });
+  if (data.type === "caster-cams") render(data); // RESET DRAFT keeps the caster cams
   else if (data.type === "cam-layout-request") sendReport(); // controller just turned OBS cams on
 }
 
 render(fromStorage());
+document.addEventListener("draft-layout", () => render(last));
 
 const channel = new BroadcastChannel("team_channel");
 channel.addEventListener("message", (e) => handleMessage(e.data));
 onMessage(handleMessage);
+// key null = RESET DRAFT's localStorage.clear(): the caster keys are written straight back, and
+// re-rendering on the clear would drop and reload the live cam feeds
+// Debounced: RESET DRAFT writes the caster keys back one by one, and rendering the half-restored
+// state in between (no layout yet) would also drop the feeds.
+let storageRender = null;
 window.addEventListener("storage", (e) => {
-  if (e.key === null || e.key.startsWith("caster-")) render(fromStorage());
+  if (!e.key?.startsWith("caster-")) return;
+  clearTimeout(storageRender);
+  storageRender = setTimeout(() => render(fromStorage()), 100);
 });

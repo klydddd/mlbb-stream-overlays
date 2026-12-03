@@ -11,8 +11,9 @@
 // View (zoom / position / mirror, js/casterView.js): sliders and MIRROR/RESET per cam
 // plus an ALL CAMS row. Keys caster-zoom-N, caster-x-N, caster-y-N, caster-mirror-N and
 // caster-zoom-all, caster-mirror-all; sent as casters[i].view and a top-level view.
-import { onMessage, send } from "./websocketClient.js";
+import { onMessage, send } from "./websocketClient.js?v=2";
 import { DEFAULT_VIEW, readCasterView, readGlobalView } from "./casterView.js";
+import { keepOnReset } from "./keepOnReset.js";
 
 const channel = new BroadcastChannel("team_channel");
 const SLOTS = [1, 2];
@@ -189,8 +190,13 @@ SLOTS.forEach((n) => {
   });
 });
 
-// RESET DRAFT wipes localStorage and clears every text input (control.js runs first)
-document.getElementById("reset")?.addEventListener("click", render);
+// Caster cams are event setup: RESET DRAFT keeps them, and the INGAME casters text built from
+// them (js/keepOnReset.js). It clears every text input, so render() fills them back in.
+keepOnReset((key) => key.startsWith("caster-") || key === "casters", () => {
+  render();
+  const field = document.getElementById("casters-input");
+  if (field) field.value = localStorage.getItem("casters") || "";
+});
 
 // another controller tab in the same browser
 window.addEventListener("storage", (e) => {

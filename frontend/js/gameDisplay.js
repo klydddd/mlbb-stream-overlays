@@ -1,13 +1,17 @@
 // In-game overlay (gameDisplay.html). Listens on all three sync channels:
 // localStorage (restore on load + `storage` events), BroadcastChannel "team_channel",
 // and the WebSocket room. Control side lives in js/ingame.js + js/control.js.
-import { onMessage } from "./websocketClient.js";
-import { followSwitch } from "./overlayChain.js?v=2";
-import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=3";
-import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=2";
+import { onMessage } from "./websocketClient.js?v=2";
+import { followSwitch } from "./overlayChain.js?v=3";
+import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import { mountStateMirror } from "./stateMirror.js?v=3";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
 import {
   playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
-} from "./gameDisplayAnim.js?v=6";
+} from "./gameDisplayAnim.js?v=7";
 
 // pips per team: race to 1/2/3 from the controller (js/seriesRace.js)
 let MAX_WINS = DEFAULT_RACE;
@@ -64,17 +68,20 @@ async function drain(key) {
 
 // ---------- Setters ----------
 
-// Team names must always show in full on one line in the space before the pips.
-// First squeeze horizontally (design default 82%, down to 70%), then shrink the font.
-const NAME_FONT_PX = 39;
-const NAME_SPACE_PX = 104; // plate padding to the first pip
-const NAME_SQUEEZE = 0.82;
-const NAME_SQUEEZE_MIN = 0.7;
+// Team names must always show in full on one line in the space between the stats and the
+// team-coloured rule (css/gameDisplay.css). First squeeze horizontally a little (down to 88%),
+// then shrink the font.
+const NAME_FONT = "900 {px}px Cinzel";
+const NAME_FONT_PX = 24;
+const NAME_SPACE_PX = 156;
+const NAME_SQUEEZE = 1;
+const NAME_SQUEEZE_MIN = 0.88;
+const NAME_TRACKING = 0.04; // letter-spacing in em, not included in measureText
 const measureCtx = document.createElement("canvas").getContext("2d");
 
 function fitName(el) {
-  measureCtx.font = `${NAME_FONT_PX}px Anton`;
-  const natural = measureCtx.measureText(el.textContent).width;
+  measureCtx.font = NAME_FONT.replace("{px}", NAME_FONT_PX);
+  const natural = measureCtx.measureText(el.textContent).width + el.textContent.length * NAME_TRACKING * NAME_FONT_PX;
   let squeeze = NAME_SQUEEZE;
   let fontPx = NAME_FONT_PX;
   if (natural * squeeze > NAME_SPACE_PX) {
@@ -91,6 +98,8 @@ function applyName(side) {
   const el = $(`${side}-name`);
   el.textContent = wantedName[side];
   fitName(el);
+  // cam frame chip: the real name only, not the "TEAM" placeholder
+  $(`${side}-cam-tag`).textContent = wantedName[side] === "TEAM" ? "" : wantedName[side];
 }
 
 function setTeamName(side, name) {
@@ -132,8 +141,8 @@ async function switchTeams(blueName, redName) {
   });
 }
 
-// re-fit once Anton has loaded (measurements before that use the fallback font)
-document.fonts.load(`${NAME_FONT_PX}px Anton`).then(() => {
+// re-fit once Cinzel has loaded (measurements before that use the fallback font)
+document.fonts.load(NAME_FONT.replace("{px}", NAME_FONT_PX)).then(() => {
   fitName($("blue-name"));
   fitName($("red-name"));
 });
@@ -262,6 +271,19 @@ function clearStats() {
   setKills("red", 0);
 }
 
+// ---------- Player cam frames (INGAME > CAMS > CAM FRAMES, js/ingame.js) ----------
+// localStorage cam-frames ("on" | missing = off) and cam-frame-size (cam width px, missing = 480),
+// messages {type: "cam-frames" | "cam-frame-size", value}. Event setup: RESET DRAFT keeps them.
+
+function setCamFrames(value) {
+  $("stage").classList.toggle("show-cams", value === "on");
+}
+
+function setCamFrameSize(value) {
+  const w = Math.min(640, Math.max(320, Number(value) || 480));
+  $("stage").style.setProperty("--cam-w", `${w}px`);
+}
+
 // ---------- Team logos ----------
 // Uploaded on the controller (js/showLogo.js) as Base64 data: localStorage logo-blue /
 // logo-red, plus {type: "logo-update", team, data} and {type: "clear-logos"} messages.
@@ -282,8 +304,7 @@ function resetAll() {
   setTeamName("red", "");
   setScore("blue", 0);
   setScore("red", 0);
-  setCasters("");
-  setMapType("");
+  setMapType(""); // casters are event setup: RESET DRAFT keeps them
 }
 
 // ---------- Restore from localStorage ----------
@@ -298,6 +319,8 @@ function loadFromStorage() {
   setMapType(ls("map-type"));
   setLogo("blue", ls("logo-blue"));
   setLogo("red", ls("logo-red"));
+  setCamFrames(ls("cam-frames"));
+  setCamFrameSize(ls("cam-frame-size"));
 }
 
 // ---------- Messages (BroadcastChannel + WebSocket) ----------
@@ -340,6 +363,12 @@ function handleMessage(data) {
     case "ingame-stats":
       setStats(data.stats);
       return;
+    case "cam-frames":
+      setCamFrames(data.value);
+      return;
+    case "cam-frame-size":
+      setCamFrameSize(data.value);
+      return;
     case "logo-update":
       if (data.team === "blue" || data.team === "red") setLogo(data.team, data.data);
       return;
@@ -368,6 +397,8 @@ function handleStorage(e) {
     case "map-type": return setMapType(v);
     case "logo-blue": return setLogo("blue", v);
     case "logo-red": return setLogo("red", v);
+    case "cam-frames": return setCamFrames(v);
+    case "cam-frame-size": return setCamFrameSize(v);
   }
 }
 
@@ -391,7 +422,9 @@ function renderClock() {
   const secs = clockStart === null ? 0 : Math.max(0, Math.floor((Date.now() - clockStart) / 1000));
   const mm = String(Math.floor(secs / 60)).padStart(2, "0");
   const ss = String(secs % 60).padStart(2, "0");
-  document.querySelector(".sb-timer").textContent = `${mm}:${ss}`;
+  const text = `${mm}:${ss}`;
+  const el = document.querySelector(".sb-timer");
+  if (el.textContent !== text) el.textContent = text; // ticks 4x/s, changes once a second
 }
 
 function resetClock() {

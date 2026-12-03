@@ -1,35 +1,88 @@
-// DOM elements
+// timer.js — draft phase and countdown (controller TIMER CONTROL: START / RESET / NEXT PHASE).
+//
+// State, on all three channels:
+//   localStorage "draftState"   { isRunning, currentPhase, remaining (ms), endsAt (epoch ms), runId }
+//   localStorage "phase-number" "1".."18" (missing = not started)
+//   message { type: "draft-phase", phase, isRunning, remaining, runId }  (BroadcastChannel + WebSocket)
+// endsAt lets a display that reloads mid-phase (OBS refresh, a page switch) show the real time
+// left instead of starting again at 50. Messages carry `remaining` instead, so the receiving
+// machine's clock is used (js/stateMirrorCore.js turns it into a local endsAt). runId changes
+// on every (re)start, so the same start arriving over several channels runs the bar once.
+//
+// The other controller (OBS dock + tablet) follows along: js/stateMirror.js saves the message
+// and re-dispatches it as a storage event, and adoptState() below picks it up.
+import { send } from "./websocketClient.js?v=2";
+import { toast } from "./toast.js";
+
 const startBtn = document.getElementById('startBtn');
 const resetPhaseBtn = document.getElementById('resetPhase');
 const nextPhaseBtn = document.getElementById('nextPhaseBtn');
 const currentPhaseDisplay = document.getElementById('currentPhase');
+const channel = new BroadcastChannel("team_channel");
 
-// Draft state
-let draftState = {
-    isRunning: true, // Changed to true by default for auto-start
-    currentPhase: 0,
-    timeRemaining: 50,
-    phaseChanged: false
-};
+const PHASE_MS = 50000;
+const FINAL_PHASE = 18;
 
-// Initialize from localStorage if available
-function loadState() {
-    const savedState = localStorage.getItem('draftState');
-    if (savedState) {
-        draftState = JSON.parse(savedState);
-        currentPhaseDisplay.textContent = draftState.currentPhase;
-    }
+let draftState = { isRunning: false, currentPhase: 0, remaining: PHASE_MS, endsAt: 0, runId: null };
+
+function msLeft(state = draftState) {
+    if (!state.isRunning) return Math.max(0, state.remaining ?? PHASE_MS);
+    if (state.endsAt) return Math.max(0, state.endsAt - Date.now());
+    return Math.max(0, (state.timeRemaining ?? 50) * 1000); // saved by an older version
 }
 
-// Save state to localStorage
-function saveState() {
-    draftState.phaseChanged = true;
-    localStorage.setItem('draftState', JSON.stringify(draftState));
-    localStorage.setItem('draftUpdate', Date.now().toString());
-    setTimeout(() => {
-        draftState.phaseChanged = false;
+function render() {
+    currentPhaseDisplay.textContent = draftState.currentPhase;
+}
+
+// Restore after a reload (no broadcast: nothing changed)
+function loadState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('draftState') || "null");
+        if (saved && typeof saved === "object") {
+            draftState = {
+                isRunning: !!saved.isRunning,
+                currentPhase: Math.max(0, parseInt(saved.currentPhase, 10) || 0),
+                remaining: msLeft(saved),
+                endsAt: saved.isRunning ? Date.now() + msLeft(saved) : 0,
+                runId: saved.runId ?? null,
+            };
+        }
+    } catch { /* keep the defaults */ }
+    render();
+}
+
+// Save and tell the displays and the other controller
+function publish() {
+    const remaining = msLeft();
+    try {
         localStorage.setItem('draftState', JSON.stringify(draftState));
-    }, 100);
+        if (draftState.currentPhase > 0) localStorage.setItem('phase-number', String(draftState.currentPhase));
+        else localStorage.removeItem('phase-number');
+    } catch { /* storage full: the messages still go out */ }
+    const msg = {
+        type: "draft-phase",
+        phase: draftState.currentPhase,
+        isRunning: draftState.isRunning,
+        remaining,
+        runId: draftState.runId,
+    };
+    channel.postMessage(msg);
+    send(msg);
+    render();
+}
+
+// Start a phase's countdown from the full 50 s
+function startPhase(phase) {
+    draftState = {
+        isRunning: true,
+        currentPhase: phase,
+        remaining: PHASE_MS,
+        endsAt: Date.now() + PHASE_MS,
+        runId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    };
+    publish();
+    scheduleFinalSwitch();
 }
 
 // ===== AUTO-ADVANCE FEATURE =====
@@ -61,8 +114,8 @@ let autoAdvanceTimeout = null;
 // ===== FINAL PHASE → HEROES DISPLAY =====
 // When the last phase's countdown (phase 18) reaches 0, ask the display to switch
 // from display.html to heroes-display.html. control.js relays the event to the
-// display over BroadcastChannel + WebSocket.
-const FINAL_PHASE = 18;
+// display over BroadcastChannel + WebSocket. Only the controller that started the phase
+// schedules it, so two controllers don't both switch.
 let finalSwitchTimeout = null;
 
 function cancelFinalSwitch() {
@@ -77,9 +130,16 @@ function scheduleFinalSwitch() {
     if (draftState.currentPhase !== FINAL_PHASE || !draftState.isRunning) return;
     finalSwitchTimeout = setTimeout(() => {
         finalSwitchTimeout = null;
-        window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "heroes" } }));
-    }, draftState.timeRemaining * 1000);
+        window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "heroes", source: "timer" } }));
+    }, msLeft());
 }
+
+// Any manual SHOW DRAFT / HEROES / INGAME / CAMS (here or on the other controller) wins over the
+// pending automatic switch: otherwise SHOW INGAME during phase 18 was followed by a jump from
+// the live HUD to the heroes screen when the countdown ran out.
+window.addEventListener("draft-display-switch", (e) => {
+    if (e.detail?.source !== "timer") cancelFinalSwitch();
+});
 
 function getPhaseInputs(phaseNum) {
     return phaseInputMap[phaseNum] || [];
@@ -145,69 +205,79 @@ function focusPhaseInput(phaseNum) {
     }
 })();
 
-// ===== EXISTING PHASE CONTROLS =====
+// ===== PHASE CONTROLS =====
 
-// Start the draft
+// Start the draft (or restart the current phase's countdown)
 startBtn.addEventListener('click', () => {
-    if (draftState.currentPhase === 0) {
-        draftState.currentPhase = 1;
-        localStorage.setItem(`phase-number`, 1);
-    }
-    draftState.isRunning = true;
-    draftState.timeRemaining = 50;
-    saveState();
-    currentPhaseDisplay.textContent = draftState.currentPhase;
-    scheduleFinalSwitch();
-
-    // Auto-focus the first input of the current phase
+    startPhase(Math.max(1, draftState.currentPhase));
     focusPhaseInput(draftState.currentPhase);
 });
 
 // Reset the draft
 resetPhaseBtn.addEventListener('click', () => {
-    draftState.isRunning = false;
-    draftState.currentPhase = 0;
-    draftState.timeRemaining = 50;
-    localStorage.removeItem(`phase-number`);
-    saveState();
-    currentPhaseDisplay.textContent = draftState.currentPhase;
+    draftState = { isRunning: false, currentPhase: 0, remaining: PHASE_MS, endsAt: 0, runId: null };
+    publish();
     cancelAutoAdvance();
 
     // Back to the draft overlay for the next game
     cancelFinalSwitch();
-    window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "draft" } }));
+    window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "draft", source: "timer" } }));
 });
 
-const currentPhaseWrapper = document.getElementById("phaseInfo");
+// RESET DRAFT (js/control.js clears localStorage first) also puts the timer back to phase 0,
+// so the controller and the displays agree on where the draft is
+document.getElementById("reset")?.addEventListener("click", () => {
+    draftState = { isRunning: false, currentPhase: 0, remaining: PHASE_MS, endsAt: 0, runId: null };
+    publish();
+    cancelAutoAdvance();
+    cancelFinalSwitch();
+});
 
-// Move to next phase (now auto-starts timer)
+// Move to next phase (auto-starts the timer)
 nextPhaseBtn.addEventListener('click', () => {
     cancelAutoAdvance();
 
-    if (draftState.currentPhase < 18) {
-        draftState.currentPhase++;
-        localStorage.setItem(`phase-number`, draftState.currentPhase);
-        draftState.isRunning = true; // Auto-start the timer
-        draftState.timeRemaining = 50;
-        saveState();
-        currentPhaseDisplay.textContent = draftState.currentPhase;
-        scheduleFinalSwitch();
+    if (draftState.currentPhase >= FINAL_PHASE) {
+        toast("DRAFT COMPLETED", "ok");
+        return;
+    }
+    startPhase(draftState.currentPhase + 1);
 
-        // Entering the final phase: control.js relays this to the display, which
-        // shows every player's photo as LOCKED IN for a few seconds
-        if (draftState.currentPhase === FINAL_PHASE) {
-            window.dispatchEvent(new CustomEvent("draft-locked-in"));
-        }
+    // Entering the final phase: control.js relays this to the display, which
+    // shows every player's photo as LOCKED IN for a few seconds
+    if (draftState.currentPhase === FINAL_PHASE) {
+        window.dispatchEvent(new CustomEvent("draft-locked-in"));
+        toast("DRAFT COMPLETED · FINALIZE COMPS", "ok");
+    }
 
-        // Auto-focus the first input of the new phase
-        focusPhaseInput(draftState.currentPhase);
+    focusPhaseInput(draftState.currentPhase);
+});
+
+// The other controller moved the draft on (its message, saved by js/stateMirror.js and
+// re-dispatched as a storage event), or another tab here did. Follow it without re-sending.
+function adoptState() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem('draftState') || "null"); } catch { return; }
+    if (!saved || typeof saved !== "object") {
+        draftState = { isRunning: false, currentPhase: 0, remaining: PHASE_MS, endsAt: 0, runId: null };
     } else {
-        alert("Draft completed!");
+        if (saved.runId && saved.runId === draftState.runId && saved.currentPhase === draftState.currentPhase
+            && !!saved.isRunning === draftState.isRunning) return; // our own state coming back
+        draftState = {
+            isRunning: !!saved.isRunning,
+            currentPhase: Math.max(0, parseInt(saved.currentPhase, 10) || 0),
+            remaining: msLeft(saved),
+            endsAt: saved.isRunning ? Date.now() + msLeft(saved) : 0,
+            runId: saved.runId ?? null,
+        };
     }
+    cancelFinalSwitch(); // the controller that started this phase owns the final switch
+    cancelAutoAdvance();
+    render();
+}
 
-    if (draftState.currentPhase === 18) {
-        alert("Draft completed! Finaize Comps");
-    }
+window.addEventListener("storage", (e) => {
+    if (e.key === "draftState" || e.key === null) adoptState();
 });
 
 // Initialize

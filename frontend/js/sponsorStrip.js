@@ -1,6 +1,7 @@
 // Sponsor strip: every category's logos at once (IN PARTNERSHIP WITH, PRESENTED BY,
 // SPONSORED BY, OFFICIAL MONITOR), each group hidden while it has no logos.
-// localStorage "sponsors" (JSON groups); messages { type: "sponsors" } and "reset".
+// localStorage "sponsors" (JSON groups); message { type: "sponsors" }. RESET DRAFT keeps the
+// sponsors (event setup), so "reset" doesn't clear them.
 //
 // mountSponsorStrip(strip, { onChange }) works on any page whose strip element holds
 // `.sponsor-group[data-group]` blocks with a `.sponsor-group-logos` box.
@@ -11,7 +12,7 @@
 //   "top":    this strip across the top area
 // The choice goes on <body data-sponsor-style>, and CSS hides the version not in use.
 // That part only runs when the page has #top-area (display.html).
-import { onMessage } from "./websocketClient.js";
+import { onMessage } from "./websocketClient.js?v=2";
 
 function readGroups() {
   try {
@@ -48,14 +49,14 @@ export function mountSponsorStrip(strip, { onChange } = {}) {
   function handleMessage(data) {
     if (!data || typeof data !== "object") return;
     if (data.type === "sponsors") setGroups(data.sponsors);
-    else if (data.type === "reset") setGroups({});
   }
 
   setGroups(readGroups());
   channel.addEventListener("message", (e) => handleMessage(e.data));
   onMessage(handleMessage);
+  // key null = RESET DRAFT's localStorage.clear(): sponsors are written straight back, so ignore it
   window.addEventListener("storage", (e) => {
-    if (e.key === null || e.key === "sponsors") setGroups(readGroups());
+    if (e.key === "sponsors") setGroups(readGroups());
   });
 }
 
@@ -81,11 +82,10 @@ if (topArea) {
 
   const handleStyle = (data) => {
     if (data?.type === "sponsor-draft-style") setStyle(data.value);
-    else if (data?.type === "reset") setStyle("center");
   };
   channel.addEventListener("message", (e) => handleStyle(e.data));
   onMessage(handleStyle);
   window.addEventListener("storage", (e) => {
-    if (e.key === null || e.key === "sponsor-draft-style") setStyle(localStorage.getItem("sponsor-draft-style"));
+    if (e.key === "sponsor-draft-style") setStyle(localStorage.getItem("sponsor-draft-style"));
   });
 }

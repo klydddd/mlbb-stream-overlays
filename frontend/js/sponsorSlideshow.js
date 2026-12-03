@@ -10,7 +10,7 @@
 //
 // Markup expected inside the root element (root starts hidden):
 //   <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>  x2
-import { onMessage } from "./websocketClient.js";
+import { onMessage } from "./websocketClient.js?v=2";
 
 const LABELS = {
   partner: "IN PARTNERSHIP WITH",
@@ -84,8 +84,7 @@ export function mountSponsorSlideshow(root) {
   }
 
   function handleMessage(data) {
-    if (data?.type === "sponsors") set(data.sponsors, data.interval);
-    else if (data?.type === "reset") set({});
+    if (data?.type === "sponsors") set(data.sponsors, data.interval); // RESET DRAFT keeps sponsors
   }
 
   loadFromStorage();
@@ -93,7 +92,8 @@ export function mountSponsorSlideshow(root) {
   const channel = new BroadcastChannel("team_channel");
   channel.addEventListener("message", (e) => handleMessage(e.data));
   onMessage(handleMessage);
+  // key null = RESET DRAFT's localStorage.clear(): sponsors are written straight back, so ignore it
   window.addEventListener("storage", (e) => {
-    if (e.key === null || e.key === "sponsors" || e.key === "sponsor-interval") loadFromStorage();
+    if (e.key === "sponsors" || e.key === "sponsor-interval") loadFromStorage();
   });
 }

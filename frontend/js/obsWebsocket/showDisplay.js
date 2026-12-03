@@ -1,77 +1,63 @@
-// === OBS WebSocket Integration for SHOW DISPLAY ===
-const OBS_WEBSOCKET_URL = "ws://localhost:4455"; // Change if needed
-const OBS_WEBSOCKET_PASSWORD = "1JNTFbSBN3BG8zHzw"; // Set your OBS WebSocket password if any
-const DISPLAY_SOURCE_NAME = "Draft Overlay"; // Name of the browser source in OBS
-const DISPLAY_BROWSER_URL = "https://mlbb-stream-overlays.vercel.app/display.html"; // Change to your display URL
+// SHOW DISPLAY (DRAFT CONTROL): creates the "Draft Overlay" browser source in OBS's current
+// scene, showing this site's display.html in this controller's room. If a source with that
+// name already exists, it is pointed at that URL instead.
+//
+// Uses the shared OBS WebSocket v5 client (js/obsWebsocket/obsClient.js) with the address and
+// password from OBS SETTINGS. No password lives in this file: the old version had one
+// hardcoded (and used a handshake OBS v5 rejects), so change that OBS password if it is still
+// in use.
+import { connectSaved, errorText } from "./obsClient.js?v=2";
 
-async function createObsBrowserSource() {
-    if (!window.WebSocket) {
-        alert("WebSocket not supported in this browser.");
-        return;
+const SOURCE_NAME = "Draft Overlay";
+const button = document.getElementById("show-display-button");
+const status = document.getElementById("obs-status");
+
+function setStatus(text, kind = "") {
+  if (!status) return;
+  status.textContent = text;
+  status.dataset.kind = kind;
+}
+
+function displayUrl() {
+  const url = new URL("display.html", location.href);
+  const room = new URLSearchParams(location.search).get("room");
+  url.search = room ? `?room=${encodeURIComponent(room)}` : "";
+  return url.toString();
+}
+
+let busy = false;
+
+async function showDisplay() {
+  if (busy) return;
+  busy = true;
+  if (button) button.disabled = true;
+  setStatus("CONNECTING TO OBS…");
+  let obs;
+  try {
+    obs = await connectSaved();
+    const url = displayUrl();
+    const { inputs = [] } = await obs.request("GetInputList", { inputKind: "browser_source" });
+    if (inputs.some((i) => i.inputName === SOURCE_NAME)) {
+      await obs.request("SetInputSettings", { inputName: SOURCE_NAME, inputSettings: { url, width: 1920, height: 1080 } });
+      setStatus(`"${SOURCE_NAME.toUpperCase()}" NOW SHOWS THIS ROOM`, "ok");
+      return;
     }
-    const ws = new WebSocket(OBS_WEBSOCKET_URL);
-    ws.onopen = () => {
-        // Authenticate if password is set (OBS WebSocket v5+ uses JSON-RPC)
-        if (OBS_WEBSOCKET_PASSWORD) {
-            ws.send(JSON.stringify({
-                op: 1,
-                d: { rpcVersion: 1 }
-            }));
-        } else {
-            // No password, proceed to create source
-            sendCreateSource(ws);
-        }
-    };
-    ws.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        // Handle authentication (if password is set)
-        if (msg.op === 2 && msg.d.authentication) {
-            // Password required, send authentication
-            ws.send(JSON.stringify({
-                op: 3,
-                d: {
-                    rpcVersion: 1,
-                    authentication: OBS_WEBSOCKET_PASSWORD
-                }
-            }));
-        } else if (msg.op === 2 && msg.d.negotiatedRpcVersion) {
-            // Authenticated, create source
-            sendCreateSource(ws);
-        } else if (msg.op === 7) {
-            // Request response
-            if (msg.d.requestStatus && msg.d.requestStatus.result) {
-                alert("Display browser source created in OBS!");
-            } else {
-                alert("Failed to create browser source: " + (msg.d.requestStatus?.comment || "Unknown error"));
-            }
-            ws.close();
-        }
-    };
-    ws.onerror = (err) => {
-        alert("Failed to connect to OBS WebSocket. Is OBS running and WebSocket enabled?");
-    };
+    const { currentProgramSceneName: sceneName } = await obs.request("GetCurrentProgramScene");
+    await obs.request("CreateInput", {
+      sceneName,
+      inputName: SOURCE_NAME,
+      inputKind: "browser_source",
+      inputSettings: { url, width: 1920, height: 1080 },
+      sceneItemEnabled: true,
+    });
+    setStatus(`"${SOURCE_NAME.toUpperCase()}" ADDED TO ${String(sceneName).toUpperCase()}`, "ok");
+  } catch (err) {
+    setStatus(errorText(err), "error");
+  } finally {
+    obs?.close();
+    busy = false;
+    if (button) button.disabled = false;
+  }
 }
 
-function sendCreateSource(ws) {
-    // Create a browser source in the current scene
-    ws.send(JSON.stringify({
-        op: 6,
-        d: {
-            requestType: "CreateInput",
-            requestId: "create-browser-source-" + Date.now(),
-            requestData: {
-                sceneName: "Scene", // Current scene
-                inputName: DISPLAY_SOURCE_NAME,
-                inputKind: "browser_source",
-                inputSettings: {
-                    url: DISPLAY_BROWSER_URL,
-                    width: 1920,
-                    height: 1080   
-                },
-                sceneItemEnabled: true
-            }
-        }
-    }));
-}
-
-document.getElementById("show-display-button").addEventListener("click", createObsBrowserSource);
+button?.addEventListener("click", showDisplay);

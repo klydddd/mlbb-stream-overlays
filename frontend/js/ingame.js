@@ -10,7 +10,10 @@
 //       value: "player-1".."player-5" | "team" | ""  (one cam view at a time, "" = off)
 //   { type: "ingame-event", event, at }                  one-shot, not stored
 //       event: "turtle" | "lord" | "replay" | "item-check"
-import { send } from "./websocketClient.js";
+//   { type: "cam-frames", value: "on"|"" }               localStorage: cam-frames (kept on RESET DRAFT)
+//   { type: "cam-frame-size", value: 320..640 }          localStorage: cam-frame-size (missing = 480)
+import { send } from "./websocketClient.js?v=2";
+import { keepOnReset } from "./keepOnReset.js";
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -114,6 +117,35 @@ document.querySelectorAll("[data-ingame-cam]").forEach((btn) => {
 
 document.getElementById("ingame-cams-off")?.addEventListener("click", () => setCam(""));
 
+// ---------- Player cam frames on gameDisplay.html ----------
+
+const camFramesBtn = document.getElementById("cam-frames");
+const camSize = document.getElementById("cam-frame-size");
+const camSizeOut = document.getElementById("cam-frame-size-value");
+
+function renderCamFrames() {
+  if (!camFramesBtn) return;
+  camFramesBtn.setAttribute("aria-pressed", String(localStorage.getItem("cam-frames") === "on"));
+  camSize.value = localStorage.getItem("cam-frame-size") || 480;
+  camSizeOut.textContent = `${camSize.value} px`;
+}
+
+camFramesBtn?.addEventListener("click", () => {
+  const value = localStorage.getItem("cam-frames") === "on" ? "" : "on";
+  store("cam-frames", value);
+  broadcast({ type: "cam-frames", value });
+  renderCamFrames();
+});
+
+camSize?.addEventListener("input", () => {
+  const value = Number(camSize.value) === 480 ? "" : camSize.value;
+  store("cam-frame-size", value);
+  broadcast({ type: "cam-frame-size", value: camSize.value });
+  camSizeOut.textContent = `${camSize.value} px`;
+});
+
+keepOnReset((key) => key === "cam-frames" || key === "cam-frame-size", renderCamFrames);
+
 // ---------- One-shot triggers ----------
 
 document.querySelectorAll("[data-ingame-event]").forEach((btn) => {
@@ -132,6 +164,7 @@ document.querySelectorAll("[data-ingame-event]").forEach((btn) => {
 function renderAll() {
   renderScores();
   renderCams();
+  renderCamFrames();
   if (castersInput) castersInput.value = localStorage.getItem("casters") || "";
   if (mapSelect) mapSelect.value = localStorage.getItem("map-type") || "";
 }
@@ -148,7 +181,7 @@ document.getElementById("reset")?.addEventListener("click", renderAll);
 // Another controller tab in the same browser
 window.addEventListener("storage", (e) => {
   if (e.key === null || ["blue-score", "red-score", "casters", "map-type", "ingame-cam",
-    "blue-team-name", "red-team-name"].includes(e.key)) {
+    "cam-frames", "cam-frame-size", "blue-team-name", "red-team-name"].includes(e.key)) {
     renderAll();
   }
 });

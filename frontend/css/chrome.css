@@ -1,0 +1,110 @@
+/* chrome.css — Chrome Trident look, shared by every overlay page. Two themes, picked on the
+   controller (js/overlaySettingsController.js) and set as <html data-theme> by js/overlayTheme.js:
+   "light" = Pearl, "dark" = Obsidian. A page with no data-theme yet gets Obsidian (the default).
+   Visual spec: the artboards linked in UI-UWeek-Plan.md. Variables are prefixed --ct- because
+   the older page stylesheets already use --ink, --panel, --blue and --red. */
+
+:root,
+:root[data-theme="dark"] {
+    --ct-ground: radial-gradient(ellipse 70% 60% at 50% 42%, #1b2131 0%, #0e121a 55%, #07090e 100%);
+    --ct-panel: #121722;
+    --ct-slot: #161b26;
+    --ct-ink: #f4f2ea;
+    --ct-muted: #a3a8b4;
+    --ct-rule: #5d5a52;
+    --ct-chrome: linear-gradient(135deg, #ffffff 0%, #e9dfa9 15%, #4b4943 16%, #5d5a52 27%, #f1ede0 28%, #a9d2e6 50%, #ffffff 57%, #4b4943 58%, #6b6860 68%, #c6e1ef 69%, #ffffff 100%);
+    --ct-chrome-text: linear-gradient(180deg, #ffffff 0%, #f4eed3 34%, #d6ca90 47%, #8d8a80 48%, #c4dfee 62%, #ffffff 100%);
+    /* pale chrome without the graphite bands, for chips that carry dark text (#2b2a26) in both themes */
+    --ct-chrome-soft: linear-gradient(135deg, #fffef7 0%, #eee5bb 22%, #f8f5ec 42%, #d3e7f1 68%, #ffffff 100%);
+    --ct-blue: #9fd3ee;
+    --ct-red: #f2a9c0;
+    --ct-blue-glow: rgba(159, 211, 238, 0.45);
+    --ct-red-glow: rgba(242, 169, 192, 0.45);
+    --ct-slash: rgba(242, 169, 192, 0.9);
+    --ct-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    --ct-mark-shadow: 0 0 30px rgba(196, 223, 238, 0.35);
+    --ct-spark-glow: rgba(196, 223, 238, 0.95);
+    --ct-holo-opacity: 0.2;
+    --ct-holo-blend: screen;
+    --ct-hatch: repeating-linear-gradient(135deg, transparent 0 11px, rgba(124, 121, 112, 0.10) 11px 12px);
+
+    --ct-font-display: "Cinzel", Georgia, serif;
+    --ct-font-label: "Archivo", Arial, sans-serif;
+}
+
+:root[data-theme="light"] {
+    --ct-ground: radial-gradient(ellipse 70% 60% at 50% 42%, #ffffff 0%, #f5f5f9 55%, #e8e7ee 100%);
+    --ct-panel: #ffffff;
+    --ct-slot: #efeef3;
+    --ct-ink: #3b3934;
+    --ct-muted: #625f58;
+    --ct-rule: #b9b5a8;
+    --ct-chrome: linear-gradient(135deg, #fffef7 0%, #e6dca6 16%, #7b786f 17%, #8c897f 27%, #f6f3e8 28%, #bddbea 50%, #ffffff 58%, #7b786f 59%, #96938a 68%, #d2e7f2 69%, #ffffff 100%);
+    --ct-chrome-text: linear-gradient(180deg, #2f2e2a 0%, #5e5a4f 42%, #a39a6a 46%, #3d3b36 50%, #2f5a73 51%, #23384a 100%);
+    --ct-blue: #2f6e94;
+    --ct-red: #a8445f;
+    --ct-blue-glow: rgba(47, 110, 148, 0.28);
+    --ct-red-glow: rgba(168, 68, 95, 0.28);
+    --ct-slash: rgba(168, 68, 95, 0.85);
+    --ct-shadow: 0 14px 30px rgba(70, 66, 90, 0.14);
+    --ct-mark-shadow: 0 10px 24px rgba(90, 110, 140, 0.25);
+    --ct-spark-glow: rgba(110, 170, 210, 0.95);
+    --ct-holo-opacity: 0.8;
+    --ct-holo-blend: normal;
+}
+
+/* Gradient text. If OBS's browser can't clip backgrounds to text, swap this for color: var(--ct-ink). */
+.chrome-text {
+    font-family: var(--ct-font-display);
+    background: var(--ct-chrome-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Chrome border around a solid fill. Set --ct-fill on the element for a slot-coloured inside. */
+.chrome-frame {
+    border: 2px solid transparent;
+    background: linear-gradient(var(--ct-fill, var(--ct-panel)), var(--ct-fill, var(--ct-panel))) padding-box,
+                var(--ct-chrome) border-box;
+}
+
+/* Solid chrome (pips, chips, filled score boxes). */
+.chrome-fill {
+    background: var(--ct-chrome);
+}
+
+/* Holographic smears over a 1920x1080 stage: <div class="holo" aria-hidden="true"><i></i> x7</div>.
+   Bands copied from the Main artboard. */
+.holo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: var(--ct-holo-opacity);
+    mix-blend-mode: var(--ct-holo-blend);
+}
+
+.holo > i {
+    position: absolute;
+    transform: rotate(21deg);
+    transform-origin: 0 0;
+}
+
+.holo > i:nth-child(1) { left: -260px; top: -40px;  width: 1700px; height: 120px; border-radius: 80px; filter: blur(10px); background: linear-gradient(90deg, rgba(246,207,230,0) 0%, #f6cfe6 20%, #f7efbf 42%, #c8eef5 66%, #d9d2f2 84%, rgba(217,210,242,0) 100%); }
+.holo > i:nth-child(2) { left: 120px;  top: 60px;   width: 1900px; height: 70px;  border-radius: 60px; filter: blur(6px);  background: linear-gradient(90deg, rgba(200,238,245,0) 0%, #c8eef5 25%, #ffffff 40%, #f6cfe6 60%, #f7efbf 78%, rgba(247,239,191,0) 100%); }
+.holo > i:nth-child(3) { left: 640px;  top: -120px; width: 1700px; height: 150px; border-radius: 90px; filter: blur(14px); background: linear-gradient(90deg, rgba(217,210,242,0) 0%, #d9d2f2 22%, #c8eef5 48%, #f7efbf 70%, rgba(246,207,230,0) 100%); }
+.holo > i:nth-child(4) { left: -120px; top: 420px;  width: 1600px; height: 90px;  border-radius: 60px; filter: blur(9px);  background: linear-gradient(90deg, rgba(247,239,191,0) 0%, #f7efbf 26%, #f6cfe6 50%, #c8eef5 76%, rgba(200,238,245,0) 100%); }
+.holo > i:nth-child(5) { left: 300px;  top: 300px;  width: 1800px; height: 3px; background: linear-gradient(90deg, rgba(255,255,255,0), #c8eef5 30%, #f6cfe6 60%, rgba(255,255,255,0)); }
+.holo > i:nth-child(6) { left: -40px;  top: 200px;  width: 1500px; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #f7efbf 35%, #d9d2f2 70%, rgba(255,255,255,0)); }
+.holo > i:nth-child(7) { left: 900px;  top: 380px;  width: 1400px; height: 110px; border-radius: 70px; filter: blur(12px); background: linear-gradient(90deg, rgba(246,207,230,0) 0%, #f6cfe6 30%, #d9d2f2 55%, #c8eef5 80%, rgba(200,238,245,0) 100%); }
+
+/* Four-point sparkle: <span class="sparkle" aria-hidden="true"></span>, sized with width. */
+.sparkle {
+    display: block;
+    width: 34px;
+    aspect-ratio: 1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C12.6 8 16 11.4 24 12C16 12.6 12.6 16 12 24C11.4 16 8 12.6 0 12C8 11.4 11.4 8 12 0Z' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 0 6px var(--ct-spark-glow));
+    pointer-events: none;
+}

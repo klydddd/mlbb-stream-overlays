@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/controller.css?v=26">
+    <link rel="stylesheet" href="css/controller.css?v=27">
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <title>Control Panel</title>
 </head>
@@ -34,6 +34,7 @@
         <label>OBS WEBSOCKET <input type="text" id="obs-url" spellcheck="false" aria-label="OBS WebSocket address"></label>
         <label>PASSWORD <input type="password" id="obs-password" autocomplete="off" placeholder="BLANK IF AUTH IS OFF" aria-label="OBS WebSocket password"></label>
         <label title="Hidden on SHOW INGAME, shown on SHOW DRAFT / HEROES / CAMS">BACKGROUND SOURCE <input type="text" id="obs-bg" spellcheck="false" placeholder="MAIN BG" aria-label="OBS background source name"></label>
+        <label title="On for the controller on the OBS PC (the OBS dock). Off on a tablet or second PC: it then leaves the OBS background and caster cam sources to the OBS PC."><input type="checkbox" id="obs-drive"> THIS CONTROLLER RUNS OBS</label>
         <span class="obs-settings-note">FROM OBS: TOOLS &gt; WEBSOCKET SERVER SETTINGS. SAVED IN THIS BROWSER ONLY.</span>
     </div>
 
@@ -327,6 +328,8 @@
                 <button id="show-heroes-display" title="Switch the overlay to the heroes lineup now">SHOW HEROES</button>
                 <button id="show-ingame-display" title="Switch the overlay to the live in-game HUD">SHOW INGAME</button>
                 <button id="show-cams-display" title="Switch the overlay to the caster cams screen">SHOW CAMS</button>
+                <button id="show-tactical-pause" title="Switch the overlay to the TACTICAL PAUSE screen">TACTICAL PAUSE</button>
+                <button id="show-technical-pause" title="Switch the overlay to the TECHNICAL PAUSE screen">TECHNICAL PAUSE</button>
                 <button id="show-draft-display" title="Switch the overlay back to the draft display">SHOW DRAFT</button>
             </div>
         </section>
@@ -406,6 +409,11 @@
                     <button type="button" class="toggle-btn" data-series-race="1" aria-pressed="false" title="Best of 1: one score box per team">1</button>
                     <button type="button" class="toggle-btn" data-series-race="2" aria-pressed="false" title="Best of 3: two score boxes per team">2</button>
                     <button type="button" class="toggle-btn" data-series-race="3" aria-pressed="false" title="Best of 5: three score boxes per team">3</button>
+                </div>
+                <div class="race-row" role="group" aria-label="Overlay theme">
+                    <span class="race-label">THEME</span>
+                    <button type="button" class="toggle-btn" data-setting="overlay-theme" data-value="light" aria-pressed="false" title="Pearl: light chrome overlays">PEARL</button>
+                    <button type="button" class="toggle-btn" data-setting="overlay-theme" data-value="dark" aria-pressed="false" title="Obsidian: dark chrome overlays">OBSIDIAN</button>
                 </div>
                 <div class="menu" id="customMenu">
                     <div class="menu-toggle" id="menuToggle">Select Match</div>
@@ -525,6 +533,11 @@
                 <button type="button" class="toggle-btn" data-ingame-cam="player-5" aria-pressed="false">PLAYER 5</button>
                 <button type="button" class="toggle-btn" data-ingame-cam="team" aria-pressed="false">TEAM CAMS</button>
                 <button type="button" id="ingame-cams-off">ALL CAMS OFF</button>
+                <div class="caster-view-row">
+                    <span class="caster-tag">CAM FRAMES</span>
+                    <button type="button" class="toggle-btn caster-small-btn" id="cam-frames" aria-pressed="false" title="Chrome frames for two player cams in the bottom corners of the in-game overlay (put the cam sources under them in OBS)">ON</button>
+                    <label class="caster-slider">SIZE <input type="range" id="cam-frame-size" min="320" max="640" step="8" value="480" aria-label="Cam frame width"><output id="cam-frame-size-value">480 px</output></label>
+                </div>
             </div>
         </section>
 
@@ -567,6 +580,11 @@
                     <span class="sponsor-label">DRAFT DISPLAY</span>
                     <button type="button" class="toggle-btn" data-sponsor-style="center" aria-pressed="true" title="One logo at a time under DRAFTING">CENTER SLIDESHOW</button>
                     <button type="button" class="toggle-btn" data-sponsor-style="top" aria-pressed="false" title="Every logo at once in a strip across the top">TOP STRIP</button>
+                </div>
+                <div class="sponsor-row">
+                    <span class="sponsor-label">DRAFT LAYOUT</span>
+                    <button type="button" class="toggle-btn" data-setting="draft-layout" data-value="classic" aria-pressed="true" title="Full-screen draft with the caster cams on top">CLASSIC</button>
+                    <button type="button" class="toggle-btn" data-setting="draft-layout" data-value="camera" aria-pressed="false" title="Draft band at the bottom over the camera feed, player photos on the picks (no caster cams, no center slideshow)">CAMERA</button>
                 </div>
                 <div class="sponsor-row">
                     <label class="sponsor-label" for="sponsor-interval">SECONDS PER LOGO</label>
@@ -632,24 +650,23 @@
         </section>
     </div>
 
-    <script type="module" src="js/control.js?v=15"></script>
-    <script type="module" src="js/swap.js?v=2"></script>
-    <script type="module" src="js/showLogo.js?v=2"></script>
-    <script type="module" src="js/clear.js"></script>
-    <script type="module" src="js/playerPhotos.js?v=13"></script>
-    <script type="module" src="js/autocomplete.js?v=3"></script>
-    <script type="module" src="js/ingame.js?v=1"></script>
-    <script type="module" src="js/seriesRaceController.js?v=2"></script>
-    <script type="module" src="js/heroStatsController.js?v=1"></script>
-    <script type="module" src="js/sponsors.js?v=4"></script>
-    <script type="module" src="js/casterCams.js?v=4"></script>
-    <script type="module" src="js/obsWebsocket/camSources.js?v=1"></script>
-    <script type="module" src="js/waitingController.js?v=3"></script>
-    <script src="js/pasteButtons.js?v=1"></script>
-    <script src="js/timer.js?v=2"></script>
-    <script src="js/obsWebsocket/showDisplay.js"></script>
-    <script src="js/panels.js?v=5"></script>
-    <script type="module" src="js/obsWebsocket/reloadSources.js?v=5"></script>
+    <script type="module" src="js/control.js?v=18"></script>
+    <script type="module" src="js/swap.js?v=3"></script>
+    <script type="module" src="js/showLogo.js?v=3"></script>
+    <script type="module" src="js/clear.js?v=2"></script>
+    <script type="module" src="js/autocomplete.js?v=5"></script>
+    <script type="module" src="js/ingame.js?v=3"></script>
+    <script type="module" src="js/seriesRaceController.js?v=3"></script>
+    <script type="module" src="js/overlaySettingsController.js?v=1"></script>
+    <script type="module" src="js/heroStatsController.js?v=2"></script>
+    <script type="module" src="js/sponsors.js?v=5"></script>
+    <script type="module" src="js/casterCams.js?v=5"></script>
+    <script type="module" src="js/obsWebsocket/camSources.js?v=3"></script>
+    <script type="module" src="js/waitingController.js?v=4"></script>
+    <script type="module" src="js/timer.js?v=3"></script>
+    <script type="module" src="js/obsWebsocket/showDisplay.js?v=2"></script>
+    <script src="js/panels.js?v=6"></script>
+    <script type="module" src="js/obsWebsocket/reloadSources.js?v=6"></script>
 </body>
 
 

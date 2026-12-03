@@ -108,6 +108,8 @@
 
   function init() {
     wrapFineTune();
+    // RESET DRAFT clears localStorage (js/control.js); keep this browser's layout
+    document.getElementById("reset")?.addEventListener("click", saveState);
 
     document.addEventListener("click", (e) => {
       const head = e.target.closest(".panel-head");

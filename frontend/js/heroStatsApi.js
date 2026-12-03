@@ -47,8 +47,23 @@ export async function listGames(tournamentId) {
   return rest(`games?select=id,winner,blue_picks,red_picks,bans,created_at&tournament_id=eq.${encodeURIComponent(tournamentId)}`);
 }
 
+// Count only: asks Supabase for the total (Content-Range) instead of downloading every game.
 export async function countGames(tournamentId) {
-  return (await listGames(tournamentId)).length;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/games?select=id&tournament_id=eq.${encodeURIComponent(tournamentId)}`, {
+      method: "HEAD",
+      headers: { apikey: SUPABASE_KEY, Prefer: "count=exact", Range: "0-0" },
+      signal: ctrl.signal,
+    });
+    const total = Number((res.headers.get("content-range") || "").split("/")[1]);
+    if (!res.ok && res.status !== 206) throw new Error(`Supabase count: ${res.status}`);
+    if (Number.isFinite(total)) return total;
+    return (await listGames(tournamentId)).length; // header not exposed: fall back
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function latestGame(tournamentId) {

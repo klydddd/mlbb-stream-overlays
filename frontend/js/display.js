@@ -1,11 +1,35 @@
-import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=2";
-import { onMessage } from "./websocketClient.js";
-import { goTo } from "./overlayChain.js";
-import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=2";
+import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=4";
+import { onMessage } from "./websocketClient.js?v=2";
+import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import { mountStateMirror } from "./stateMirror.js?v=3";
+
+// Save what arrives over BroadcastChannel / WebSocket, so this page (and the heroes / in-game
+// pages it switches to) reload with it. The draft phase has no message handler of its own
+// here: js/activePick.js and js/displayTimer.js follow these two keys as storage events.
+mountStateMirror({ notify: ["phase-number", "draftState"] });
+
+const isFinalPhase = () => localStorage.getItem("phase-number") === "18";
 
 const blueName = localStorage.getItem(`blue-team-name`);
 const redName = localStorage.getItem(`red-team-name`);
 const roundName = document.getElementById('roundName');
+
+// Long round names ("LOWER BRACKET FINALS") shrink until they fit the center column instead
+// of running into the bans. Runs on every text change (any path that sets it), on a layout
+// switch (the camera layout's column is narrower), on resize and once the fonts have loaded.
+function fitRoundName() {
+  roundName.style.fontSize = "";
+  const room = roundName.clientWidth;
+  const need = roundName.scrollWidth;
+  if (!room || need <= room) return;
+  const size = parseFloat(getComputedStyle(roundName).fontSize);
+  roundName.style.fontSize = `${Math.max(12, Math.floor(size * room / need))}px`;
+}
+new MutationObserver(fitRoundName).observe(roundName, { childList: true, characterData: true, subtree: true });
+document.addEventListener("draft-layout", () => requestAnimationFrame(fitRoundName));
+window.addEventListener("resize", fitRoundName);
+document.fonts?.ready.then(fitRoundName);
 
 const resetText = (id, fallback) => {
   const el = document.getElementById(id);
@@ -63,6 +87,10 @@ function handleIncomingMessage(data) {
       // SHOW CAMS on the controller: outro, then the caster cams screen
       playOutro(() => goTo("cams.html"));
       return;
+    case "show-tactical-pause":
+    case "show-technical-pause":
+      playOutro(() => goTo(PAGE_FOR[data.type]));
+      return;
     case "show-heroes-display":
       // Last phase countdown finished: play the outro, then switch to the lineup screen (same room)
       playOutro(() => goTo("heroes-display.html"));
@@ -74,7 +102,7 @@ function handleIncomingMessage(data) {
       for (let i = 1; i <= 4; i++) {
         resetText(`team-logo-${i}`, ``);
       }
-      document.querySelectorAll("#logo-name-bg").forEach(el => el.textContent = "");
+      document.querySelectorAll(".logo-name-bg").forEach(el => el.textContent = "");
 
       clearNames();
       clearPicks();
@@ -109,15 +137,9 @@ function handleIncomingMessage(data) {
         const slotName = data.data.slot; // e.g., 'pick-1', 'ban-3'
 
         if (slotType === 'ban') {
-          // Bans: ban-1 to ban-6 map to indices 0-5 (display uses ban-1 to ban-10)
-          // ban-1,2,3 are blue side (indices 0,1,2)
-          // ban-4,5,6 are red side (indices 5,6,7)
-          const banIndexMap = {
-            1: 0, 2: 1, 3: 2,  // Blue bans
-            4: 5, 5: 6, 6: 7   // Red bans
-          };
-          const displayIndex = banIndexMap[slotIndex];
-          if (displayIndex !== undefined) {
+          // Bans: the bot scans ban-1 to ban-10, the same slot numbers as the display
+          const displayIndex = slotIndex - 1;
+          if (displayIndex >= 0 && displayIndex <= 9) {
             updateBanPick(displayIndex, heroName);
             console.log(` AI Ban: ${heroName} → ${slotName} (display index ${displayIndex})`);
           }
@@ -174,11 +196,12 @@ function handleIncomingMessage(data) {
     if (rn) rn.textContent = data.roundName;
   }
 
-  // Handle hero picks via WebSocket
-if (data.heroPick !== undefined) {
-  const { index, name } = data.heroPick;
-  updateHeroPick(index - 1, name, false);
-}
+  // Handle hero picks via WebSocket (the final phase renders silently, as on the storage path)
+  if (data.heroPick !== undefined) {
+    const { index, name } = data.heroPick;
+    if (isFinalPhase()) updateHeroPickSilent(index - 1, name || "");
+    else updateHeroPick(index - 1, name, false);
+  }
 
   // Handle bans via WebSocket
   if (data.banPick !== undefined) {
@@ -190,35 +213,20 @@ if (data.heroPick !== undefined) {
 function initializeHeroNames() {
   for (let i = 1; i <= 10; i++) {
     const heroNameP = document.getElementById(`hero-name-${i}`);
-    if (heroNameP && heroNameP.textContent.trim() === '') {
-      heroNameP.parentElement.style.opacity = '0';
-      heroNameP.parentElement.style.pointerEvents = 'none';
-      heroNameP.parentElement.style.height = '0';
-      heroNameP.parentElement.style.overflow = 'hidden';
-    }
+    if (heroNameP && heroNameP.textContent.trim() === '') heroNameP.parentElement.style.opacity = '0';
   }
 }
 
+// textContent, not innerHTML: names are typed text, never markup
 function initializeSavedTeamNames() {
-  const blueNameDisplay = document.getElementById("blue-team-name");
-  blueNameDisplay.innerHTML = blueName;
-
-  const redNameDisplay = document.getElementById("red-team-name");
-  redNameDisplay.innerHTML = redName;
-
-  if (blueName === null && redName === null) {
-    blueNameDisplay.innerHTML = "BLUE TEAM NAME";
-    redNameDisplay.innerHTML = "RED TEAM NAME";
-  }
+  resetText("blue-team-name", blueName || "BLUE TEAM NAME");
+  resetText("red-team-name", redName || "RED TEAM NAME");
 }
 
 function initializeNames() {
   for (let i = 1; i <= 10; i++) {
-    const playerNameDisplay = document.getElementById(`name-${i}`);
     const playerName = localStorage.getItem(`player-name-${i}`);
-    if (playerName !== null) {
-      playerNameDisplay.innerHTML = playerName;
-    }
+    if (playerName) resetText(`name-${i}`, playerName);
   }
 }
 
@@ -263,6 +271,7 @@ for (let i = 0; i < 10; i++) {
 // remaining panels are wiped away with clip-path. Uses the Web Animations API so
 // it doesn't fight the existing glow / shake / float CSS animations.
 let outroPlaying = false;
+const OUTRO_FAILSAFE_MS = 4000;
 
 function playOutro(done) {
   if (outroPlaying) return; // message can arrive via both BroadcastChannel and WebSocket
@@ -271,18 +280,19 @@ function playOutro(done) {
   const EASE_OUT = "cubic-bezier(0.55, 0, 0.75, 0.2)";
   const STEP = 45; // ms between elements in a group
   let end = 0;
+  const played = [];
 
   const run = (el, keyframes, delay, duration) => {
-    el.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "forwards" });
+    played.push(el.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "forwards" }));
     end = Math.max(end, delay + duration);
   };
 
   // Clip each section to its own box so sliding items vanish at the edge.
-  // (The name bar gets 20px extra below: names already sit ~15px under it.)
+  // (The name row reaches 60px up, onto the cards' name bars, and 20px below.)
   const CLIP = {
     ".ban-section": ["inset(0 0 0 0)", "inset(0 0 100% 0)"],               // wipe up
     ".pick-section": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],             // wipe down
-    ".name-section": ["inset(0 0 -20px 0)", "inset(100% 0 -20px 0)"],      // wipe down
+    ".name-section": ["inset(-60px 0 -20px 0)", "inset(100% 0 -20px 0)"],  // wipe down
     ".progress-container": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],
   };
   Object.entries(CLIP).forEach(([sel, [from]]) => {
@@ -342,6 +352,16 @@ function playOutro(done) {
   });
 
   setTimeout(done, end + 80);
+
+  // done() loads the next page, which ends this one. If that didn't happen (host offline,
+  // navigation cancelled), put the overlay back instead of leaving it blank, and let the
+  // next switch message try again.
+  setTimeout(() => {
+    played.forEach((a) => a.cancel());
+    Object.keys(CLIP).forEach((sel) => document.querySelectorAll(sel).forEach((el) => (el.style.clipPath = "")));
+    if (strip) strip.style.clipPath = "";
+    outroPlaying = false;
+  }, end + OUTRO_FAILSAFE_MS);
 }
 
 function clearNames() {
@@ -429,12 +449,10 @@ window.addEventListener('storage', (e) => {
 
   if (isHeroPick) {
     const index = parseInt(e.key.split('-')[1]) - 1;
-    const isFinalPhase = localStorage.getItem('phase-number') === '18';
-
     if (swapSlots.delete(index + 1)) {
       updateHeroPickSilent(index, e.newValue || "");
-    } else if (isFinalPhase) {
-      updateHeroPickSilent(index, e.newValue);
+    } else if (isFinalPhase()) {
+      updateHeroPickSilent(index, e.newValue || "");
     } else {
       updateHeroPick(index, e.newValue, false);
     }
@@ -467,7 +485,7 @@ const INTRO_CLIP = {
   // selector: [closed, open] (open = the outro's start state)
   ".ban-section": ["inset(0 0 100% 0)", "inset(0 0 0 0)"],
   ".pick-section": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
-  ".name-section": ["inset(100% 0 -20px 0)", "inset(0 0 -20px 0)"],
+  ".name-section": ["inset(100% 0 -20px 0)", "inset(-60px 0 -20px 0)"],
   ".progress-container": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
 };
 

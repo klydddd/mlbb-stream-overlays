@@ -4,11 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link rel="stylesheet" href="css/chrome.css?v=4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/gameDisplay.css?v=11">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="stylesheet" href="css/gameDisplay.css?v=13">
     <title>Game Overlay</title>
 </head>
 
@@ -16,6 +18,10 @@
      Driven by the INGAME tab of controller.html via js/gameDisplay.js. -->
 <body>
     <div class="stage" id="stage">
+
+        <!-- player cam frames (INGAME > CAMS > CAM FRAMES): transparent, put the cam sources under them in OBS -->
+        <div class="cam blue"><span class="cam-tag" id="blue-cam-tag"></span></div>
+        <div class="cam red"><span class="cam-tag" id="red-cam-tag"></span></div>
 
         <!-- top scoreboard -->
         <div class="scoreboard">
@@ -42,7 +48,8 @@
 
             <div class="sb-center">
                 <span class="sb-timer">00:00</span>
-                <img class="sb-logo" src="Assets/gameProper/league-logo.png" alt="" onerror="this.hidden = true">
+                <!-- league logo if the file exists, else the trident -->
+                <img class="sb-logo" src="Assets/gameProper/league-logo.png" alt="" onerror="this.onerror = null; this.src = 'Assets/storm/trident.png'">
             </div>
 
             <div class="sb-side red">
@@ -106,7 +113,8 @@
         </defs>
     </svg>
 
-    <script type="module" src="js/gameDisplay.js?v=20"></script>
+    <script type="module" src="js/gameDisplay.js?v=25"></script>
+    <script type="module" src="js/overlayTheme.js?v=2"></script>
 </body>
 
 </html>

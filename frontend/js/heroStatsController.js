@@ -4,9 +4,10 @@
 // - −1 deletes the latest logged game, but only if that team won it and its score really dropped.
 // - SWITCH TEAMS also changes scores but has no data-score-delta, so it never logs.
 // After any change it sends { type: "tournament-stats-changed" } so displays refetch.
-import { send } from "./websocketClient.js";
+import { send } from "./websocketClient.js?v=2";
 import { buildGameRecord, shouldUndo } from "./heroStatsCore.js";
-import * as api from "./heroStatsApi.js";
+import * as api from "./heroStatsApi.js?v=2";
+import { toast } from "./toast.js";
 
 const channel = new BroadcastChannel("team_channel");
 const select = document.getElementById("stats-tournament");
@@ -20,20 +21,6 @@ function notifyDisplays() {
   const msg = { type: "tournament-stats-changed" };
   channel.postMessage(msg);
   send(msg);
-}
-
-let toastTimer = null;
-function toast(text, kind = "warn") {
-  let el = document.getElementById("stats-toast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "stats-toast";
-    document.body.appendChild(el);
-  }
-  el.textContent = text;
-  el.className = `stats-toast ${kind} show`;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), kind === "warn" ? 6000 : 2500);
 }
 
 async function renderStatus() {

@@ -1,6 +1,6 @@
-import { heroes, updateBanPick, updateHeroPick } from "./hero.js?v=2";
-import { send } from "./websocketClient.js";
-import { heroIsTaken, rejectTakenHero } from "./draftGuard.js";
+import { heroes, updateBanPick, updateHeroPick } from "./hero.js?v=4";
+import { send } from "./websocketClient.js?v=2";
+import { heroIsTaken, rejectTakenHero } from "./draftGuard.js?v=2";
 
 function setupHeroDropdown(inputPrefix, dropdownPrefix, count, localStorageKeyPrefix, onSelect) {
   for (let i = 1; i <= count; i++) {

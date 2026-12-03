@@ -12,9 +12,12 @@
 // out on this machine, so clock differences between PCs don't matter.
 // On connect this page sends { type: "waiting-request" } and the controller resends everything.
 import { matchLost } from "./matchResult.js";
-import { onMessage, send } from "./websocketClient.js";
-import { mountSponsorStrip } from "./sponsorStrip.js";
-import { applyGrain } from "./grain.js";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
+import { mountStateMirror } from "./stateMirror.js?v=3";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
+import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,9 +27,6 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 fitStage();
-
-// Film grain on the panels (.grain) and the match rows (js/grain.js)
-applyGrain($("stage"));
 
 function readJSON(key, fallback) {
   try {
@@ -125,7 +125,9 @@ function renderTicker() {
   const span = document.createElement("span");
   span.textContent = text;
   track.appendChild(span);
-  const room = track.parentElement.clientWidth - 104; // ticker padding
+  // space from where the track starts (after the LATEST chip) to the ticker's right padding
+  const box = track.parentElement;
+  const room = box.clientWidth - track.offsetLeft - parseFloat(getComputedStyle(box).paddingRight);
   if (text && span.offsetWidth > room) {
     // loop: two copies, slide by one copy's width at ~90px/s
     track.appendChild(span.cloneNode(true));
@@ -234,9 +236,6 @@ window.addEventListener("storage", (e) => {
   else if (e.key === "waiting-logo") setLogo(localStorage.getItem("waiting-logo") || "");
 });
 
-// Ask the controller for the current state once the socket is up (OBS on another PC
-// has no localStorage of its own). send() returns false until the socket is open.
-let asks = 0;
-const ask = setInterval(() => {
-  if (send({ type: "waiting-request" }) || ++asks > 20) clearInterval(ask);
-}, 500);
+// Ask the controller for the current state whenever the socket (re)connects (OBS on another
+// PC has no localStorage of its own; a relay restart would otherwise leave this page stale).
+onOpen(() => send({ type: "waiting-request" }));

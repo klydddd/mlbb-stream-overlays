@@ -5,7 +5,7 @@
 //   On connect a display sends { type: "series-race-request" }; the controller answers
 //   with "series-race". A received value is saved, so OBS (its own localStorage) keeps it
 //   across reloads.
-import { onMessage, send } from "./websocketClient.js";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
 
 export const RACE_OPTIONS = [1, 2, 3];
 export const DEFAULT_RACE = 3;
@@ -39,10 +39,6 @@ export function watchSeriesRace(onChange) {
     if (e.key === "series-race") apply(e.newValue);
   });
 
-  // Ask the controller for the current value once the socket is up. send() returns false
-  // until it is open; give up after ~10 s (no relay = same browser, localStorage covers it).
-  let asks = 0;
-  const ask = setInterval(() => {
-    if (send({ type: "series-race-request" }) || ++asks > 20) clearInterval(ask);
-  }, 500);
+  // Ask the controller for the current value on every (re)connect to the relay
+  onOpen(() => send({ type: "series-race-request" }));
 }
