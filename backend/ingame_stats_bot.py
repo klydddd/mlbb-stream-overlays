@@ -773,9 +773,11 @@ def cmd_calibrate_players(args):
     for side in P_SIDES:
         area = zoom_area(win, frame, f"Drag around the {side.upper()} KDA list, then Enter")
         b1 = box_in_area(win, *area, f"{side} row 1 KDA (k/d/a)", [])
-        b5 = box_in_area(win, *area, f"{side} row 5 (last row) KDA", [b1])
-        for r, row in enumerate(grid_rows({"kda": b1}, b5, "kda"), 1):
-            boxes[f"{side}-{r}-kda"] = row["kda"]
+        n1 = box_in_area(win, *area, f"{side} row 1 player name (the whole line, room for long names)", [b1])
+        f1 = box_in_area(win, *area, f"{side} row 1 hero portrait (the round icon)", [b1, n1])
+        b5 = box_in_area(win, *area, f"{side} row 5 (last row) KDA", [b1, n1, f1])
+        for r, row in enumerate(grid_rows({"kda": b1, "name": n1, "face": f1}, b5, "kda"), 1):
+            boxes.update({f"{side}-{r}-{part}": b for part, b in row.items()})
     cv2.destroyWindow(win)
 
     # Keep one frame_size for both region sets: store these boxes in the top bar's calibration pixels.
@@ -784,7 +786,7 @@ def cmd_calibrate_players(args):
     regions = {}
     for name, (x, y, w, h) in boxes.items():
         entry = {"box": [round(x * sx), round(y * sy), max(1, round(w * sx)), max(1, round(h * sy))]}
-        if not ("portrait" in name or "-item-" in name):
+        if not ("portrait" in name or "-item-" in name or name.endswith(("-name", "-face"))):
             entry["channel"] = best_channel(crop(frame, (x, y, w, h)))
         regions[name] = entry
     cfg.setdefault("window", window)
@@ -922,7 +924,7 @@ class PlayerReader:
     and sends `ingame-players`: on change, and in full every HEARTBEAT_SECONDS."""
 
     def __init__(self, cfg, args):
-        from player_stats import CropTracker
+        from player_stats import CropTracker, PairTracker, SIDES as P_SIDES, name_data_url
 
         self.cfg = cfg
         self.trackers, self.crops = {}, {}
@@ -934,8 +936,13 @@ class PlayerReader:
             elif name.endswith("-kda"):
                 for stat in "kda":
                     self.trackers[f"{name[:-4]}-{stat}"] = Tracker(stat)
-            else:
+            elif name.endswith("-name"):
+                self.crops[name] = CropTracker(encode=name_data_url)
+            elif not name.endswith("-face"):
                 self.crops[name] = CropTracker()
+        self.faces = sorted(n for n in cfg["player_regions"] if n.endswith("-face"))
+        self.pairs = {side: PairTracker() for side in P_SIDES}
+        self._sent = {}  # message crop name -> tracker, for the last message
         # crops ~1/s; a still image never changes, so check them every frame there
         self.crop_every = 1 if args.image else max(1, round(args.fps))
         self.frame_no = 0
@@ -949,15 +956,18 @@ class PlayerReader:
     def reset(self):
         from player_stats import CropTracker
 
+        from player_stats import PairTracker, name_data_url
+
         for t in self.trackers.values():
             t.reset()
-        self.crops = {n: CropTracker() for n in self.crops}
+        self.crops = {n: CropTracker(encode=name_data_url) if n.endswith("-name") else CropTracker() for n in self.crops}
+        self.pairs = {side: PairTracker() for side in self.pairs}
 
     def read(self, frame, templates, top_trackers, reads):
         from player_stats import SIDES as P_SIDES, gold_consistent, parse_clock, parse_kda
 
         self.regions = scale_player_regions(self.cfg, frame)
-        self.number_regions = {n: r for n, r in self.regions.items() if n not in self.crops}
+        self.number_regions = {n: r for n, r in self.regions.items() if n not in self.crops and not n.endswith("-face")}
 
         def text_of(name):
             r = self.regions[name]
@@ -991,12 +1001,35 @@ class PlayerReader:
             for name, t in self.crops.items():
                 if t.feed(crop(frame, self.regions[name]["box"])):
                     self.changed = True
+            self.pair(frame)
         self.frame_no += 1
 
-    def values(self):
-        from player_stats import player_values
+    def pair(self, frame):
+        """Pair each side's list rows (name, KDA) with its panel rows (gold, items) by hero icon."""
+        from player_stats import match_faces
 
-        return player_values(self.trackers)
+        for side, tracker in self.pairs.items():
+            faces = [n for n in self.faces if n.startswith(side + "-")]
+            portraits = [f"{side}-{r}-portrait" for r in range(1, 6)]
+            if len(faces) != 5 or not all(p in self.regions for p in portraits):
+                continue
+            pairing = match_faces([crop(frame, self.regions[n]["box"]) for n in faces],
+                                  [crop(frame, self.regions[p]["box"]) for p in portraits])
+            if tracker.feed(pairing):
+                print(f"{side} pairing (list row -> panel row): {tracker.value}")
+                for name, t in self.crops.items():  # names now belong to other rows: send them again
+                    if name.startswith(side + "-") and name.endswith("-name"):
+                        t.dirty = t.known
+                self.changed = True
+
+    def pairings(self):
+        return {side: t.value for side, t in self.pairs.items()}
+
+    def values(self):
+        """Confirmed values by bottom-panel row (k/d/a moved there by the pairing)."""
+        from player_stats import apply_pairing, player_values
+
+        return apply_pairing(player_values(self.trackers), self.pairings())
 
     def debug_values(self):
         """Tracker-like values for draw_debug, keyed by region name (a KDA box shows k/d/a)."""
@@ -1010,10 +1043,11 @@ class PlayerReader:
         return out
 
     def message(self, full):
-        from player_stats import players_message
+        from player_stats import pair_crops, players_message
 
         clock = self.trackers["clock"].value if "clock" in self.trackers else None
-        return players_message(clock, self.values(), self.crops, full)
+        self._sent = pair_crops(self.crops, self.pairings())
+        return players_message(clock, self.values(), self._sent, full)
 
     def send(self, relay, now):
         full = self.resend.is_set() or now - self.last_full >= HEARTBEAT_SECONDS
@@ -1030,7 +1064,7 @@ class PlayerReader:
         elif not full:
             # not delivered: those crops must go out again with the next message
             for name in msg["crops"]:
-                self.crops[name].dirty = True
+                self._sent[name].dirty = True
 
 
 def cmd_run(args):
