@@ -59,8 +59,7 @@ function applyPhase(phase, { onLoad = false } = {}) {
   if (phaseTexts.textContent !== "LOCKED IN") phaseTexts.textContent = v.label;
   bluePickIdentifier.style.opacity = v.blueArrow;
   redPickIdentifier.style.opacity = v.redArrow;
-  // "blue" / "red" in the phase's bar colour mean the theme's team colours (css/chrome.css)
-  if (v.bar || n < 1) progressBar.style.background = v.bar.replace(/\b(blue|red)\b/g, "var(--ct-$1)");
+  if (v.bar || n < 1) progressBar.style.background = v.bar;
 }
 
 const readPhase = () => {

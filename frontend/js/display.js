@@ -1,4 +1,4 @@
-import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=4";
+import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=5";
 import { onMessage } from "./websocketClient.js?v=2";
 import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
@@ -213,7 +213,12 @@ function handleIncomingMessage(data) {
 function initializeHeroNames() {
   for (let i = 1; i <= 10; i++) {
     const heroNameP = document.getElementById(`hero-name-${i}`);
-    if (heroNameP && heroNameP.textContent.trim() === '') heroNameP.parentElement.style.opacity = '0';
+    if (heroNameP && heroNameP.textContent.trim() === '') {
+      heroNameP.parentElement.style.opacity = '0';
+      heroNameP.parentElement.style.pointerEvents = 'none';
+      heroNameP.parentElement.style.height = '0';
+      heroNameP.parentElement.style.overflow = 'hidden';
+    }
   }
 }
 
@@ -288,11 +293,11 @@ function playOutro(done) {
   };
 
   // Clip each section to its own box so sliding items vanish at the edge.
-  // (The name row reaches 60px up, onto the cards' name bars, and 20px below.)
+  // (The name bar gets 20px extra below: names already sit ~15px under it.)
   const CLIP = {
     ".ban-section": ["inset(0 0 0 0)", "inset(0 0 100% 0)"],               // wipe up
     ".pick-section": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],             // wipe down
-    ".name-section": ["inset(-60px 0 -20px 0)", "inset(100% 0 -20px 0)"],  // wipe down
+    ".name-section": ["inset(0 0 -20px 0)", "inset(100% 0 -20px 0)"],      // wipe down
     ".progress-container": ["inset(0 0 0 0)", "inset(100% 0 0 0)"],
   };
   Object.entries(CLIP).forEach(([sel, [from]]) => {
@@ -485,7 +490,7 @@ const INTRO_CLIP = {
   // selector: [closed, open] (open = the outro's start state)
   ".ban-section": ["inset(0 0 100% 0)", "inset(0 0 0 0)"],
   ".pick-section": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
-  ".name-section": ["inset(100% 0 -20px 0)", "inset(-60px 0 -20px 0)"],
+  ".name-section": ["inset(100% 0 -20px 0)", "inset(0 0 -20px 0)"],
   ".progress-container": ["inset(100% 0 0 0)", "inset(0 0 0 0)"],
 };
 

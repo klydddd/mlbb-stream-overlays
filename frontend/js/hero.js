@@ -179,7 +179,12 @@ function hideHeroName(heroSlot) {
   const nameText = document.getElementById(`hero-name-${heroSlot}`);
   const nameDiv = document.getElementById(`hero-name-bg-${heroSlot}`);
   if (nameText) nameText.textContent = '';
-  if (nameDiv) nameDiv.style.opacity = '0';
+  if (nameDiv) {
+    nameDiv.style.opacity = '0';
+    nameDiv.style.pointerEvents = 'none';
+    nameDiv.style.width = '0';
+    nameDiv.style.overflow = 'hidden';
+  }
 }
 
 function showHeroName(heroSlot, name) {
@@ -188,7 +193,12 @@ function showHeroName(heroSlot, name) {
   const nameDiv = document.getElementById(`hero-name-bg-${heroSlot}`);
   if (nameText && nameDiv) {
     nameText.textContent = name;
-    nameDiv.style.opacity = '1'; // the name strip's size and fade are in css/display.css
+    nameDiv.style.transition = 'opacity 0.3s ease, width 1s ease';
+    nameDiv.style.opacity = '1';
+    nameDiv.style.pointerEvents = 'auto';
+    nameDiv.style.height = '310px';
+    nameDiv.style.width = '30px';
+    nameDiv.style.overflow = 'visible';
   }
 }
 

@@ -68,15 +68,14 @@ async function drain(key) {
 
 // ---------- Setters ----------
 
-// Team names must always show in full on one line in the space between the stats and the
-// team-coloured rule (css/gameDisplay.css). First squeeze horizontally a little (down to 88%),
-// then shrink the font.
-const NAME_FONT = "900 {px}px Cinzel";
-const NAME_FONT_PX = 24;
-const NAME_SPACE_PX = 156;
-const NAME_SQUEEZE = 1;
-const NAME_SQUEEZE_MIN = 0.88;
-const NAME_TRACKING = 0.04; // letter-spacing in em, not included in measureText
+// Team names must always show in full on one line in the space before the pips.
+// First squeeze horizontally (design default 82%, down to 70%), then shrink the font.
+const NAME_FONT = "{px}px Anton";
+const NAME_FONT_PX = 39;
+const NAME_SPACE_PX = 104; // plate padding to the first pip
+const NAME_SQUEEZE = 0.82;
+const NAME_SQUEEZE_MIN = 0.7;
+const NAME_TRACKING = 0; // letter-spacing in em, not included in measureText
 const measureCtx = document.createElement("canvas").getContext("2d");
 
 function fitName(el) {
@@ -141,7 +140,7 @@ async function switchTeams(blueName, redName) {
   });
 }
 
-// re-fit once Cinzel has loaded (measurements before that use the fallback font)
+// re-fit once Anton has loaded (measurements before that use the fallback font)
 document.fonts.load(NAME_FONT.replace("{px}", NAME_FONT_PX)).then(() => {
   fitName($("blue-name"));
   fitName($("red-name"));
