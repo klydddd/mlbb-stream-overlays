@@ -10,7 +10,8 @@
 //       value: "player-1".."player-5" | "team" | ""  (one cam view at a time, "" = off)
 //   { type: "ingame-event", event, at }                  one-shot, not stored
 //       event: "turtle" | "lord" | "gold-board" | "replay" | "item-check"
-//       (turtle/lord: spawn card on gameDisplay.html; gold-board: js/goldBoard.js in the same spot)
+//       (turtle/lord: spawn card on gameDisplay.html; gold-board: js/goldBoard.js in the same spot;
+//        item-check: js/itemCheck.js between the cam frames; replay: not rendered yet)
 //   { type: "cam-frames", value: "on"|"" }               localStorage: cam-frames (kept on RESET DRAFT)
 //   { type: "cam-frame-size", value: 320..640 }          localStorage: cam-frame-size (missing = 480)
 import { send } from "./websocketClient.js?v=2";

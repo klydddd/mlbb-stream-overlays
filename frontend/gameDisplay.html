@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/fonts.css?v=2">
     <link rel="stylesheet" href="css/gameDisplay.css?v=28">
     <link rel="stylesheet" href="css/goldBoard.css?v=1">
+    <link rel="stylesheet" href="css/itemCheck.css?v=1">
     <!-- Roboto for the small labels of the player stats panels -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;900&display=swap" rel="stylesheet">
     <title>Game Overlay</title>
@@ -98,6 +99,12 @@
             <span class="spawn-text" id="spawn-text"></span>
         </div>
 
+        <!-- ITEM CHECK (INGAME button, {type: "ingame-event", event: "item-check"}), js/itemCheck.js -->
+        <div class="item-check" id="item-check" hidden>
+            <div class="itc-bar"><span class="itc-title">ITEM CHECK</span><span class="itc-clock"></span></div>
+            <div class="itc-cols"><div class="itc-col blue"></div><div class="itc-col red"></div></div>
+        </div>
+
         <!-- GOLD BOARD (INGAME button, {type: "ingame-event", event: "gold-board"}), js/goldBoard.js;
              players' gold from backend/ingame_stats_bot.py ({type: "ingame-players"}) -->
         <div class="gold-board" id="gold-board" hidden>
@@ -132,7 +139,7 @@
         </defs>
     </svg>
 
-    <script type="module" src="js/gameDisplay.js?v=33"></script>
+    <script type="module" src="js/gameDisplay.js?v=34"></script>
 </body>
 
 </html>

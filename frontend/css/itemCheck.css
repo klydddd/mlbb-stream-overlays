@@ -1,0 +1,155 @@
+/* ITEM CHECK (gameDisplay.html, js/itemCheck.js), artboard "Item check".
+   Flush to the bottom edge between the cam frames (the gap at their default 480 px);
+   js/itemCheck.js scales it down (origin bottom centre) when the cams are wider. */
+.item-check {
+    position: absolute;
+    left: 488px;
+    bottom: 0;
+    width: 944px;
+    transform-origin: 50% 100%;
+    font-family: var(--font);
+    text-transform: uppercase;
+    --empty: #eef1f5;
+}
+
+.itc-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: max-content;
+    height: 44px;
+    margin: 0 auto 6px;
+    padding: 0 30px;
+    background: var(--purple);
+    clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 100%, 0 100%);
+}
+
+.itc-title {
+    font-size: 30px;
+    color: var(--white);
+    transform: scaleX(var(--condense));
+}
+
+.itc-clock {
+    background: var(--white);
+    color: var(--purple);
+    font-size: 19px;
+    padding: 1px 8px;
+}
+
+.itc-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.itc-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    --team: var(--blue);
+}
+
+.itc-col.red {
+    --team: var(--red);
+}
+
+.itc-head {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 26px 0 14px;
+    background: linear-gradient(135deg, #87b9f5, #6fa8f0);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    color: var(--white);
+}
+
+.itc-col.red .itc-head {
+    flex-direction: row-reverse;
+    padding: 0 14px 0 26px;
+    background: linear-gradient(225deg, #f5a92b, #e8961a);
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.itc-team {
+    font-size: 24px;
+}
+
+.itc-total {
+    font-family: "Roboto", sans-serif;
+    font-weight: 900;
+    font-size: 14px;
+}
+
+.itc-row {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px 0 8px;
+    background: var(--white);
+    border-left: 6px solid var(--team);
+    box-shadow: inset 0 6px 6px -4px rgba(0, 0, 0, 0.3);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.itc-col.red .itc-row {
+    flex-direction: row-reverse;
+    padding: 0 8px 0 18px;
+    border-left: 0;
+    border-right: 6px solid var(--team);
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.itc-portrait {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid var(--team);
+    background: var(--empty) center / cover no-repeat;
+}
+
+.itc-kda {
+    width: 60px;
+    font-size: 22px;
+    color: var(--ink);
+}
+
+.itc-gold {
+    width: 52px;
+    font-size: 20px;
+    color: var(--purple);
+}
+
+.itc-col.red .itc-kda,
+.itc-col.red .itc-gold {
+    text-align: right;
+}
+
+.itc-items {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.itc-col.red .itc-items {
+    flex-direction: row-reverse;
+    margin-left: 0;
+    margin-right: auto;
+}
+
+/* empty or unread slot: the empty circle; a read item: its round crop */
+.itc-items i {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--empty) center / cover no-repeat;
+    box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.25);
+}
+
+.itc-items i.filled {
+    border: 2px solid #1e1e1e;
+    box-shadow: none;
+}

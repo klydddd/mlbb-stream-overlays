@@ -7,6 +7,7 @@ import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountGoldBoard } from "./goldBoard.js?v=1";
+import { mountItemCheck } from "./itemCheck.js?v=1";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -282,7 +283,11 @@ function setCamFrames(value) {
 function setCamFrameSize(value) {
   const w = Math.min(640, Math.max(320, Number(value) || 480));
   $("stage").style.setProperty("--cam-w", `${w}px`);
+  itemCheck.setCamWidth(w);
 }
+
+// ITEM CHECK (js/itemCheck.js): players' KDA, gold and items between the cam frames, 10 s per press.
+const itemCheck = mountItemCheck($("item-check"));
 
 // ---------- Team logos ----------
 // Uploaded on the controller (js/showLogo.js) as Base64 data: localStorage logo-blue /
@@ -445,9 +450,11 @@ function handleMessage(data) {
     case "ingame-stats":
       setStats(data.stats);
       goldBoard.setTotals(data.stats);
+      itemCheck.setTotals(data.stats);
       return;
     case "ingame-players":
       goldBoard.update(data);
+      itemCheck.update(data);
       return;
     case "cam-frames":
       setCamFrames(data.value);
@@ -457,6 +464,7 @@ function handleMessage(data) {
       lastEventAt = data.at;
       if (data.event === "turtle" || data.event === "lord") showSpawn(data.event);
       if (data.event === "gold-board") goldBoard.show();
+      if (data.event === "item-check") itemCheck.show();
       return;
     case "cam-frame-size":
       setCamFrameSize(data.value);

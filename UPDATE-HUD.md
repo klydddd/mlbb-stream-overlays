@@ -188,3 +188,20 @@ Concerns:
 - Both cards sit in the same spot; when one replaces the other, the gold board slides in over the spawn card while it slides out
   (gold board on top). If you'd rather have one finish leaving first, say so.
 - Team names in the footer are read from localStorage when the board renders (kept current by the state mirror).
+
+## Task 10: Item check on gameDisplay.html
+
+- Step 1 - Done (`js/itemCheck.js`, `css/itemCheck.css`; classes use an `itc-` prefix because `.ic` is already the icon class).
+  The artboard's ITEM CHECK bar is an empty placeholder, so the bar follows the plan's text (44 px purple, 18 px slants,
+  ITEM CHECK + white clock chip).
+- Step 2 - Done (`setCamWidth` from `cam-frame-size`, on load and on change)
+- Step 3 - Done (bar slides up from below the edge, rows wipe up with clip-path 40 ms apart; out is the reverse)
+- Step 4 - Done in Chrome with the artboard's values and fake crops. First run was unsuccessful: only row 1 rendered
+  (an operator-precedence bug in the row markup). Fixed and re-tested: all 10 rows match the artboard's layout, empty
+  slots show the empty circle, an unread KDA stays blank, it hides after 10 s, and at 640 px cams it scales to 0.66 and
+  sits between the frames (8 px gap each side). Not tested with the real bot.
+- Step 5 - Done (`gameDisplay.js` v34, `itemCheck.js` v1, `itemCheck.css` v1, `ingame.js` v5; commit)
+
+Concerns:
+- The panel shrinks for wide cams even when CAM FRAMES is off (the plan ties it to the width setting only).
+- With the gold board and item check both up, they don't overlap (right edge vs bottom centre).
