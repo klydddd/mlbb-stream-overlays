@@ -9,7 +9,7 @@ export const ROW_KEYS = SIDES.flatMap((side) => [1, 2, 3, 4, 5].map((r) => `${si
 
 const blankPlayer = (key) => {
   const [side, row] = key.split("-");
-  return { side, row: Number(row), gold: null, k: null, d: null, a: null, portrait: null, items: Array(6).fill(null) };
+  return { side, row: Number(row), gold: null, k: null, d: null, a: null, portrait: null, name: null, namePic: null, items: Array(6).fill(null) };
 };
 
 // Merges one `ingame-players` message into the state: only the numbers and crops it names change.
@@ -24,12 +24,14 @@ export function mergePlayers(state, msg) {
     if (!ROW_KEYS.includes(key)) continue;
     const e = entry(key);
     for (const s of STATS) if (typeof p[s] === "number") e[s] = p[s];
+    if (typeof p.name === "string" && p.name.trim()) e.name = p.name.trim(); // read off the side list by the bot
   }
   for (const [name, url] of Object.entries(msg?.crops || {})) {
-    const m = /^((?:blue|red)-[1-5])-(portrait|item-([1-6]))$/.exec(name);
+    const m = /^((?:blue|red)-[1-5])-(portrait|name|item-([1-6]))$/.exec(name);
     if (!m) continue;
     const e = entry(m[1]);
     if (m[2] === "portrait") e.portrait = url;
+    else if (m[2] === "name") e.namePic = url; // the name as a picture (white letters): the fallback
     else {
       e.items = [...e.items];
       e.items[Number(m[3]) - 1] = url;
@@ -44,7 +46,7 @@ export function leaderboard(state) {
     .filter(({ p }) => typeof p?.gold === "number")
     .sort((x, y) => y.p.gold - x.p.gold || (x.key < y.key ? -1 : 1));
   const top = rows[0]?.p.gold || 0;
-  return rows.map(({ key, p }) => ({ key, side: p.side, gold: p.gold, portrait: p.portrait, pct: top ? (p.gold / top) * 100 : 0 }));
+  return rows.map(({ key, p }) => ({ key, side: p.side, gold: p.gold, portrait: p.portrait, name: p.name ?? null, namePic: p.namePic ?? null, pct: top ? (p.gold / top) * 100 : 0 }));
 }
 
 export function formatGold(n) {

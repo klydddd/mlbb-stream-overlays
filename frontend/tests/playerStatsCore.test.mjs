@@ -81,3 +81,19 @@ test("cropUrl accepts only the bot's base64 image data URLs", async () => {
   assert.equal(cropUrl(null), null);
   assert.equal(cropUrl(42), null);
 });
+
+test("mergePlayers keeps each player's name (text) and name picture; leaderboard passes both on", async () => {
+  const { mergePlayers, leaderboard } = await import("../js/playerStatsCore.js");
+  let s = mergePlayers({}, { players: [{ side: "red", row: 2, gold: 900 }], crops: { "red-2-name": "data:image/webp;base64,AAAA" } });
+  assert.equal(s["red-2"].namePic, "data:image/webp;base64,AAAA");
+  assert.equal(s["red-2"].name, null); // text not read yet
+  s = mergePlayers(s, { players: [{ side: "red", row: 2, gold: 950, name: "  medisina " }] });
+  assert.equal(s["red-2"].name, "medisina");
+  assert.equal(s["red-2"].namePic, "data:image/webp;base64,AAAA"); // kept: crops arrive only when they change
+  const top = leaderboard(s)[0];
+  assert.equal(top.name, "medisina");
+  assert.equal(top.namePic, "data:image/webp;base64,AAAA");
+  s = mergePlayers(s, { players: [{ side: "red", row: 2, gold: 960, name: 42 }], crops: { "red-2-name": null } });
+  assert.equal(s["red-2"].name, "medisina"); // only strings count as names
+  assert.equal(s["red-2"].namePic, null);
+});

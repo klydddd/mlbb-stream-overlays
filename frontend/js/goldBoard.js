@@ -1,9 +1,9 @@
 // GOLD BOARD on gameDisplay.html (artboard "Gold board"): all players sorted by gold, in the
-// spawn card's spot. Data: `ingame-players` (players' gold + portraits) and `ingame-stats`
+// spawn card's spot. Data: `ingame-players` (players' gold, names, portraits) and `ingame-stats`
 // (team totals for the footer) from backend/ingame_stats_bot.py, WebSocket only, never stored.
 // Shown for 10 s by the controller's GOLD BOARD button ({type: "ingame-event", event: "gold-board"}).
 // Moves with translate only (no opacity over the transparent page).
-import { mergePlayers, leaderboard, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=3";
+import { mergePlayers, leaderboard, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=5";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;
@@ -25,7 +25,9 @@ export function mountGoldBoard(el, { onShow } = {}) {
       const row = document.createElement("div");
       row.className = `gb-row ${key.split("-")[0]}`;
       row.innerHTML = '<span class="gb-rank"></span><span class="gb-portrait"></span>'
-        + '<span class="gb-track"><span class="gb-fill"></span><span class="gb-gold"></span></span>';
+        + '<span class="gb-track"><span class="gb-fill"></span><span class="gb-name"></span>'
+        + '<img class="gb-name-pic" alt="" hidden>'
+        + '<span class="gb-gold"></span></span>';
       rowEls.set(key, row);
     }
     return rowEls.get(key);
@@ -47,6 +49,12 @@ export function mountGoldBoard(el, { onShow } = {}) {
       row.hidden = false;
       row.querySelector(".gb-rank").textContent = i + 1;
       row.querySelector(".gb-portrait").style.backgroundImage = cropUrl(p.portrait) ? `url("${p.portrait}")` : "";
+      // who is on this hero: the name read by the bot, or its picture until it can be read
+      row.querySelector(".gb-name").textContent = p.name || "";
+      const picEl = row.querySelector(".gb-name-pic");
+      const pic = p.name ? null : cropUrl(p.namePic);
+      picEl.hidden = !pic;
+      if (pic && picEl.getAttribute("src") !== pic) picEl.src = pic;
       row.querySelector(".gb-fill").style.transform = `scaleX(${p.pct / 100})`;
       row.querySelector(".gb-gold").textContent = formatGold(p.gold);
       rowsEl.appendChild(row); // in sorted order
