@@ -1052,8 +1052,25 @@ def cmd_run(args):
     if players:
         from game_recorder import GameRecorder
 
-        recorder = GameRecorder(args.log_dir)
-        print(f"Recording games to {args.log_dir}")
+        uploader, tournament_fn = None, lambda: None
+        if not args.dry_run:
+            from supabase_client import Uploader, active_tournament_id
+
+            os.makedirs(args.log_dir, exist_ok=True)
+            uploader = Uploader(args.log_dir)
+            active = {"id": None}
+
+            def poll_tournament():  # off the read loop: Supabase can take seconds, or be down
+                while True:
+                    active["id"] = active_tournament_id() or active["id"]
+                    time.sleep(30)
+            threading.Thread(target=poll_tournament, daemon=True).start()
+            tournament_fn = lambda: active["id"]
+            sent = uploader.flush_pending()  # games recorded while offline last time
+            if sent:
+                print(f"Uploaded {sent} game(s) recorded earlier.")
+        recorder = GameRecorder(args.log_dir, uploader, tournament_fn)
+        print(f"Recording games to {args.log_dir}" + ("" if uploader else " (not uploading: --dry-run)"))
     def on_connect():  # an overlay may have reloaded while we were offline
         resend.set()
         if players:
@@ -1142,6 +1159,8 @@ def cmd_run(args):
         recorder.flush(time.time())  # the local file is current, and a restart resumes this game
         if recorder.path:
             print(f"Game log: {recorder.path}")
+        if recorder.uploader:
+            recorder.uploader.close()
     cv2.destroyAllWindows()
 
 

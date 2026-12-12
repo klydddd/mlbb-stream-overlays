@@ -118,3 +118,31 @@ Concerns:
 - Resume only looks at the newest file in `game_logs/`, and only if it was written within 2 minutes. A restart more than ~2 min after
   the last write (the file is rewritten every 60 s) starts a new partial game instead.
 - Towers/lords that fall while the bot is down are not logged as events (the first frame after a restart is the new baseline).
+
+## Task 6: Supabase table, client and upload retry
+
+- Step 1 - Done (written, NOT run): `backend/sql/game_timelines.sql`. Checked the live project: `tournaments.id` is uuid,
+  `games.id` is an integer, so `game_id` is `bigint`. Added an index on `(tournament_id, ended_at desc)` for the post-game
+  and review queries. **You need to run it in the Supabase SQL editor.**
+- Step 2 - Done (plus a background-thread test: only the newest row per game is sent; it fails if that dedupe is removed)
+- Step 3 - Done (failed as expected: `No module named 'supabase_client'`)
+- Step 4 - Done
+- Step 5 - Done (3 pass, including `test_failed_upload_is_retried_on_next_success`, Review Focus 4)
+- Step 6 - Done. `run` uploads unless `--dry-run`, retries pending final games at start, and waits up to 10 s for queued
+  uploads on exit.
+- Step 7 - Not tested yet (unsuccessful: the table doesn't exist until you run the SQL). What I could check:
+  `active_tournament_id()` returns the active tournament, and a full non-dry run on a synthetic frame wrote the local
+  JSON/CSV, tried the upload, got `404 PGRST205` (table missing), kept the file `uploaded: false` and logged one line
+  without stopping. To test after the SQL: run `run --image <frame>` for ~70 s, a `live` row appears; Wi-Fi off still writes
+  the file; Wi-Fi back on uploads it at the next push.
+- Step 8 - Done (commit)
+
+Changes from the plan:
+- The active tournament is polled every 30 s on a background thread, and the recorder reads that cached value.
+  Calling Supabase from the read loop (as the plan wires it) would freeze reading for up to 8 s each minute while offline.
+- The recorder writes game files while holding the uploader's lock, and the uploader marks a file `uploaded: true` only if
+  it still holds the exact row that was sent, so the upload thread can never overwrite newer data with an older copy.
+
+Concerns:
+- Only `final` games are retried from disk. A `live` game whose bot crashed and never resumed stays local only
+  (the plan's rule). Its JSON is still in `game_logs/`.

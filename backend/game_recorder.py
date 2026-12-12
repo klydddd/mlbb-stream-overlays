@@ -6,6 +6,7 @@ kept as local JSON + CSV in game_logs/ and pushed to an uploader (supabase_clien
 No capture code here: `update()` gets each frame's values, so it is tested with a fake clock.
 """
 
+import contextlib
 import csv
 import glob
 import json
@@ -198,13 +199,15 @@ class GameRecorder:
         if self.game["tournament_id"] is None:
             self.game["tournament_id"] = self.tournament_fn()
         row = dict(self.game)
-        _write_atomic(self.path, lambda f: json.dump({**row, "uploaded": False}, f))
 
         def write_csv(f):
             w = csv.writer(f)
             w.writerow(CSV_HEADER)
             w.writerows(row["samples"])
-        _write_atomic(self._csv_path(), write_csv)
+        # the uploader marks files uploaded from its own thread: never both at once
+        with getattr(self.uploader, "lock", None) or contextlib.nullcontext():
+            _write_atomic(self.path, lambda f: json.dump({**row, "uploaded": False}, f))
+            _write_atomic(self._csv_path(), write_csv)
         if self.uploader:
             self.uploader.push(row, self.path)
 
