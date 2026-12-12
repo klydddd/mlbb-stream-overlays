@@ -146,3 +146,18 @@ Changes from the plan:
 Concerns:
 - Only `final` games are retried from disk. A `live` game whose bot crashed and never resumed stays local only
   (the plan's rule). Its JSON is still in `game_logs/`.
+
+## Task 7: Link timelines to logged games (controller)
+
+- Step 1 - Done. `logGame` returns the new row; `linkLatestTimeline` patches the newest unlinked final timeline (ended in the
+  last 15 min). A link failure only logs to the console; the GAME LOGGED toast is unchanged.
+  `?v=` bumped: `heroStatsApi.js` v3 (both import sites), `heroStatsController.js` v3, `heroStatsDisplay.js` v6.
+- Step 2 - Not tested yet (unsuccessful: needs the `game_timelines` table from Task 6 and a final row). To test: after a
+  sample game, fill 10 picks, press +1: the newest timeline gets the new `game_id`; press -1: it goes back to null.
+- Step 3 - Done (`node --test frontend/tests/*.mjs`: 36/36 pass)
+- Step 4 - Done (commit)
+
+Concerns:
+- If +1 is pressed more than 15 minutes after the game ended (long post-game break), the timeline is not linked and the
+  post-game screen shows no VICTORY/DEFEAT chip. If that's common, widen the window.
+- `logGame` now uses `return=representation`, which needs the `games` select policy (it exists: games are readable).

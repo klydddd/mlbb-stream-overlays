@@ -1,4 +1,5 @@
-// Supabase REST calls for the draft hero stats (tables: tournaments, games, settings).
+// Supabase REST calls for the draft hero stats (tables: tournaments, games, settings) and the
+// game timelines recorded by backend/ingame_stats_bot.py (table game_timelines).
 // The key is the project's publishable key: safe to ship in the page. Row Level Security limits
 // it to reading everything, adding tournaments, logging/deleting games and setting the active tournament.
 export const SUPABASE_URL = "https://yuizoxltxussbzmcipvi.supabase.co";
@@ -72,7 +73,18 @@ export async function latestGame(tournamentId) {
 }
 
 export async function logGame(tournamentId, record) {
-  await rest("games", { method: "POST", body: { ...record, tournament_id: tournamentId } });
+  const rows = await rest("games", { method: "POST", body: { ...record, tournament_id: tournamentId }, prefer: "return=representation" });
+  return rows[0];
+}
+
+// Ties the bot's newest finished timeline (ended in the last 15 minutes, not linked yet) to a logged game.
+export async function linkLatestTimeline(tournamentId, gameId) {
+  const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const rows = await rest(`game_timelines?select=id&tournament_id=eq.${encodeURIComponent(tournamentId)}`
+    + `&status=eq.final&game_id=is.null&ended_at=gte.${encodeURIComponent(since)}&order=ended_at.desc&limit=1`);
+  if (!rows[0]) return false;
+  await rest(`game_timelines?id=eq.${encodeURIComponent(rows[0].id)}`, { method: "PATCH", body: { game_id: gameId } });
+  return true;
 }
 
 export async function deleteGame(id) {

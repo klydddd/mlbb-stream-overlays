@@ -6,7 +6,7 @@
 // After any change it sends { type: "tournament-stats-changed" } so displays refetch.
 import { send } from "./websocketClient.js?v=2";
 import { buildGameRecord, shouldUndo } from "./heroStatsCore.js";
-import * as api from "./heroStatsApi.js?v=2";
+import * as api from "./heroStatsApi.js?v=3";
 import { toast } from "./toast.js";
 
 const channel = new BroadcastChannel("team_channel");
@@ -91,9 +91,15 @@ async function onWin(team) {
   const built = buildGameRecord((k) => localStorage.getItem(k), team);
   if (!built.ok) { toast("GAME NOT RECORDED · DRAFT INCOMPLETE (NEED ALL 10 PICKS)"); return; }
   try {
-    await api.logGame(activeId, built.record);
+    const row = await api.logGame(activeId, built.record);
     notifyDisplays();
     toast(`GAME LOGGED · ${team.toUpperCase()} WIN`, "ok");
+    try {
+      // the game is already saved: a timeline that can't be linked only loses the VICTORY/DEFEAT chip
+      if (row?.id != null) await api.linkLatestTimeline(activeId, row.id);
+    } catch (e) {
+      console.error("[heroStats] timeline link", e);
+    }
   } catch (e) {
     console.error("[heroStats]", e);
     toast("GAME NOT SAVED · CAN'T REACH STATS DATABASE");
