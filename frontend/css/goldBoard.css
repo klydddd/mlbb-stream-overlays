@@ -32,13 +32,6 @@
     transform-origin: left center;
 }
 
-.gb-clock {
-    background: var(--white);
-    color: var(--purple);
-    font-size: 20px;
-    padding: 2px 9px;
-}
-
 .gb-rows {
     position: relative;
     /* offsetTop for the FLIP re-sort */

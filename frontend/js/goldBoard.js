@@ -3,7 +3,7 @@
 // (team totals for the footer) from backend/ingame_stats_bot.py, WebSocket only, never stored.
 // Shown for 10 s by the controller's GOLD BOARD button ({type: "ingame-event", event: "gold-board"}).
 // Moves with translate only (no opacity over the transparent page).
-import { mergePlayers, leaderboard, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=5";
+import { mergePlayers, leaderboard, formatGold, cropUrl } from "./playerStatsCore.js?v=5";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;
@@ -11,10 +11,8 @@ const IN = "cubic-bezier(0.55, 0, 0.75, 0.2)";
 
 export function mountGoldBoard(el, { onShow } = {}) {
   const rowsEl = el.querySelector(".gb-rows");
-  const clockEl = el.querySelector(".gb-clock");
   const rowEls = new Map(); // row key -> element, kept so FLIP can move it
   let state = {};
-  let clock = null;
   const totals = { blue: {}, red: {} };
   let shown = false;
   let timer = null;
@@ -69,8 +67,6 @@ export function mountGoldBoard(el, { onShow } = {}) {
         }
       });
     }
-    clockEl.textContent = formatClock(clock);
-    clockEl.hidden = clock == null;
     renderFooter();
   }
 
@@ -98,7 +94,6 @@ export function mountGoldBoard(el, { onShow } = {}) {
 
   function update(msg) {
     state = mergePlayers(state, msg);
-    if (typeof msg.clock === "number") clock = msg.clock;
     if (shown) render(true);
   }
 
