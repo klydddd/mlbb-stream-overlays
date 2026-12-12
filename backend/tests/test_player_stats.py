@@ -96,19 +96,42 @@ SAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 class SampleFrameTest(unittest.TestCase):
+    """Real frames in ingame_samples/ with their own boxes (config.json, not the operator's live
+    calibration) and the values read off them by hand (truth.json)."""
+
     @unittest.skipUnless(os.path.exists(os.path.join(SAMPLES, "truth.json")), "no ingame_samples/truth.json yet (Task 0)")
     def test_sample_frames(self):
         import cv2
-        from ingame_stats_bot import load_config, scale_player_regions, crop
-        cfg = load_config()
+        from ingame_stats_bot import scale_player_regions, scaled_regions, crop, read_text, load_templates, parse_value
+        with open(os.path.join(SAMPLES, "config.json")) as f:
+            cfg = json.load(f)
         with open(os.path.join(SAMPLES, "truth.json")) as f:
             truth = json.load(f)
+        templates = load_templates()
         for name, want in truth.items():
             frame = cv2.imread(os.path.join(SAMPLES, name))
-            regions = scale_player_regions(cfg, frame)
+            regions = {**scaled_regions(cfg, frame), **scale_player_regions(cfg, frame)}
+
+            def read(key):
+                r = regions[key]
+                return read_text(crop(frame, r["box"]), r["channel"], templates)[0]
+
+            if "clock" in want:
+                with self.subTest(frame=name, box="clock"):
+                    self.assertEqual(parse_clock(read("clock")), want["clock"])
+            for side, stats in want.get("top", {}).items():
+                for stat, value in stats.items():
+                    with self.subTest(frame=name, box=f"{side}-{stat}"):
+                        self.assertEqual(parse_value(read(f"{side}-{stat}"), stat), value)
             for row, vals in want.items():
                 if not isinstance(vals, dict) or "empty_items" not in vals:
                     continue
+                with self.subTest(frame=name, box=f"{row}-gold"):
+                    self.assertEqual(parse_value(read(f"{row}-gold"), "gold"), vals["gold"])
+                with self.subTest(frame=name, box=f"{row}-kda"):
+                    # a KDA half covered (e.g. by an item icon) must read as nothing, never as wrong numbers
+                    want_kda = None if vals.get("kda_hidden") else (vals["k"], vals["d"], vals["a"])
+                    self.assertEqual(parse_kda(read(f"{row}-kda")), want_kda)
                 for slot in range(1, 7):
                     with self.subTest(frame=name, row=row, slot=slot):
                         box = regions[f"{row}-item-{slot}"]["box"]

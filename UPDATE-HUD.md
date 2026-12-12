@@ -287,3 +287,50 @@ What you need to do before a real game:
 - Left as is (small, noted): the uploader re-reads every local game file after each upload (gets slower over a long
   season, clear old `game_logs/` now and then); a "game" under 60 s whose live row was already uploaded stays LIVE in
   Supabase; `game_timelines` can be written by anyone with the public key, like `games`.
+
+## Sample frame 1 (`backend/ingame_samples/02_midgame.png`)
+
+A 1454x821 frame of a stream (CCS vs CAS, 04:09, cams composited in). I renamed it from the macOS screenshot name to
+the plan's `NN_<what>.png`.
+
+- Task 0 Step 1 - Done: the bottom panel (gold + items) and both side KDA lists are on screen together.
+- Task 0 Steps 3-4 - Partly done: one mid-game frame and its `truth.json` (values read by hand, cross-checked: each
+  team's row golds sum to its top-bar gold, and kills match the other team's deaths). Still missing: 0:00, a dead
+  player, an item on cooldown, a tactical pause, the victory transition, panels closed.
+- Task 1 Step 6 - Done: 26 templates cut from this frame (`*_real-NN.png`: `/`, `1`, the uppercase `K`, the serif
+  kills digits, the clock digits). Same steps as `templates --image` (same normalising, skips glyphs already matched
+  at 0.93), but labelled from the hand-read values instead of keypresses. Before: 5 of 10 golds read, and no K/D/A,
+  clock, team gold or kills. After: everything reads.
+- Task 2 Step 6 - Partly: the boxes were measured on this frame and drawn back onto it (all on target), but
+  `calibrate-players` itself still hasn't been run by hand on the stream PC.
+- Task 3 Step 5 - Done for this frame: `test_sample_frames` runs (no longer skipped) and checks the clock, the top bar,
+  all 10 golds and K/D/As, and all 60 item slots. 26/26 Python tests pass; a deliberately wrong clock makes it fail.
+- Task 4 - Done for this frame: `run --image --dry-run` sends `ingame-stats` and `ingame-players` with every value right,
+  passes the gold check, and starts a `partial` game in the recorder.
+- Tasks 9 and 10 - Done with real output: the item check and gold board in Chrome show the real crops, K/D/A and gold.
+
+Changes from the plan:
+- The sample test now reads `ingame_samples/config.json` (boxes for the sample frames) instead of the live
+  `ingame_stats_config.json`. The live config is calibrated for the QuickTime window (3472x2410, a different shape),
+  so it can never line up with a sample frame.
+- `truth.json` rows can say `"kda_hidden": true`: that KDA must read as nothing (red-3's first digit is covered by an
+  item icon here; it reads as `../1/3` and is rejected, never misread).
+
+Concerns:
+- **The bottom panel and the side KDA lists list players in different orders.** Matched by portrait in this frame:
+  blue panel = Tsue, Andru1, Dutch, vi1l, AO Aerol vs list Tsue, Dutch, AO Aerol, Andru1, vi1l; red panel = UNCLE SHI,
+  medisina, Icke., ceau, UNCLE EOS vs list UNCLE EOS, medisina, Icke., UNCLE SHI, ceau. The reader pairs row N with
+  row N, so the item check and the post-game summary put one player's K/D/A next to another player's gold and items.
+  The gold board is unaffected (it shows only panel data). The spec expected the order to change between games, not
+  to differ between the two panels.
+- The new templates were tested on the frame they were cut from, so this proves the cut, not that it generalises.
+  A second frame (another game, other numbers) is the real test.
+- This is a compressed stream frame. If the bot reads the clean capture-card feed, the digits will look slightly
+  different; templates from that feed would be better.
+
+Questions:
+- How should K/D/A rows be matched to panel rows? My suggestion: match the side-list portrait to the panel portrait
+  (same hero art at two sizes) once the game starts, and keep that pairing for the game. Needs one more box per list
+  row in `calibrate-players`.
+- May I commit `02_midgame.png`? It shows the players' faces in the cams, so I've left `ingame_samples/` uncommitted.
+  I could commit it with the cams blacked out instead (the reader doesn't use those areas).
