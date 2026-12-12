@@ -169,3 +169,22 @@ Concerns:
 - Step 3 - Done (`frontend/js/playerStatsCore.js`)
 - Step 4 - Done (`node --test frontend/tests/*.mjs`: 44/44 pass, including the two Review Focus 5 tests)
 - Step 5 - Done (CLAUDE.md test list, commit)
+
+## Task 9: Gold board on gameDisplay.html
+
+- Step 1 - Done (`js/goldBoard.js`, `css/goldBoard.css`, markup in `gameDisplay.html`, Roboto 700/900 link added; the page had
+  no Google Fonts link before)
+- Step 2 - Done (FLIP re-sort with `translate`, bar fills `scaleX` with a CSS transition, slide in/out from the right edge)
+- Step 3 - Done (GOLD BOARD hides the spawn card and TURTLE/LORD hides the gold board)
+- Step 4 - Done (rows without gold stay hidden; with no data the button does nothing)
+- Step 5 - Done in Chrome (local server, messages sent over BroadcastChannel with the artboard's values and fake portrait
+  crops): it slides in sorted and matches the artboard's layout (header + clock chip, 10 ranked rows with team bars and ring
+  portraits, CAS/CCS footer totals); a gold change re-sorts it with every row sliding; it hides after 10 s; TURTLE replaces it
+  and GOLD BOARD replaces the spawn card; GOLD BOARD with no data shows nothing; nothing lands in localStorage. No console
+  errors except the missing relay. Not tested with the real bot (no sample frames).
+- Step 6 - Done (`gameDisplay.js` v33, `goldBoard.js` v1, `goldBoard.css` v1, `ingame.js` v4; commit)
+
+Concerns:
+- Both cards sit in the same spot; when one replaces the other, the gold board slides in over the spawn card while it slides out
+  (gold board on top). If you'd rather have one finish leaving first, say so.
+- Team names in the footer are read from localStorage when the board renders (kept current by the state mirror).

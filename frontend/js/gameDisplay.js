@@ -6,6 +6,7 @@ import { followSwitch } from "./overlayChain.js?v=3";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
+import { mountGoldBoard } from "./goldBoard.js?v=1";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -347,7 +348,7 @@ const LINE_UP = { translate: "0 0", clipPath: "inset(0 0 0 0)" };
 const spawnLines = () => [...$("spawn-text").children];
 
 function hideSpawn(run) {
-  if (run !== spawnRun) return;
+  if (run !== spawnRun || !spawnShown) return;
   clearTimeout(spawnTimer);
   spawnShown = false;
   // text sinks back into its slot (SPAWNED first), then the card slides out
@@ -363,6 +364,7 @@ function hideSpawn(run) {
 }
 
 function showSpawn(kind) {
+  goldBoard.hide(); // same spot on screen
   const run = ++spawnRun;
   clearTimeout(spawnTimer);
   const art = spawnArts.find((v) => v.dataset.kind === kind);
@@ -396,6 +398,11 @@ function showSpawn(kind) {
     anim(line, [LINE_DOWN, LINE_UP], { duration: 450, delay: 320 + i * 110 });
   });
 }
+
+// ---------- GOLD BOARD (js/goldBoard.js) ----------
+// Players' gold from backend/ingame_stats_bot.py ({type: "ingame-players"}, WebSocket only);
+// shown for 10 s by the GOLD BOARD button. It and the spawn card replace each other.
+const goldBoard = mountGoldBoard($("gold-board"), { onShow: () => hideSpawn(spawnRun) });
 
 // ---------- Messages (BroadcastChannel + WebSocket) ----------
 
@@ -437,6 +444,10 @@ function handleMessage(data) {
       return;
     case "ingame-stats":
       setStats(data.stats);
+      goldBoard.setTotals(data.stats);
+      return;
+    case "ingame-players":
+      goldBoard.update(data);
       return;
     case "cam-frames":
       setCamFrames(data.value);
@@ -445,6 +456,7 @@ function handleMessage(data) {
       if (data.at === lastEventAt) return; // same press arrives over BroadcastChannel and WebSocket
       lastEventAt = data.at;
       if (data.event === "turtle" || data.event === "lord") showSpawn(data.event);
+      if (data.event === "gold-board") goldBoard.show();
       return;
     case "cam-frame-size":
       setCamFrameSize(data.value);

@@ -1,0 +1,133 @@
+/* GOLD BOARD (gameDisplay.html, js/goldBoard.js), artboard "Gold board".
+   In the spawn card's spot on the right edge; it and the spawn card replace each other. */
+.gold-board {
+    position: absolute;
+    right: 0;
+    top: 260px;
+    width: 378px;
+    height: 522px;
+    z-index: 2; /* over a spawn card that is still sliding out */
+    background: #f5f8fa;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font);
+    text-transform: uppercase;
+}
+
+.gb-head {
+    height: 56px;
+    flex: none;
+    background: var(--purple);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px 0 18px;
+}
+
+.gb-title {
+    font-size: 34px;
+    color: var(--white);
+    transform: scaleX(var(--condense));
+    transform-origin: left center;
+}
+
+.gb-clock {
+    background: var(--white);
+    color: var(--purple);
+    font-size: 20px;
+    padding: 2px 9px;
+}
+
+.gb-rows {
+    position: relative; /* offsetTop for the FLIP re-sort */
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+}
+
+.gb-row {
+    height: 36px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    --team: var(--blue);
+}
+
+.gb-row.red {
+    --team: var(--red);
+}
+
+.gb-rank {
+    width: 20px;
+    text-align: center;
+    font-size: 19px;
+    color: var(--purple);
+}
+
+/* round portrait crop in a team ring; empty circle until a crop arrives */
+.gb-portrait {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 50%;
+    border: 3px solid var(--team);
+    background: #eef1f5 center / cover no-repeat;
+    box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.25);
+}
+
+.gb-track {
+    flex: 1;
+    height: 32px;
+    position: relative;
+    overflow: hidden;
+    background: var(--white);
+    box-shadow: inset 0 5px 5px -4px rgba(0, 0, 0, 0.3);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.gb-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--team);
+    transform-origin: left center;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gb-gold {
+    position: absolute;
+    right: 16px;
+    top: 1px;
+    font-size: 22px;
+    color: var(--ink);
+}
+
+.gb-foot {
+    height: 50px;
+    flex: none;
+    background: linear-gradient(to top, var(--purple), var(--purple) 60%, #8d45c2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    color: var(--white);
+    font-size: 22px;
+}
+
+.gb-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gb-team i {
+    width: 6px;
+    height: 26px;
+    background: var(--blue);
+}
+
+.gb-team.red i {
+    background: var(--red);
+}

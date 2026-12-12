@@ -8,6 +8,9 @@
     <!-- Anton served locally (css/fonts.css) so it works offline -->
     <link rel="stylesheet" href="css/fonts.css?v=2">
     <link rel="stylesheet" href="css/gameDisplay.css?v=28">
+    <link rel="stylesheet" href="css/goldBoard.css?v=1">
+    <!-- Roboto for the small labels of the player stats panels -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;900&display=swap" rel="stylesheet">
     <title>Game Overlay</title>
 </head>
 
@@ -94,6 +97,17 @@
             <video class="spawn-art" data-kind="lord" src="Assets/gameProper/events/lord.webm" muted playsinline preload="auto" hidden></video>
             <span class="spawn-text" id="spawn-text"></span>
         </div>
+
+        <!-- GOLD BOARD (INGAME button, {type: "ingame-event", event: "gold-board"}), js/goldBoard.js;
+             players' gold from backend/ingame_stats_bot.py ({type: "ingame-players"}) -->
+        <div class="gold-board" id="gold-board" hidden>
+            <div class="gb-head"><span class="gb-title">GOLD EARNED</span><span class="gb-clock"></span></div>
+            <div class="gb-rows"></div>
+            <div class="gb-foot">
+                <span class="gb-team blue"><i></i><span class="gb-total" data-side="blue"></span></span>
+                <span class="gb-team red"><span class="gb-total" data-side="red"></span><i></i></span>
+            </div>
+        </div>
     </div>
 
     <!-- icon sprites -->
@@ -118,7 +132,7 @@
         </defs>
     </svg>
 
-    <script type="module" src="js/gameDisplay.js?v=32"></script>
+    <script type="module" src="js/gameDisplay.js?v=33"></script>
 </body>
 
 </html>
