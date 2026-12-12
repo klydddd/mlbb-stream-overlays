@@ -269,7 +269,7 @@ Questions:
   it reuses that window and frame size. Not tested: `bash -n` passes for the .command, but I couldn't run the .bat (no Windows).
 - CLAUDE.md - Done (bot commands, player boxes, `ingame-players`, gold board, item check, game_logs, `game_timelines`,
   postgame, review).
-- Full test run - Done: Python 27 tests OK (1 skipped: needs `backend/ingame_samples/truth.json` from Task 0),
+- Full test run - Done: Python 26 tests OK (1 skipped: needs `backend/ingame_samples/truth.json` from Task 0),
   JS 45/45 pass.
 
 What you need to do before a real game:
@@ -277,3 +277,13 @@ What you need to do before a real game:
 2. Task 0 (skipped): record real frames, check the reader against them, cut `slash_` / `colon_` templates and
    real-digit templates from your HUD, and fill `backend/ingame_samples/truth.json`.
 3. Calibrate the player boxes once on the stream PC (launcher choice 5 on Windows / 6 on Mac).
+
+## Final review (self-review)
+
+- Fixed: image URLs (portraits, items) from a Supabase row or an `ingame-players` message went into inline styles
+  unchecked. The table can be written with the public key, so a vandal could have put any web image on stream. Now only
+  the bot's own `data:image/...;base64` crops are shown (`cropUrl` in `js/playerStatsCore.js`, tested; checked in Chrome
+  with a tampered row). JS 46/46 pass.
+- Left as is (small, noted): the uploader re-reads every local game file after each upload (gets slower over a long
+  season, clear old `game_logs/` now and then); a "game" under 60 s whose live row was already uploaded stays LIVE in
+  Supabase; `game_timelines` can be written by anyone with the public key, like `games`.

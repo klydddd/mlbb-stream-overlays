@@ -113,3 +113,9 @@ export const CSV_HEADER = ["clock", "blue_gold", "red_gold", "blue_kills", "red_
 export function timelineCsv(samples) {
   return [CSV_HEADER, ...(samples || [])].map((r) => r.map((v) => (v == null ? "" : v)).join(",")).join("\n") + "\n";
 }
+
+// A crop as the bot sends it (backend/player_stats.py to_data_url), or null. Rows and messages can be
+// written by anyone with the public key or the room code: never put any other URL into a style.
+export function cropUrl(u) {
+  return typeof u === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(u) ? u : null;
+}

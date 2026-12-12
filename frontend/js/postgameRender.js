@@ -4,7 +4,7 @@
 // css/postgame.css. Positions are on a 1920x1080 stage. Pure DOM, no network, no storage.
 //   teams = { blue: { name, logo }, red: { name, logo } }
 // Each render returns false (and leaves `root` empty) when the row has no final snapshot.
-import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock } from "./playerStatsCore.js?v=2";
+import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=3";
 
 const SIDES = ["blue", "red"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -18,15 +18,16 @@ export function heroArt(_row) {
 
 function itemsHtml(items) {
   return (items || []).slice(0, 6).concat(Array(6).fill(null)).slice(0, 6)
-    .map((url) => (url ? `<i class="filled" style="background-image:url('${esc(url)}')"></i>` : "<i></i>")).join("");
+    .map(cropUrl).map((url) => (url ? `<i class="filled" style="background-image:url('${url}')"></i>` : "<i></i>")).join("");
 }
 
 function playerHtml(p) {
   const kda = [p.k, p.d, p.a].every((v) => typeof v === "number") ? `${p.k}/${p.d}/${p.a}` : "";
   const art = heroArt(p);
+  const portrait = cropUrl(p.portrait);
   const hero = art
     ? `<img class="pg-hero-art" src="${esc(art)}" alt="">`
-    : `<span class="pg-portrait"${p.portrait ? ` style="background-image:url('${esc(p.portrait)}')"` : ""}></span>`;
+    : `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
   return `<div class="pg-player">
     <div class="pg-hero">${hero}</div>
     <div class="pg-kda"><div class="pg-label">KDA</div><div class="pg-kda-v">${kda}</div></div>

@@ -3,7 +3,7 @@
 // (team totals for the footer) from backend/ingame_stats_bot.py, WebSocket only, never stored.
 // Shown for 10 s by the controller's GOLD BOARD button ({type: "ingame-event", event: "gold-board"}).
 // Moves with translate only (no opacity over the transparent page).
-import { mergePlayers, leaderboard, formatGold, formatClock } from "./playerStatsCore.js?v=2";
+import { mergePlayers, leaderboard, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=3";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;
@@ -46,7 +46,7 @@ export function mountGoldBoard(el, { onShow } = {}) {
       const row = rowFor(p.key);
       row.hidden = false;
       row.querySelector(".gb-rank").textContent = i + 1;
-      row.querySelector(".gb-portrait").style.backgroundImage = p.portrait ? `url("${p.portrait}")` : "";
+      row.querySelector(".gb-portrait").style.backgroundImage = cropUrl(p.portrait) ? `url("${p.portrait}")` : "";
       row.querySelector(".gb-fill").style.transform = `scaleX(${p.pct / 100})`;
       row.querySelector(".gb-gold").textContent = formatGold(p.gold);
       rowsEl.appendChild(row); // in sorted order

@@ -3,7 +3,7 @@
 // Data: `ingame-players` + `ingame-stats` (team gold) from backend/ingame_stats_bot.py, WebSocket
 // only, never stored. Shown for 10 s by the controller's ITEM CHECK button
 // ({type: "ingame-event", event: "item-check"}). Slides and clip-path wipes only, no opacity.
-import { mergePlayers, formatGold, formatClock } from "./playerStatsCore.js?v=2";
+import { mergePlayers, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=3";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;
@@ -48,9 +48,9 @@ export function mountItemCheck(el) {
         // missing numbers stay blank, never 0
         row.querySelector(".itc-kda").textContent = known(p.k) && known(p.d) && known(p.a) ? `${p.k}/${p.d}/${p.a}` : "";
         row.querySelector(".itc-gold").textContent = formatGold(p.gold);
-        row.querySelector(".itc-portrait").style.backgroundImage = p.portrait ? `url("${p.portrait}")` : "";
+        row.querySelector(".itc-portrait").style.backgroundImage = cropUrl(p.portrait) ? `url("${p.portrait}")` : "";
         row.querySelectorAll(".itc-items i").forEach((slot, n) => {
-          const url = p.items?.[n];
+          const url = cropUrl(p.items?.[n]);
           slot.classList.toggle("filled", !!url);
           slot.style.backgroundImage = url ? `url("${url}")` : "";
         });

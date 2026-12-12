@@ -70,3 +70,14 @@ test("timeline CSV has the bot's header and blank unknowns", async () => {
   assert.ok(lines[0].endsWith("red-5_d,red-5_a"));
   assert.ok(lines[1].startsWith("5,1000,900,0,1,,0,0,0,5130,,"));
 });
+
+test("cropUrl accepts only the bot's base64 image data URLs", async () => {
+  const { cropUrl } = await import("../js/playerStatsCore.js");
+  assert.equal(cropUrl("data:image/webp;base64,UklGRh4AAABXRUJQ+/9="), "data:image/webp;base64,UklGRh4AAABXRUJQ+/9=");
+  assert.equal(cropUrl("data:image/png;base64,iVBORw0KGgo="), "data:image/png;base64,iVBORw0KGgo=");
+  assert.equal(cropUrl("https://example.com/x.png"), null);
+  assert.equal(cropUrl("data:image/webp;base64,AAAA');position:fixed;inset:0;background:url('https://e.com/x"), null);
+  assert.equal(cropUrl("data:image/svg+xml;base64,PHN2Zz4="), null);
+  assert.equal(cropUrl(null), null);
+  assert.equal(cropUrl(42), null);
+});
