@@ -57,3 +57,24 @@ Concerns:
 Questions:
 - Should the launchers' menus (`Start-Stats-Reader.bat` / `.command`) get a "calibrate players" option? I plan to
   add it in the "After all tasks" step unless you say no.
+
+## Task 3: Icon crops, empty slots, crop change tracking, gold check
+
+- Step 1 - Done
+- Step 2 - Done (failed as expected: `cannot import name 'icon_crop'`)
+- Step 3 - Done
+- Step 4 - Done (11 pass)
+- Step 5 - Not tested yet (unsuccessful: no sample frames). `test_sample_frames` is written and skips itself until
+  `backend/ingame_samples/truth.json` exists; it then checks `is_empty_slot` against `empty_items` for every row.
+  `EMPTY_BRIGHTNESS` (40) is untuned until then. It expects `truth.json` keyed by frame filename:
+  `{"02_midgame.png": {"clock": 542, "blue-1": {"gold": 5130, "k": 2, "d": 1, "a": 3, "empty_items": [5, 6]}}}`.
+- Step 6 - Done (commit)
+
+Changes from the plan:
+- Crops are WebP (`data:image/webp`), not PNG. Measured 48 px crops: PNG ~6-10 KB each, so 70 crops (10 portraits + 60
+  items) came to 420-720 KB per full snapshot, over the spec's ~300 KB. WebP (quality 85, alpha kept) is ~0.6-0.9 KB
+  each, ~70 KB per snapshot. OBS's browser (Chromium) shows WebP with alpha.
+
+Concerns:
+- `CHANGE_DIFF` (12) and `CROP_AGREE` (3) are untuned too: a slow cooldown sweep that looks the same for 3 reads (~3 s at
+  the 1/s crop rate) would be accepted as a new crop, then replaced again when the cooldown ends.

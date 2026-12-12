@@ -39,3 +39,77 @@ class GridTest(unittest.TestCase):
         cfg = {"frame_size": [1000, 500], "player_regions": {"blue-1-gold": {"box": [100, 50, 20, 10], "channel": "min"}}}
         out = scale_player_regions(cfg, np.zeros((1000, 2000, 3), np.uint8))
         self.assertEqual(out["blue-1-gold"]["box"], (200, 100, 40, 20))
+
+
+import json
+import os
+
+import numpy as np
+
+from player_stats import icon_crop, is_empty_slot, CropTracker, gold_consistent, ICON_SIZE
+
+
+def solid(bgr, size=40):
+    return np.full((size, size, 3), bgr, np.uint8)
+
+
+class CropTest(unittest.TestCase):
+    def test_icon_crop_is_round(self):
+        out = icon_crop(solid((0, 0, 255)))
+        self.assertEqual(out.shape, (ICON_SIZE, ICON_SIZE, 4))
+        self.assertEqual(out[0, 0, 3], 0)
+        self.assertEqual(out[ICON_SIZE // 2, ICON_SIZE // 2, 3], 255)
+
+    def test_empty_slot(self):
+        self.assertTrue(is_empty_slot(solid((10, 10, 10))))
+        self.assertFalse(is_empty_slot(solid((40, 120, 200))))
+
+    def test_crop_accepted_after_three_same_reads(self):
+        t = CropTracker()
+        a = solid((40, 120, 200))
+        self.assertEqual([t.feed(a) for _ in range(3)], [False, False, True])
+        self.assertTrue(t.known and t.dirty and t.value.startswith("data:image/webp"))
+        self.assertFalse(t.feed(a))
+
+    def test_flicker_never_accepted(self):  # cooldown sweep
+        t = CropTracker()
+        a, b = solid((40, 120, 200)), solid((200, 40, 40))
+        self.assertFalse(any(t.feed(x) for x in [a, b] * 4))
+
+    def test_empty_slot_value_is_none(self):
+        t = CropTracker()
+        for _ in range(3):
+            t.feed(solid((5, 5, 5)))
+        self.assertTrue(t.known)
+        self.assertIsNone(t.value)
+
+
+class GoldTest(unittest.TestCase):
+    def test_gold_consistent(self):
+        self.assertTrue(gold_consistent([5130, 6161, 4344, 6476, 5351], 27_500))
+        self.assertFalse(gold_consistent([5130, 6161, 4344, 6476, 9351], 27_500))
+        self.assertTrue(gold_consistent([5130, None, 4344, 6476, 5351], 27_500))
+        self.assertTrue(gold_consistent([5130, 6161, 4344, 6476, 5351], None))
+
+
+SAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ingame_samples")
+
+
+class SampleFrameTest(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists(os.path.join(SAMPLES, "truth.json")), "no ingame_samples/truth.json yet (Task 0)")
+    def test_sample_frames(self):
+        import cv2
+        from ingame_stats_bot import load_config, scale_player_regions, crop
+        cfg = load_config()
+        with open(os.path.join(SAMPLES, "truth.json")) as f:
+            truth = json.load(f)
+        for name, want in truth.items():
+            frame = cv2.imread(os.path.join(SAMPLES, name))
+            regions = scale_player_regions(cfg, frame)
+            for row, vals in want.items():
+                if not isinstance(vals, dict) or "empty_items" not in vals:
+                    continue
+                for slot in range(1, 7):
+                    with self.subTest(frame=name, row=row, slot=slot):
+                        box = regions[f"{row}-item-{slot}"]["box"]
+                        self.assertEqual(is_empty_slot(crop(frame, box)), slot in vals["empty_items"])
