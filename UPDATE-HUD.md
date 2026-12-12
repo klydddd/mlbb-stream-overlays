@@ -334,3 +334,34 @@ Questions:
   row in `calibrate-players`.
 - May I commit `02_midgame.png`? It shows the players' faces in the cams, so I've left `ingame_samples/` uncommitted.
   I could commit it with the cams blacked out instead (the reader doesn't use those areas).
+
+## Task 13 - Pair side-list players with panel rows - Done (d89ed8f)
+
+- Each side-list row's hero icon (new `-face` box) is matched to the 5 panel portraits (`match_faces`, all 120
+  orders tried). A pairing is used after 3 agreeing reads; an unsure read keeps the current pairing.
+- On the sample frame: blue (1,3,5,2,4), red (5,2,3,1,4), as checked by eye. Correct pairs score 0.82-0.99, the best
+  wrong one 0.69; the winning order leads the next by 0.66 (blue) and 0.81 (red).
+- K/D/A moves to the panel row; a side without a pairing sends no K/D/A (never the wrong player's).
+- `calibrate-players` asks for two more boxes per side: the row-1 name and the row-1 hero icon.
+
+## Task 14 - Player names on the gold board - Done (e4ab98a, 7ec39fa)
+
+- Names are read as text with RapidOCR (recogniser only, on the cleaned name picture). Measured on this Mac:
+  9/10 exact, ~3 ms a read, ~94 ms for a whole game start, +80 MB memory, ~100 MB disk. The one miss ("vi1l" read as
+  "vill") scored 0.54, under the 0.7 cut-off, so it is left unread and its picture is shown instead.
+- A name is kept once 3 reads agree, then not read again that game (re-read only if its picture changes).
+- `rapidocr-onnxruntime` is in `requirements.txt` and both launchers; their setup version is now 2, so an existing
+  install re-runs setup once. Without it, names stay pictures.
+- Names are saved in the recorder's final snapshot (`final.players[row].name`), ready for the post-game pages.
+- Checked live (fake stream, room `demo`): all names on the right players; vi1l shows its picture.
+
+Concerns:
+- 10 names from one compressed frame is a small sample. Speed is from an Apple Silicon Mac; a Windows stream PC may
+  be 2-5x slower (still well under a second per game).
+- `I`/`l` and `1`/`l` stay the hard cases; a confident misread is possible but not seen yet.
+- The board shows names in its uppercase style, so case is lost on screen (it is kept in the data).
+
+Questions:
+- Should the post-game summary and review pages show the names too (they are saved now)?
+- May I commit `ingame_samples/` (the frame shows faces in the cams; I can black them out)? The tests that use it
+  skip without it.
