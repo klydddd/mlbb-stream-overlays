@@ -14,7 +14,7 @@
 import { onMessage } from "./websocketClient.js?v=2";
 import { phaseVisual } from "./draftPhaseCore.js";
 import { measureHead, framePhoto, createPhotoSettings } from "./photoFraming.js?v=1";
-import { onDraftLayout } from "./draftLayout.js?v=1";
+import { onDraftLayout } from "./draftLayout.js?v=2";
 
 const PICK_TO_PLAYER = { 1: 1, 4: 2, 5: 3, 8: 4, 9: 5, 10: 6, 7: 7, 6: 8, 3: 9, 2: 10 };
 

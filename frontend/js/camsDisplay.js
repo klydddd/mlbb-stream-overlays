@@ -11,12 +11,13 @@
 // so an OBS on another PC gets the current state.
 import { matchLost } from "./matchResult.js";
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
-import { mountStateMirror } from "./stateMirror.js?v=3";
+import { mountStateMirror } from "./stateMirror.js?v=4";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
 import { followSwitch } from "./overlayChain.js?v=3";
+import { applyGrain } from "./grain.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -27,6 +28,8 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 fitStage();
+
+applyGrain(stage); // texture on the match card, as on waiting.html
 
 // the cams grow into the space when the strip or the match card is hidden (css)
 mountSponsorStrip($("cams-sponsors"), {

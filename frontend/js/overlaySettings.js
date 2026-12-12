@@ -4,13 +4,12 @@
 //   message { type: key, value }               (BroadcastChannel + WebSocket)
 //   On connect a page sends { type: `${key}-request` }; the controller answers.
 // Received values are saved by js/stateMirror.js (every overlay page mounts it), so OBS keeps
-// them across reloads. Both are kept across RESET DRAFT by the controller.
+// them across reloads. They are kept across RESET DRAFT by the controller.
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
 
 const oneOf = (values) => (v) => (values.includes(v) ? v : values[0]); // first = default
 
 export const SETTINGS = {
-  "overlay-theme": oneOf(["dark", "light"]),     // Obsidian / Pearl, css/chrome.css
   "draft-layout": oneOf(["classic", "camera"]),  // display.html, css/display.css
 };
 

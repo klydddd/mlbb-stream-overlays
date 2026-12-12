@@ -147,9 +147,6 @@ export function mirrorWrites(msg, now = Date.now()) {
     case "cam-frame-size":
       put("cam-frame-size", orNull(msg.value, 480));
       return w;
-    case "overlay-theme":
-      if (msg.value === "light" || msg.value === "dark") put("overlay-theme", msg.value);
-      return w;
     case "draft-layout":
       if (msg.value === "classic" || msg.value === "camera") put("draft-layout", msg.value);
       return w;

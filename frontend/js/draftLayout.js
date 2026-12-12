@@ -2,7 +2,7 @@
 // the bottom over the camera feed, js/draftPlayerPhotos.js puts the player photos in front).
 // Set on <html data-layout> for css/display.css; modules that move things call onDraftLayout.
 // Sync: js/overlaySettings.js.
-import { watchSetting } from "./overlaySettings.js?v=1";
+import { watchSetting } from "./overlaySettings.js?v=2";
 
 const listeners = [];
 let current = null;

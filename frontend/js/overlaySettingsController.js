@@ -1,8 +1,8 @@
 // Controller toggles for the overlay settings in js/overlaySettings.js: every button with
-// data-setting="<key>" data-value="<value>" sets that key (THEME in MATCH INFO, DRAFT LAYOUT in
+// data-setting="<key>" data-value="<value>" sets that key (DRAFT LAYOUT in
 // SPONSOR SLIDESHOW). All copies stay in step, and the other controller follows.
 import { send, onMessage } from "./websocketClient.js?v=2";
-import { SETTINGS } from "./overlaySettings.js?v=1";
+import { SETTINGS } from "./overlaySettings.js?v=2";
 
 const channel = new BroadcastChannel("team_channel");
 const values = {};
