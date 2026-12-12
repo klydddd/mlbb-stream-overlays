@@ -6,7 +6,7 @@
 // After any change it sends { type: "tournament-stats-changed" } so displays refetch.
 import { send } from "./websocketClient.js?v=2";
 import { buildGameRecord, shouldUndo } from "./heroStatsCore.js";
-import * as api from "./heroStatsApi.js?v=3";
+import * as api from "./heroStatsApi.js?v=4";
 import { toast } from "./toast.js";
 
 const channel = new BroadcastChannel("team_channel");

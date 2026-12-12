@@ -77,6 +77,13 @@ export async function logGame(tournamentId, record) {
   return rows[0];
 }
 
+// The newest finished game timeline of a tournament (postgame.html), with its logged game's winner when linked.
+export async function latestTimeline(tournamentId) {
+  const rows = await rest(`game_timelines?select=*,games(winner)&tournament_id=eq.${encodeURIComponent(tournamentId)}`
+    + "&status=eq.final&order=ended_at.desc&limit=1");
+  return rows[0] || null;
+}
+
 // Ties the bot's newest finished timeline (ended in the last 15 minutes, not linked yet) to a logged game.
 export async function linkLatestTimeline(tournamentId, gameId) {
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();

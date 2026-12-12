@@ -291,6 +291,7 @@ if (switchBtn) {
 const SWITCH_TYPES = {
   heroes: "show-heroes-display", ingame: "show-ingame-display", cams: "show-cams-display",
   "tactical-pause": "show-tactical-pause", "technical-pause": "show-technical-pause",
+  summary: "show-postgame-summary", timeline: "show-postgame-timeline",
 };
 window.addEventListener("draft-display-switch", (e) => {
   if (e.detail?.remote) return; // the other controller already told the displays
@@ -333,6 +334,12 @@ document.getElementById("show-tactical-pause")?.addEventListener("click", () => 
 });
 document.getElementById("show-technical-pause")?.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "technical-pause" } }));
+});
+document.getElementById("show-postgame-summary")?.addEventListener("click", () => {
+  window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "summary" } }));
+});
+document.getElementById("show-postgame-timeline")?.addEventListener("click", () => {
+  window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "timeline" } }));
 });
 document.getElementById("show-draft-display")?.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("draft-display-switch", { detail: { target: "draft" } }));

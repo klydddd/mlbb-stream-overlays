@@ -205,3 +205,38 @@ Concerns:
 Concerns:
 - The panel shrinks for wide cams even when CAM FRAMES is off (the plan ties it to the width setting only).
 - With the gold board and item check both up, they don't overlap (right edge vs bottom centre).
+
+## Task 11: Post-game page (`postgame.html#summary` / `#timeline`)
+
+- Step 1 - Done (chain: `PAGE_FOR`, `SWITCH_TYPES`, the `display.js` / `heroesDisplay.js` case lists, `camSources.js`
+  `CHAIN_PAGE` + `PAGE_OF_TARGET`, SHOW SUMMARY / SHOW GOLD TIMELINE buttons). Tested in Chrome as the draft source:
+  SHOW INGAME page -> SHOW SUMMARY plays the in-game outro and loads `postgame.html#summary`; SHOW GOLD TIMELINE swaps in
+  place (same document, hash updated); SHOW CAMS leaves with the post-game outro; also cams -> timeline, timeline -> draft
+  and draft -> summary. The controller buttons send `show-postgame-summary` / `show-postgame-timeline`. OBS cam sources:
+  postgame maps to its own page name and never reports cams, so they stay hidden (not tested against a live OBS).
+- Step 1b - Done (background video, plates with pips, VICTORY/DEFEAT chips, league logo, ribbon, sponsor cards)
+- Step 2 - Done (`#summary`; the hero block shows the round portrait crop; `heroArt(row)` returns null for now)
+- Step 3 - Done (`#timeline`; SVG graph with a `stroke-dashoffset` intro, objective lists capped at 10 rows, FINAL GOLD LEAD)
+- Step 4 - Done with a simulated game: the real `GameRecorder` run over a fake 21-minute game (real WebP crops, 12 tower/lord
+  events), served to the page by stubbing `fetch`. Both views line up with their artboards; the sponsor cards rotate with the
+  controller's groups. With the real Supabase (table missing) the page shows only the header, no data panels, and logs one
+  console warning, no uncaught errors. Not tested with a real recorded game (needs Task 0 + the SQL).
+- Step 5 - Done (`overlayChain.js` v4 and every importer bumped: `display.js` v29, `heroesDisplay.js` v50, `camsDisplay.js` v21,
+  `gameDisplay.js` v35, `pauseDisplay.js` v2; `heroStatsApi.js` v4, `heroStatsController.js` v4, `heroStatsDisplay.js` v7,
+  `control.js` v19, `camSources.js` v4; CLAUDE.md page chain notes; commit)
+
+Changes from the plan:
+- The render functions live in `js/postgameRender.js` (not exported from `postgameDisplay.js`), so `review.html` can use them
+  without running the overlay page's code (state mirror, stage fitting, Supabase fetches, switch handling).
+
+Concerns:
+- `Assets/gameProper/events/background-10min.mp4` is in `.gitignore`, so it isn't deployed to Vercel. There the page shows
+  the plain `#f5f8fa` background. Commit the video (or host it) if the deployed overlay should have it.
+- `postgame.html` is opaque full-screen, unlike every other overlay (CLAUDE.md: "No overlay page paints a full-screen
+  background"). The plan and spec ask for it, so I followed them and noted the exception in CLAUDE.md.
+- The page shows the newest final game of the active tournament. If SHOW SUMMARY is pressed before the bot's final upload
+  arrives (~10 s after the victory screen, plus the upload), it shows the previous game until `tournament-stats-changed`
+  (sent when +1 is pressed) or a reload.
+
+Questions:
+- Should postgame refetch every ~15 s while it's on screen, so it picks up the game that just ended without +1 or a reload?

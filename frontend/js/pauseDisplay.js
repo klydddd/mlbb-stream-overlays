@@ -3,7 +3,7 @@
 // from the switch message. A pause switch while this page is up swaps the text in place
 // (no reload); any other switch plays the outro and leaves (draft source only).
 import { onMessage } from "./websocketClient.js?v=2";
-import { followSwitch } from "./overlayChain.js?v=3";
+import { followSwitch } from "./overlayChain.js?v=4";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)

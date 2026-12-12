@@ -1,0 +1,144 @@
+// postgameDisplay.js — drives postgame.html (POST-GAME SUMMARY / GOLD TIMELINE).
+// The view comes from the URL hash (#summary | #timeline), set by js/overlayChain.js from the
+// switch message. A switch between the two views swaps it in place (no reload); any other
+// switch plays the outro and leaves (draft source only), like pause.html.
+// Data: the newest final game_timelines row of the active tournament, fetched on load and on
+// {type: "tournament-stats-changed"}. If Supabase fails or the game has no final snapshot the
+// panels stay hidden: no error text on the overlay.
+import { onMessage } from "./websocketClient.js?v=2";
+import { followSwitch } from "./overlayChain.js?v=4";
+import { mountStateMirror } from "./stateMirror.js?v=4";
+import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
+import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
+import * as api from "./heroStatsApi.js?v=4";
+import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=1";
+
+// keep this page's storage current with what arrives live (js/stateMirror.js)
+mountStateMirror();
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const VIEW_FOR = { "show-postgame-summary": "summary", "show-postgame-timeline": "timeline" };
+const TITLES = { summary: "POST-GAME", timeline: "POST-GAME · GOLD GROWTH" };
+const SIDES = ["blue", "red"];
+const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
+const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+function fitStage() {
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  stage.style.transform = `scale(${scale})`;
+}
+window.addEventListener("resize", fitStage);
+fitStage();
+
+let view = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "summary";
+let row = null;
+let race = DEFAULT_RACE;
+const ls = (k) => localStorage.getItem(k);
+
+function storedTeams() {
+  return Object.fromEntries(SIDES.map((s) => [s, { name: (ls(`${s}-team-name`) || "").trim(), logo: ls(`logo-${s}`) }]));
+}
+
+// long names shrink to fit the plate
+function fitName(el) {
+  el.style.fontSize = "";
+  const room = el.parentElement.clientWidth - 60;
+  for (let px = 64; px > 28 && el.scrollWidth > room; px -= 2) el.style.fontSize = `${px}px`;
+}
+
+function renderHeader() {
+  const teams = storedTeams();
+  const winner = row?.games?.winner;
+  for (const side of SIDES) {
+    const name = $(`${side}-name`);
+    name.textContent = teams[side].name || side;
+    fitName(name);
+    const logo = $(`${side}-logo`);
+    if (teams[side].logo) logo.src = teams[side].logo;
+    logo.hidden = !teams[side].logo;
+    const score = Math.max(0, parseInt(ls(`${side}-score`), 10) || 0);
+    $(`${side}-pips`).innerHTML = Array.from({ length: race }, (_, i) => `<i${i < score ? ' class="won"' : ""}></i>`).join("");
+    const chip = $(`${side}-result`);
+    chip.hidden = winner !== "blue" && winner !== "red";
+    chip.textContent = winner === side ? "VICTORY" : "DEFEAT";
+    chip.classList.toggle("win", winner === side);
+  }
+  const round = (ls("round-name") || "").trim();
+  const game = (ls("game-number") || "").trim();
+  $("ribbon-game").textContent = [round, game && `GAME ${game}`].filter(Boolean).join(" · ");
+  $("ribbon-title").textContent = TITLES[view];
+}
+
+function renderData() {
+  const teams = storedTeams();
+  renderSummary($("summary-data"), row, teams);
+  renderTimeline($("timeline-data"), row, teams);
+}
+
+function showView() {
+  $("view-summary").hidden = view !== "summary";
+  $("view-timeline").hidden = view !== "timeline";
+  $("ribbon-title").textContent = TITLES[view];
+  if (view === "timeline") drawLines($("timeline-data"));
+}
+
+async function load() {
+  try {
+    const id = await api.getActiveTournamentId();
+    const next = id ? await api.latestTimeline(id) : null;
+    row = next;
+  } catch (e) {
+    console.warn("[postgame] can't load the game timeline", e); // keep what's shown
+  }
+  renderHeader();
+  renderData();
+  if (view === "timeline") drawLines($("timeline-data"));
+}
+
+// swap #summary <-> #timeline in place: the new view wipes in from the left
+function setView(next) {
+  if (next === view) return;
+  view = next;
+  history.replaceState(null, "", "#" + view); // a reload keeps the view
+  showView();
+  $(`view-${view}`).animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
+    { duration: 500, easing: EASE_OUT });
+}
+
+// intro: the stage wipes open from the middle; outro: it wipes shut (no opacity)
+function intro() {
+  stage.animate([{ clipPath: "inset(0 50% 0 50%)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 600, easing: EASE_OUT });
+}
+
+let leaving = false;
+function playOutro(done) {
+  if (leaving) return; // the same message arrives over BroadcastChannel and WebSocket
+  leaving = true;
+  stage.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 50% 0 50%)" }],
+    { duration: 450, easing: EASE_IN, fill: "forwards" }).finished.then(() => setTimeout(done, 60));
+}
+
+function handleMessage(data) {
+  const next = VIEW_FOR[data?.type];
+  if (next) return setView(next);
+  if (followSwitch(data?.type, "postgame.html", playOutro)) return;
+  if (data?.type === "tournament-stats-changed") load(); // e.g. +1 just linked this game (VICTORY / DEFEAT)
+}
+
+watchSeriesRace((value) => {
+  race = value;
+  renderHeader();
+});
+mountSponsorSlideshow($("summary-sponsors"));
+mountSponsorSlideshow($("timeline-sponsors"));
+renderHeader();
+showView();
+intro();
+load();
+document.fonts.ready.then(renderHeader); // re-fit names once Anton has loaded
+
+const channel = new BroadcastChannel("team_channel");
+channel.addEventListener("message", (e) => handleMessage(e.data));
+onMessage(handleMessage);
+window.addEventListener("storage", renderHeader);

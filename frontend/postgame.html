@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/postgame.css?v=1">
+    <title>Post-game</title>
+</head>
+
+<!-- Post-game screens (OBS browser source, 1920x1080). postgame.html#summary = SHOW SUMMARY,
+     postgame.html#timeline = SHOW GOLD TIMELINE, reached from the draft source (js/overlayChain.js).
+     Data: the newest final game_timelines row of the active tournament (recorded by
+     backend/ingame_stats_bot.py); names, logos and score from localStorage. js/postgameDisplay.js. -->
+<body>
+    <div class="pg-stage" id="stage">
+        <!-- muted loop behind everything, at half strength over the stage colour -->
+        <video class="pg-bg" src="Assets/gameProper/events/background-10min.mp4" muted loop playsinline autoplay aria-hidden="true"></video>
+
+        <div class="pg-plate blue">
+            <div class="pg-plate-logo"><img id="blue-logo" alt="" hidden></div>
+            <div class="pg-plate-name"><span id="blue-name"></span></div>
+            <div class="pg-pips" id="blue-pips"></div>
+        </div>
+        <div class="pg-plate red">
+            <div class="pg-plate-logo"><img id="red-logo" alt="" hidden></div>
+            <div class="pg-plate-name"><span id="red-name"></span></div>
+            <div class="pg-pips" id="red-pips"></div>
+        </div>
+        <!-- VICTORY / DEFEAT: only when the timeline is linked to a logged game -->
+        <div class="pg-result blue" id="blue-result" hidden></div>
+        <div class="pg-result red" id="red-result" hidden></div>
+        <img class="pg-league" src="Assets/gameProper/league-logo.png" alt="" onerror="this.hidden = true">
+        <div class="pg-ribbon">
+            <span class="pg-ribbon-dark" id="ribbon-title">POST-GAME</span>
+            <span class="pg-ribbon-light" id="ribbon-game"></span>
+        </div>
+
+        <div class="pg-view summary" id="view-summary" hidden>
+            <div id="summary-data"></div>
+            <div class="pg-sponsors pg-card" id="summary-sponsors" hidden>
+                <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
+                <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
+            </div>
+        </div>
+
+        <div class="pg-view timeline" id="view-timeline" hidden>
+            <div id="timeline-data"></div>
+            <div class="pg-sponsors pg-card" id="timeline-sponsors" hidden>
+                <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
+                <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/postgameDisplay.js?v=1"></script>
+</body>
+
+</html>

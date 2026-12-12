@@ -1,6 +1,6 @@
 import { heroes, updateBanPick, updateHeroPick, updateHeroPickSilent } from "./hero.js?v=5";
 import { onMessage } from "./websocketClient.js?v=2";
-import { goTo, PAGE_FOR } from "./overlayChain.js?v=3";
+import { goTo, PAGE_FOR } from "./overlayChain.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 
@@ -89,6 +89,8 @@ function handleIncomingMessage(data) {
       return;
     case "show-tactical-pause":
     case "show-technical-pause":
+    case "show-postgame-summary":
+    case "show-postgame-timeline":
       playOutro(() => goTo(PAGE_FOR[data.type]));
       return;
     case "show-heroes-display":

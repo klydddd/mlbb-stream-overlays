@@ -7,6 +7,7 @@
 //   show-ingame-display -> gameDisplay.html      (SHOW INGAME)
 //   show-cams-display   -> cams.html             (SHOW CAMS)
 //   show-tactical-pause / show-technical-pause -> pause.html#tactical / #technical
+//   show-postgame-summary / show-postgame-timeline -> postgame.html#summary / #timeline
 //
 // gameDisplay.html and cams.html can also be standalone OBS sources, which must stay
 // put. goTo() marks this tab (sessionStorage "overlay-chain") as the draft source, and
@@ -19,6 +20,8 @@ export const PAGE_FOR = {
   "show-cams-display": "cams.html",
   "show-tactical-pause": "pause.html#tactical",
   "show-technical-pause": "pause.html#technical",
+  "show-postgame-summary": "postgame.html#summary",
+  "show-postgame-timeline": "postgame.html#timeline",
 };
 
 // Load another overlay page in this tab, same room (query string kept, before any #hash).
