@@ -25,8 +25,9 @@ open for the whole game without touching the broadcast view.
 ## Non-goals (this round)
 
 - **No item or hero recognition.** Items and portraits are cropped images, never identified.
-- **No player identity.** The spectator panel's row order changes from game to game, so rows are
-  just `blue 1-5` / `red 1-5`. Names, player photos and large hero art are parked (see Deferred).
+- **No hero recognition or typed names.** Rows stay `blue 1-5` / `red 1-5` (bottom-panel rows).
+  Player names are shown as pictures cut from the side lists (see "Pairing and names", added
+  2026-12-13), never read as text; the controller's player names are not used (unreliable).
 - No turtle in objectives (the HUD doesn't show who took it), no damage dealt/taken, levels,
   emblems, spells or kill map: none of them are in the panels we read.
 - No change to the existing `ingame-stats` message or what `gameDisplay.html` does with it today.
@@ -88,6 +89,30 @@ accumulated gold.
   is "new" only after it differs from the last sent one and then stays the same for 3 reads, which
   also ignores cooldown sweeps.
 - Rates: numbers at the existing `--fps` (default 4); crops checked ~1/s.
+
+### Pairing and names (added 2026-12-13, after the first real frame)
+
+The first real frame showed that the bottom panel and the side KDA lists list players in
+**different orders** (blue panel 1,3,5,2,4 of the list order; red 5,2,3,1,4). Each side-list row
+carries a player's name, KDA and portrait; each bottom-panel row their gold, items and portrait.
+Hero icons always use the default skin (confirmed by the user), and both places show the same icon.
+
+- **New boxes** (calibrate-players, per side, row 1 only; rows 2-5 follow the KDA rows): `name`
+  and `face` (the side-list portrait). Stored as `<side>-<r>-name` / `<side>-<r>-face`.
+- **Pairing:** the middle half of each side-list portrait is template-matched against each panel
+  portrait at a few zooms (the list icon is zoomed in more, and the spell icon, level number and
+  online dot sit on its edges); the best one-to-one assignment of the 5x5 scores wins. It counts
+  only when every pair scores >= 0.75 and it beats the second-best assignment by >= 0.2, and it is
+  adopted after the same result 3 times in a row (checked with the crops, ~1/s). Until a side has a
+  pairing, that side's KDA and names are not sent (blank, never wrong); after that, a dead
+  (greyed) portrait can't break it, since a failed check keeps the last pairing.
+- **Keying stays by bottom-panel row.** KDA and the name of side-list row L are sent as those of
+  the panel row paired with L, so every existing consumer (item check, recorder, postgame) gets the
+  right player without changing.
+- **Name pictures:** the name box is reduced to its white letters (min channel, Otsu, shapes
+  touching the top/bottom edge or sitting below the letters dropped), trimmed, and sent as a
+  white-on-transparent WebP crop `<side>-<r>-name` (panel row), sent like the other crops.
+- **Gold board** shows each player's name picture next to the portrait. Other overlays unchanged.
 
 ### Live message
 

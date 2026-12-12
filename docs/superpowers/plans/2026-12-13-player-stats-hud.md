@@ -642,6 +642,27 @@ Replaces the earlier "live player HUD" toggle: the approved design is ITEM CHECK
 
 ---
 
+### Task 13: Pair side-list rows with panel rows; name pictures (added 2026-12-13)
+
+Spec: "Pairing and names". Files: `backend/player_stats.py`, `backend/ingame_stats_bot.py`,
+`backend/tests/test_player_stats.py`, `backend/ingame_samples/config.json` + `truth.json`.
+
+- [ ] Tests first: `match_faces` (synthetic shuffled icons -> the right permutation; two identical
+  icons -> None), `PairTracker` (adopts after 3 agreeing reads, keeps the last pairing on None),
+  `apply_pairing` (moves k/d/a from list row to panel row, drops k/d/a of an unpaired side),
+  `name_picture` (white text on a coloured background with an edge-touching shape -> letters only,
+  transparent background), and the sample frame: pairing blue 1,3,5,2,4 / red 5,2,3,1,4.
+- [ ] `calibrate-players`: name + face boxes for row 1 of each list (rows 2-5 follow the KDA rows).
+- [ ] `PlayerReader`: face/name crops, pairing per side, KDA and name crops sent under the panel row;
+  name crops re-sent when a pairing changes.
+- [ ] Commit ("Pair side-list players with panel rows; name pictures").
+
+### Task 14: Names on the gold board (added 2026-12-13)
+
+- [ ] `mergePlayers` keeps a `name` crop (test first); `leaderboard` passes it on.
+- [ ] Gold board row: name picture between the portrait and the bar; bump `?v=`.
+- [ ] Verify live with the fake game stream. Commit ("Player names on the gold board").
+
 ## After all tasks
 
 - [ ] Update `CLAUDE.md` (in-game stats bot section: `calibrate-players`, `player_regions`, `ingame-players`, `game_logs/`, `game_timelines`; overlays: item check, gold board, postgame, review) and the launchers' menu text if a calibrate-players option is added.
