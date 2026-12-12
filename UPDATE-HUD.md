@@ -161,3 +161,11 @@ Concerns:
 - If +1 is pressed more than 15 minutes after the game ended (long post-game break), the timeline is not linked and the
   post-game screen shows no VICTORY/DEFEAT chip. If that's common, widen the window.
 - `logGame` now uses `return=representation`, which needs the `games` select policy (it exists: games are readable).
+
+## Task 8: Shared frontend core
+
+- Step 1 - Done (plus a `ROW_KEYS` test)
+- Step 2 - Done (failed as expected: module not found)
+- Step 3 - Done (`frontend/js/playerStatsCore.js`)
+- Step 4 - Done (`node --test frontend/tests/*.mjs`: 44/44 pass, including the two Review Focus 5 tests)
+- Step 5 - Done (CLAUDE.md test list, commit)

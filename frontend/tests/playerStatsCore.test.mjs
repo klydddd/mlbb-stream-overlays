@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mergePlayers, leaderboard, formatGold, formatClock, goldLines, linePath,
+  objectiveRows, summaryModel, finalLead, ROW_KEYS } from "../js/playerStatsCore.js";
+
+test("row keys in panel order", () => {
+  assert.deepEqual(ROW_KEYS, ["blue-1", "blue-2", "blue-3", "blue-4", "blue-5", "red-1", "red-2", "red-3", "red-4", "red-5"]);
+});
+
+test("mergePlayers keeps crops the message doesn't name", () => {
+  let s = mergePlayers({}, { players: [{ side: "blue", row: 1, gold: 100, k: 1, d: 0, a: 2 }],
+    crops: { "blue-1-portrait": "P", "blue-1-item-2": "I" } });
+  s = mergePlayers(s, { players: [{ side: "blue", row: 1, gold: 300 }], crops: { "blue-1-item-2": null } });
+  assert.equal(s["blue-1"].gold, 300);
+  assert.equal(s["blue-1"].k, 1);
+  assert.equal(s["blue-1"].portrait, "P");
+  assert.equal(s["blue-1"].items[1], null);
+});
+
+test("leaderboard skips players without gold", () => {  // Review Focus 5
+  const s = mergePlayers({}, { players: [
+    { side: "blue", row: 1, gold: 5000 }, { side: "red", row: 2, gold: 2500 }, { side: "red", row: 3 }] });
+  assert.deepEqual(leaderboard(s).map((p) => [p.key, p.pct]), [["blue-1", 100], ["red-2", 50]]);
+});
+
+test("formatting", () => {
+  assert.deepEqual([950, 5130, 59830].map(formatGold), ["950", "5.1K", "59.8K"]);
+  assert.deepEqual([542, 3725].map(formatClock), ["09:02", "62:05"]);
+});
+
+test("gold lines and path", () => {
+  const lines = goldLines([[0, 0, 0], [60, 1000, null], [120, 2000, 1500]]);
+  assert.deepEqual(lines.red, [[0, 0], [120, 1500]]);
+  assert.equal(linePath([[0, 0], [120, 2000]], { width: 120, height: 100, maxClock: 120, maxGold: 2000 }), "M0 100 L120 0");
+  assert.equal(linePath([], { width: 1, height: 1, maxClock: 1, maxGold: 1 }), "");
+});
+
+test("objective rows newest first, one side", () => {
+  const ev = [{ clock: 300, side: "blue", kind: "tower", teamGold: 9000 },
+    { clock: 400, side: "red", kind: "lord", teamGold: 12000 }, { clock: 500, side: "blue", kind: "lord", teamGold: 15000 }];
+  assert.deepEqual(objectiveRows(ev, "blue").map((r) => r.clock), [500, 300]);
+});
+
+test("summaryModel returns null without final", () => {  // Review Focus 5
+  assert.equal(summaryModel(null), null);
+  assert.equal(summaryModel({ status: "live", final: null }), null);
+  const m = summaryModel({ duration_s: 1241, final: { teams: { blue: { gold: 1 }, red: { gold: 2 } }, players: { "blue-1": { gold: 9720, k: 1, d: 2, a: 9 } } } });
+  assert.equal(m.players.blue.length, 5);
+  assert.equal(m.players.blue[0].gold, 9720);
+  assert.equal(m.players.red[4].gold, null);
+});
+
+test("gold shares and final lead", () => {
+  const m = summaryModel({ duration_s: 1266, final: { teams: { blue: { gold: 59800 }, red: { gold: 56900 } },
+    players: { "blue-1": { gold: 13200 } } } });
+  assert.equal(m.players.blue[0].share, 22);
+  assert.equal(m.players.blue[1].share, null);
+  assert.deepEqual(m.goldShare, { blue: 51, red: 49 });
+  assert.deepEqual(finalLead({ blue: { gold: 59800 }, red: { gold: 56900 } }), { side: "blue", diff: 2900 });
+  assert.equal(finalLead({ blue: { gold: 100 }, red: { gold: 100 } }), null);
+});
