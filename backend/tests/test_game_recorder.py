@@ -1,0 +1,84 @@
+import tempfile
+import unittest
+
+from game_recorder import GameRecorder
+
+TEAM = {"blue": {"gold": 1000, "kills": 0, "tower": 0, "lord": 0},
+        "red": {"gold": 1000, "kills": 0, "tower": 0, "lord": 0}}
+
+
+class FakeUploader:
+    def __init__(self):
+        self.rows = []
+
+    def push(self, row, path):
+        self.rows.append(dict(row))
+
+
+def play(rec, clocks, t0=0.0, team=TEAM):
+    out = []
+    for i, c in enumerate(clocks):
+        out.append(rec.update(c, team, {}, {}, now=t0 + i))
+    return out
+
+
+class RecorderTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.up = FakeUploader()
+        self.rec = GameRecorder(self.dir, self.up)
+
+    def test_samples_every_five_game_seconds(self):
+        play(self.rec, list(range(0, 21)))
+        self.assertEqual([s[0] for s in self.rec.game["samples"]], [0, 5, 10, 15, 20])
+        self.assertEqual(len(self.rec.game["samples"][0]), 49)
+
+    def test_pause_adds_nothing_and_does_not_end(self):
+        play(self.rec, list(range(0, 70)) + [69] * 40)
+        self.assertEqual(self.rec.game["status"], "live")
+        self.assertEqual(self.rec.game["samples"][-1][0], 65)
+
+    def test_tower_event(self):
+        play(self.rec, range(0, 10))
+        later = {**TEAM, "blue": {**TEAM["blue"], "tower": 2, "gold": 4000}}
+        self.rec.update(10, later, {}, {}, now=10)
+        self.assertEqual(self.rec.game["events"],
+                         [{"clock": 10, "side": "blue", "kind": "tower", "teamGold": 4000}] * 2)
+
+    def test_end_after_ten_unreadable_seconds(self):
+        results = play(self.rec, list(range(0, 90)) + [None] * 11)
+        self.assertEqual(results[-1], "ended")
+        self.assertEqual(self.up.rows[-1]["status"], "final")
+        self.assertEqual(self.up.rows[-1]["duration_s"], 89)
+
+    def test_short_game_is_dropped(self):
+        play(self.rec, list(range(0, 30)) + [None] * 11)
+        self.assertIsNone(self.rec.game)
+        self.assertEqual([r for r in self.up.rows if r["status"] == "final"], [])
+
+    def test_clock_reset_starts_new_game(self):
+        play(self.rec, range(0, 600, 5))
+        first = self.rec.game["id"]
+        self.assertEqual(play(self.rec, [2, 3, 4], t0=200)[0], "started")
+        self.assertNotEqual(self.rec.game["id"], first)
+
+    def test_starts_mid_game_as_partial(self):  # Review Focus 2
+        play(self.rec, [540, 541])
+        self.assertTrue(self.rec.game["partial"])
+
+    def test_resume_same_game_after_restart(self):  # Review Focus 3
+        play(self.rec, range(0, 120))
+        first = self.rec.game["id"]
+        again = GameRecorder(self.dir, FakeUploader())
+        play(again, [125, 126], t0=130)
+        self.assertEqual(again.game["id"], first)
+
+    def test_flush_writes_live_game_on_exit(self):
+        import csv, json, os
+        play(self.rec, [540, 541])
+        self.rec.flush(now=2)
+        with open(self.rec.path) as f:
+            row = json.load(f)
+        self.assertEqual((row["status"], row["partial"], row["uploaded"]), ("live", True, False))
+        with open(self.rec.path[:-5] + ".csv") as f:
+            self.assertEqual(len(list(csv.reader(f))), 2)  # header + one sample

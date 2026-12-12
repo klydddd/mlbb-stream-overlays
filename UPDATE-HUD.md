@@ -98,3 +98,23 @@ Concerns:
   tolerance should absorb that, but a team fight with fast gold changes could drop a few frames of row golds.
 - The bot now reads ~22 more number boxes per frame. At 4 fps that should be fine on CPU, but it isn't measured on the
   real device.
+
+## Task 5: Game recorder
+
+- Step 1 - Done (8 tests, including `test_starts_mid_game_as_partial` and `test_resume_same_game_after_restart`, Review Focus 2 and 3)
+- Step 2 - Done (failed as expected: `No module named 'game_recorder'`)
+- Step 3 - Done. Files are written to a temp file and swapped in, so a crash mid-write never leaves a broken JSON.
+- Step 4 - Done (all pass)
+- Step 5 - Done (`--log-dir`, prints `Game started` / `Game ended (mm:ss)`)
+- Step 6 - Done on a synthetic frame: `run --image <synthetic> --dry-run` made one JSON (`live`, `partial: true`) and one CSV
+  in `backend/game_logs/`. To make this possible I added `GameRecorder.flush()`, called when `run` stops (end of a still image
+  or Ctrl+C): without it the first write only happens after 60 s, so a 3-frame `--image` run writes nothing.
+- `backend/game_logs/` added to `.gitignore` (Task 0, Step 5).
+- Step 7 - Done (commit)
+
+Concerns:
+- If a tactical/technical pause screen covers the clock for more than 10 s, the recorder ends the game; when the clock comes back
+  it starts a second, `partial` game. The spec assumes the clock stays visible (frozen) during a pause. Task 0's pause frame will tell.
+- Resume only looks at the newest file in `game_logs/`, and only if it was written within 2 minutes. A restart more than ~2 min after
+  the last write (the file is rewritten every 60 s) starts a new partial game instead.
+- Towers/lords that fall while the bot is down are not logged as events (the first frame after a restart is the new baseline).

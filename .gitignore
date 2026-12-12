@@ -12,3 +12,5 @@ AUDITS
 .DS_Store
 
 frontend/Assets/gameProper/events/background-10min.mp4 
+
+backend/game_logs/

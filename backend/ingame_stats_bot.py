@@ -1048,6 +1048,12 @@ def cmd_run(args):
     last_sent = 0.0
     resend = threading.Event()
     players = PlayerReader(cfg, args) if cfg.get("player_regions") else None
+    recorder = None
+    if players:
+        from game_recorder import GameRecorder
+
+        recorder = GameRecorder(args.log_dir)
+        print(f"Recording games to {args.log_dir}")
     def on_connect():  # an overlay may have reloaded while we were offline
         resend.set()
         if players:
@@ -1085,6 +1091,14 @@ def cmd_run(args):
 
             if players:
                 players.read(frame, templates, trackers, reads)
+                clock = players.trackers["clock"].value if players.clock_read is not None else None
+                crops = {n: t.value for n, t in players.crops.items() if t.known}
+                event = recorder.update(clock, snapshot(trackers)["stats"], players.values(), crops, time.time())
+                if event == "started":
+                    print(f"{time.strftime('%H:%M:%S')}  Game started" + (" (mid-game: partial)" if recorder.game["partial"] else ""))
+                elif event == "ended":
+                    m, sec = divmod(recorder.last_clock or 0, 60)
+                    print(f"{time.strftime('%H:%M:%S')}  Game ended ({m:02d}:{sec:02d})")
 
             now = time.time()
             if players:
@@ -1124,6 +1138,10 @@ def cmd_run(args):
             time.sleep(max(0.0, interval - (time.time() - started)))
     except KeyboardInterrupt:
         pass
+    if recorder:
+        recorder.flush(time.time())  # the local file is current, and a restart resumes this game
+        if recorder.path:
+            print(f"Game log: {recorder.path}")
     cv2.destroyAllWindows()
 
 
@@ -1148,6 +1166,8 @@ def main():
     p.add_argument("--fps", type=float, default=DEFAULT_FPS, help=f"reads per second (default {DEFAULT_FPS})")
     p.add_argument("--debug", action="store_true", help="show a window with every box and its reading")
     p.add_argument("--dry-run", action="store_true", help="print messages instead of sending them")
+    p.add_argument("--log-dir", default=os.path.join(SCRIPT_DIR, "game_logs"),
+                   help="where each game's JSON/CSV timeline is written (default backend/game_logs)")
 
     args = parser.parse_args()
     {"calibrate": cmd_calibrate, "calibrate-players": cmd_calibrate_players,
