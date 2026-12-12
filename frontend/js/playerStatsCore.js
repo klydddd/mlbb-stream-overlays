@@ -105,3 +105,11 @@ export function finalLead(teams) {
   if (typeof b !== "number" || typeof r !== "number" || b === r) return null;
   return { side: b > r ? "blue" : "red", diff: Math.abs(b - r) };
 }
+
+// The samples as CSV, same header as the bot's game_logs/*.csv (backend/game_recorder.py CSV_HEADER).
+export const CSV_HEADER = ["clock", "blue_gold", "red_gold", "blue_kills", "red_kills", "blue_towers", "red_towers",
+  "blue_lords", "red_lords", ...ROW_KEYS.flatMap((key) => STATS.map((s) => `${key}_${s}`))];
+
+export function timelineCsv(samples) {
+  return [CSV_HEADER, ...(samples || [])].map((r) => r.map((v) => (v == null ? "" : v)).join(",")).join("\n") + "\n";
+}

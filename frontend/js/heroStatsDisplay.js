@@ -10,7 +10,7 @@
 // motion uses clip-path, translate and scale only.
 import { onMessage } from "./websocketClient.js?v=2";
 import { aggregate, heroStatLine } from "./heroStatsCore.js";
-import * as api from "./heroStatsApi.js?v=4";
+import * as api from "./heroStatsApi.js?v=5";
 
 const SHOW_DELAY_MS = 900;   // let the hero wipe-in land first
 const HOLD_MS = 4000;        // how long the stats stay up once the intro finishes

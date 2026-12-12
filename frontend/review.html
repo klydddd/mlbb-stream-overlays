@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- the post-game panels' own styles; this page overrides the overlay basics below -->
+    <link rel="stylesheet" href="css/postgame.css?v=1">
+    <title>Review recorded games</title>
+    <style>
+        html, body { height: auto; overflow: auto; }
+        body { background: #1b1f27; color: #e5e7eb; font-family: Roboto, Arial, sans-serif; }
+        .rv { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+        .rv-side { padding: 20px; background: #12151b; display: flex; flex-direction: column; gap: 12px; }
+        .rv-side h1 { font-family: "Anton", sans-serif; font-weight: 400; font-size: 28px; letter-spacing: 1px; }
+        .rv-side label { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #9ca3af; }
+        .rv-side select { width: 100%; padding: 8px; font: inherit; background: #1f242d; color: inherit; border: 1px solid #374151; }
+        .rv-games { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .rv-games button { width: 100%; text-align: left; padding: 10px; font: inherit; color: inherit; cursor: pointer;
+            background: #1f242d; border: 1px solid #374151; }
+        .rv-games button[aria-current="true"] { border-color: #a78bfa; background: #2a2340; }
+        .rv-games .rv-teams { display: block; font-weight: 700; }
+        .rv-games .rv-meta { display: block; font-size: 12px; color: #9ca3af; margin-top: 2px; }
+        .rv-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 11px; font-weight: 900; background: #792faf; color: #fff; }
+        .rv-main { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .rv-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .rv-bar h2 { font-size: 20px; margin-right: auto; }
+        .rv-bar button { padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; background: #792faf; color: #fff; border: 0; }
+        .rv-status { color: #9ca3af; }
+        /* each view: the 1920-wide post-game stage without the header rows, scaled to the column width */
+        .rv-frame { width: 100%; aspect-ratio: 1920 / 820; position: relative; overflow: hidden; }
+        .rv-frame .pg-stage { height: 820px; }
+        .rv-frame .pg-shift { position: absolute; inset: 0; translate: 0 -226px; }
+    </style>
+</head>
+
+<!-- Recorded games (game_timelines, written by backend/ingame_stats_bot.py): pick a tournament and a game
+     to see the same summary and gold timeline as postgame.html, and download its JSON / CSV. js/review.js. -->
+<body>
+    <div class="rv">
+        <aside class="rv-side">
+            <h1>RECORDED GAMES</h1>
+            <label for="tournament">TOURNAMENT</label>
+            <select id="tournament"></select>
+            <ul class="rv-games" id="games"></ul>
+            <p class="rv-status" id="list-status"></p>
+        </aside>
+        <main class="rv-main">
+            <div class="rv-bar">
+                <h2 id="game-title">Pick a game</h2>
+                <button type="button" id="download-json" hidden>DOWNLOAD JSON</button>
+                <button type="button" id="download-csv" hidden>DOWNLOAD CSV</button>
+            </div>
+            <p class="rv-status" id="game-status"></p>
+            <div class="rv-frame" id="summary-frame" hidden><div class="pg-stage"><div class="pg-shift" id="summary"></div></div></div>
+            <div class="rv-frame" id="timeline-frame" hidden><div class="pg-stage"><div class="pg-shift" id="timeline"></div></div></div>
+        </main>
+    </div>
+    <script type="module" src="js/review.js?v=1"></script>
+</body>
+
+</html>

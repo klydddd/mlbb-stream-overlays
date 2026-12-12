@@ -3,7 +3,7 @@
 // (team totals for the footer) from backend/ingame_stats_bot.py, WebSocket only, never stored.
 // Shown for 10 s by the controller's GOLD BOARD button ({type: "ingame-event", event: "gold-board"}).
 // Moves with translate only (no opacity over the transparent page).
-import { mergePlayers, leaderboard, formatGold, formatClock } from "./playerStatsCore.js?v=1";
+import { mergePlayers, leaderboard, formatGold, formatClock } from "./playerStatsCore.js?v=2";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;

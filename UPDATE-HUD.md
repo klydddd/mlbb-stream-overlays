@@ -240,3 +240,24 @@ Concerns:
 
 Questions:
 - Should postgame refetch every ~15 s while it's on screen, so it picks up the game that just ended without +1 or a reload?
+
+## Task 12: Review page (`review.html`)
+
+- Step 1 - Done (tournament picker with the active one selected, game list with date, teams when linked, duration and
+  PARTIAL / LIVE tags, the summary and timeline panels stacked and scaled to the column, DOWNLOAD JSON / DOWNLOAD CSV,
+  link on `index.html`)
+- Step 2 - Done with the simulated game from Task 11, not tested with a real recorded game. The `game_timelines` table
+  doesn't exist yet, so "the sample game from Task 6" can't be listed. Checked in Chrome:
+  - The real tournaments load (active one selected). With the table missing, the list shows the error text, nothing else.
+  - With stubbed rows: a game renders like `postgame.html`; a live/partial game shows "No final snapshot" and hides the panels.
+  - Both downloads fire (`game_<id>.json`, `game_<id>.csv`). The CSV header is identical to the bot's `CSV_HEADER`
+    (compared in code) and covered by a new JS test (45/45 pass).
+  - Fixed a race I found while testing: switching tournaments quickly could add an older answer to the newer list.
+- Step 3 - Done (commit)
+
+Changes from the plan:
+- The render functions come from `js/postgameRender.js` (see Task 11), not `postgameDisplay.js`.
+- `timelineCsv` + `CSV_HEADER` live in `js/playerStatsCore.js` (tested), not in `review.js`.
+
+Questions:
+- None new. Please run `backend/sql/game_timelines.sql` in Supabase; then a real game can be checked end to end.

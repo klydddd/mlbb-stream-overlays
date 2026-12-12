@@ -84,6 +84,17 @@ export async function latestTimeline(tournamentId) {
   return rows[0] || null;
 }
 
+// review.html: a tournament's recorded games, newest first, without the heavy columns.
+export async function listTimelines(tournamentId) {
+  return rest(`game_timelines?select=id,status,started_at,duration_s,partial,games(winner,blue_team,red_team)`
+    + `&tournament_id=eq.${encodeURIComponent(tournamentId)}&order=started_at.desc`);
+}
+
+export async function getTimeline(id) {
+  const rows = await rest(`game_timelines?select=*,games(winner,blue_team,red_team)&id=eq.${encodeURIComponent(id)}`);
+  return rows[0] || null;
+}
+
 // Ties the bot's newest finished timeline (ended in the last 15 minutes, not linked yet) to a logged game.
 export async function linkLatestTimeline(tournamentId, gameId) {
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();

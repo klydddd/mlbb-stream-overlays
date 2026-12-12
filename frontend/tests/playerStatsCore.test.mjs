@@ -59,3 +59,14 @@ test("gold shares and final lead", () => {
   assert.deepEqual(finalLead({ blue: { gold: 59800 }, red: { gold: 56900 } }), { side: "blue", diff: 2900 });
   assert.equal(finalLead({ blue: { gold: 100 }, red: { gold: 100 } }), null);
 });
+
+test("timeline CSV has the bot's header and blank unknowns", async () => {
+  const { timelineCsv } = await import("../js/playerStatsCore.js");
+  const sample = [5, 1000, 900, 0, 1, null, 0, 0, 0, ...Array(40).fill(null)];
+  sample[9] = 5130;
+  const lines = timelineCsv([sample]).trim().split("\n");
+  assert.equal(lines[0].split(",").length, 49);
+  assert.ok(lines[0].startsWith("clock,blue_gold,red_gold,blue_kills,red_kills,blue_towers,red_towers,blue_lords,red_lords,blue-1_gold,blue-1_k"));
+  assert.ok(lines[0].endsWith("red-5_d,red-5_a"));
+  assert.ok(lines[1].startsWith("5,1000,900,0,1,,0,0,0,5130,,"));
+});

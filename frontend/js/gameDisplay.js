@@ -6,8 +6,8 @@ import { followSwitch } from "./overlayChain.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
-import { mountGoldBoard } from "./goldBoard.js?v=1";
-import { mountItemCheck } from "./itemCheck.js?v=1";
+import { mountGoldBoard } from "./goldBoard.js?v=2";
+import { mountItemCheck } from "./itemCheck.js?v=2";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();

@@ -4,7 +4,7 @@
 // css/postgame.css. Positions are on a 1920x1080 stage. Pure DOM, no network, no storage.
 //   teams = { blue: { name, logo }, red: { name, logo } }
 // Each render returns false (and leaves `root` empty) when the row has no final snapshot.
-import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock } from "./playerStatsCore.js?v=1";
+import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock } from "./playerStatsCore.js?v=2";
 
 const SIDES = ["blue", "red"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
