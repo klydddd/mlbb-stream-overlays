@@ -17,6 +17,7 @@
 
 <!-- In-game overlay (OBS browser source, 1920x1080, transparent).
      Driven by the INGAME tab of controller.html via js/gameDisplay.js. -->
+
 <body>
     <div class="stage" id="stage">
 
@@ -32,9 +33,15 @@
                 <!-- team logo from the controller (localStorage logo-blue / {type: "logo-update"}) -->
                 <div class="sb-team-logo"><img id="blue-logo" alt="" hidden></div>
                 <div class="sb-icons">
-                    <svg class="ic"><use href="#ic-lord" /></svg>
-                    <svg class="ic"><use href="#ic-tower" /></svg>
-                    <svg class="ic"><use href="#ic-gold" /></svg>
+                    <svg class="ic">
+                        <use href="#ic-lord" />
+                    </svg>
+                    <svg class="ic">
+                        <use href="#ic-tower" />
+                    </svg>
+                    <svg class="ic">
+                        <use href="#ic-gold" />
+                    </svg>
                 </div>
                 <!-- filled by backend/ingame_stats_bot.py ({type: "ingame-stats"}) -->
                 <div class="sb-stats">
@@ -55,9 +62,15 @@
             <div class="sb-side red">
                 <div class="sb-team-logo"><img id="red-logo" alt="" hidden></div>
                 <div class="sb-icons">
-                    <svg class="ic"><use href="#ic-gold" /></svg>
-                    <svg class="ic"><use href="#ic-tower" /></svg>
-                    <svg class="ic"><use href="#ic-lord" /></svg>
+                    <svg class="ic">
+                        <use href="#ic-gold" />
+                    </svg>
+                    <svg class="ic">
+                        <use href="#ic-tower" />
+                    </svg>
+                    <svg class="ic">
+                        <use href="#ic-lord" />
+                    </svg>
                 </div>
                 <div class="sb-stats">
                     <span data-stat="lord"></span><span data-stat="tower"></span><span data-stat="gold"></span>
@@ -72,13 +85,19 @@
 
         <!-- sponsor logo slideshow in the white area right of the scoreboard -->
         <div class="sponsors" id="sponsors" hidden>
-            <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
-            <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>
+            <div class="sponsor-slide"><span class="sponsor-label"></span>
+                <div class="sponsor-logos"></div>
+            </div>
+            <div class="sponsor-slide"><span class="sponsor-label"></span>
+                <div class="sponsor-logos"></div>
+            </div>
         </div>
 
         <!-- casters + map type, right side -->
         <div class="casters" id="casters-bar" hidden>
-            <svg class="ic mic"><use href="#ic-mic" /></svg>
+            <svg class="ic mic">
+                <use href="#ic-mic" />
+            </svg>
             <span id="casters-text"></span>
         </div>
 
@@ -92,17 +111,23 @@
 
         <!-- TURTLE / LORD spawn card (INGAME buttons, {type: "ingame-event"}); videos in Assets/gameProper/events/ -->
         <div class="spawn-card" id="spawn-card" hidden>
-            <video class="spawn-bg" id="spawn-bg" src="Assets/gameProper/events/spawn-bg.webm?v=2" muted loop playsinline preload="auto"></video>
+            <video class="spawn-bg" id="spawn-bg" src="Assets/gameProper/events/spawn-bg.webm?v=2" muted loop
+                playsinline preload="auto"></video>
             <!-- preloaded so a press plays at once; only the pressed monster's video is shown -->
-            <video class="spawn-art" data-kind="turtle" src="Assets/gameProper/events/turtle.webm" muted playsinline preload="auto" hidden></video>
-            <video class="spawn-art" data-kind="lord" src="Assets/gameProper/events/lord.webm" muted playsinline preload="auto" hidden></video>
+            <video class="spawn-art" data-kind="turtle" src="Assets/gameProper/events/turtle.webm" muted playsinline
+                preload="auto" hidden></video>
+            <video class="spawn-art" data-kind="lord" src="Assets/gameProper/events/lord.webm" muted playsinline
+                preload="auto" hidden></video>
             <span class="spawn-text" id="spawn-text"></span>
         </div>
 
         <!-- ITEM CHECK (INGAME button, {type: "ingame-event", event: "item-check"}), js/itemCheck.js -->
         <div class="item-check" id="item-check" hidden>
             <div class="itc-bar"><span class="itc-title">ITEM CHECK</span><span class="itc-clock"></span></div>
-            <div class="itc-cols"><div class="itc-col blue"></div><div class="itc-col red"></div></div>
+            <div class="itc-cols">
+                <div class="itc-col blue"></div>
+                <div class="itc-col red"></div>
+            </div>
         </div>
 
         <!-- GOLD BOARD (INGAME button, {type: "ingame-event", event: "gold-board"}), js/goldBoard.js;
@@ -121,19 +146,23 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
             <symbol id="ic-lord" viewBox="0 0 24 24">
-                <path fill="currentColor" d="M3 3l3.6 3L9 2.5l3 3.3 3-3.3L17.4 6 21 3v7.5c0 4.8-3.4 8.9-8 10.4V13.6c0-2.5 2-4.6 4.5-5.1-2.3-.2-4.4 1-5.5 2.9-1.1-1.9-3.2-3.1-5.5-2.9 2.5.5 4.5 2.6 4.5 5.1v7.3c-4.6-1.5-8-5.6-8-10.4V3z" />
+                <path fill="currentColor"
+                    d="M3 3l3.6 3L9 2.5l3 3.3 3-3.3L17.4 6 21 3v7.5c0 4.8-3.4 8.9-8 10.4V13.6c0-2.5 2-4.6 4.5-5.1-2.3-.2-4.4 1-5.5 2.9-1.1-1.9-3.2-3.1-5.5-2.9 2.5.5 4.5 2.6 4.5 5.1v7.3c-4.6-1.5-8-5.6-8-10.4V3z" />
             </symbol>
             <symbol id="ic-tower" viewBox="0 0 24 24">
-                <path fill="currentColor" d="M5 2h3v2.5h2.2V2h3.6v2.5H16V2h3v6l-2.3 2.2.9 8.3H6.4l.9-8.3L5 8V2zm-.5 18h15v2.5h-15V20z" />
+                <path fill="currentColor"
+                    d="M5 2h3v2.5h2.2V2h3.6v2.5H16V2h3v6l-2.3 2.2.9 8.3H6.4l.9-8.3L5 8V2zm-.5 18h15v2.5h-15V20z" />
             </symbol>
             <symbol id="ic-gold" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="11" fill="currentColor" />
-                <text x="12" y="17" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="14" fill="var(--team)">$</text>
+                <text x="12" y="17" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"
+                    font-size="14" fill="var(--team)">$</text>
             </symbol>
             <symbol id="ic-mic" viewBox="0 0 24 36">
                 <rect x="6" y="1" width="12" height="20" rx="6" fill="currentColor" />
                 <path fill="none" stroke="var(--purple)" stroke-width="1.4" d="M8 6h8M8 9h8M8 12h8M8 15h8" />
-                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 15c0 5 4 9 9 9s9-4 9-9M12 24v7" />
+                <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    d="M3 15c0 5 4 9 9 9s9-4 9-9M12 24v7" />
                 <rect x="6" y="31" width="12" height="3" rx="1.5" fill="currentColor" />
             </symbol>
         </defs>

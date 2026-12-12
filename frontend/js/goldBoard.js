@@ -80,7 +80,7 @@ export function mountGoldBoard(el, { onShow } = {}) {
     clearTimeout(timer);
     slide?.cancel();
     slide = anim(el, [{ translate: "0 0" }, { translate: "100% 0" }], { duration: 500, easing: IN });
-    slide.finished.then(() => { if (!shown) el.hidden = true; }, () => {});
+    slide.finished.then(() => { if (!shown) el.hidden = true; }, () => { });
   }
 
   function show() {

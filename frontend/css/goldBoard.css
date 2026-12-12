@@ -6,7 +6,8 @@
     top: 260px;
     width: 378px;
     height: 522px;
-    z-index: 2; /* over a spawn card that is still sliding out */
+    z-index: 2;
+    /* over a spawn card that is still sliding out */
     background: #f5f8fa;
     display: flex;
     flex-direction: column;
@@ -39,7 +40,8 @@
 }
 
 .gb-rows {
-    position: relative; /* offsetTop for the FLIP re-sort */
+    position: relative;
+    /* offsetTop for the FLIP re-sort */
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -99,24 +101,27 @@
 /* the player's name at the start of the bar (always the filled part); the outline keeps it
    readable if a short bar leaves it on white. The picture is the fallback until the bot reads it. */
 .gb-name {
+    /* font-family: Arial, Helvetica, sans-serif;
+    font-weight: bolder; */
     position: absolute;
     left: 10px;
     top: 0;
     max-width: 150px;
     line-height: 32px;
     font-size: 17px;
-    color: #fff;
+    color: #000;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.6);
+    /* text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.6); */
 }
 
 .gb-name-pic {
     position: absolute;
     left: 10px;
     top: 4px;
-    height: 24px; /* the picture is the whole name line, letters ~60% of it */
+    height: 24px;
+    /* the picture is the whole name line, letters ~60% of it */
     max-width: 150px;
     object-fit: contain;
     object-position: left center;

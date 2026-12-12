@@ -1,0 +1,159 @@
+{
+ "02_midgame.png": {
+  "note": "stream frame 1454x821; panel rows are NOT in side-list order (see UPDATE-HUD). red-3 KDA is half covered by an item icon (true 0/1/3): it must read as nothing. Nobody is dead in this frame.",
+  "clock": 249,
+  "top": {
+   "blue": {
+    "gold": 10900,
+    "kills": 3,
+    "tower": 0,
+    "lord": 0
+   },
+   "red": {
+    "gold": 12400,
+    "kills": 4,
+    "tower": 0,
+    "lord": 0
+   }
+  },
+  "blue-1": {
+   "gold": 2464,
+   "empty_items": [
+    4,
+    5,
+    6
+   ],
+   "k": 1,
+   "d": 1,
+   "a": 0
+  },
+  "blue-2": {
+   "gold": 1913,
+   "empty_items": [
+    4,
+    5,
+    6
+   ],
+   "k": 0,
+   "d": 1,
+   "a": 1
+  },
+  "blue-3": {
+   "gold": 1943,
+   "empty_items": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "k": 0,
+   "d": 0,
+   "a": 3
+  },
+  "blue-4": {
+   "gold": 2396,
+   "empty_items": [
+    6
+   ],
+   "k": 0,
+   "d": 1,
+   "a": 0
+  },
+  "blue-5": {
+   "gold": 2271,
+   "empty_items": [
+    5,
+    6
+   ],
+   "k": 2,
+   "d": 1,
+   "a": 0
+  },
+  "red-1": {
+   "gold": 2718,
+   "empty_items": [
+    5,
+    6
+   ],
+   "k": 3,
+   "d": 1,
+   "a": 1
+  },
+  "red-2": {
+   "gold": 2165,
+   "empty_items": [
+    5,
+    6
+   ],
+   "k": 0,
+   "d": 1,
+   "a": 3
+  },
+  "red-3": {
+   "gold": 2202,
+   "empty_items": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "kda_hidden": true
+  },
+  "red-4": {
+   "gold": 2480,
+   "empty_items": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "k": 0,
+   "d": 0,
+   "a": 0
+  },
+  "red-5": {
+   "gold": 2849,
+   "empty_items": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "k": 1,
+   "d": 0,
+   "a": 1
+  },
+  "pairing": {
+   "blue": [
+    1,
+    3,
+    5,
+    2,
+    4
+   ],
+   "red": [
+    5,
+    2,
+    3,
+    1,
+    4
+   ]
+  },
+  "names": {
+   "blue": [
+    "Tsue",
+    "Dutch van der Linde",
+    "AO Aerol",
+    "Andru1",
+    "vi1l"
+   ],
+   "red": [
+    "UNCLE EOS",
+    "medisina",
+    "Icke.",
+    "UNCLE SHI",
+    "ceau"
+   ]
+  }
+ }
+}
