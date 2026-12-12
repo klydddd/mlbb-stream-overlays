@@ -304,6 +304,11 @@ def scaled_regions(cfg, frame):
     return out
 
 
+def scale_player_regions(cfg, frame):
+    """player_regions in this frame's pixels, scaled like the top-bar regions."""
+    return scaled_regions({**cfg, "regions": cfg["player_regions"]}, frame)
+
+
 def crop(frame, box):
     x, y, w, h = box
     return frame[max(0, y):y + h, max(0, x):x + w]
@@ -705,6 +710,103 @@ def show_preview(frame, regions):
 
 
 # ============================================================
+# Mode: calibrate-players
+# ============================================================
+
+def zoom_area(win, frame, prompt):
+    """Drag around a part of the frame; returns (area, zoom, zoomed image) to box things in."""
+    fit_window(win, frame.shape[1], frame.shape[0] + with_banner(frame, "")[1])
+    area = select_box(win, frame, prompt)
+    if not area:
+        sys.exit("Cancelled.")
+    zoom = max(1, min(6, 1500 // area[2]))
+    zoomed = cv2.resize(crop(frame, area), None, fx=zoom, fy=zoom, interpolation=cv2.INTER_NEAREST)
+    fit_window(win, zoomed.shape[1], zoomed.shape[0] + with_banner(zoomed, "")[1])
+    return area, zoom, zoomed
+
+
+def box_in_area(win, area, zoom, zoomed, prompt, drawn):
+    """Drag one box inside a zoomed area; returns it in frame pixels. `drawn` boxes are shown."""
+    ax, ay = area[:2]
+    canvas = zoomed.copy()
+    for x, y, w, h in drawn:
+        cv2.rectangle(canvas, ((x - ax) * zoom, (y - ay) * zoom), ((x - ax + w) * zoom, (y - ay + h) * zoom), (0, 255, 0), 1)
+    box = select_box(win, canvas, prompt + ", then Enter")
+    if not box:
+        sys.exit("Cancelled.")
+    bx, by, bw, bh = box
+    return [ax + bx // zoom, ay + by // zoom, max(1, bw // zoom), max(1, bh // zoom)]
+
+
+def cmd_calibrate_players(args):
+    from player_stats import ITEM_SLOTS, SIDES as P_SIDES, grid_rows
+
+    cfg = load_config()
+    window = args.window or cfg.get("window") or (None if args.image else pick_window())
+    source = Source(args.image, window)
+    frame = source.grab()
+    if frame is None:
+        sys.exit(f"Could not capture the {source.describe()}.")
+    if looks_blank(frame):
+        sys.exit(BLANK_HELP)
+    print(f"\nCapturing the {source.describe()} ({frame.shape[1]}x{frame.shape[0]}).")
+    print("Open the bottom panel (gold/items) and both KDA lists, mid-game, before you start.")
+    print("Each step: first drag around a part of the screen to zoom in, then box each thing and press Enter.")
+    print("Only row 1 and row 5 are boxed; rows 2-4 are spaced evenly between them.\n")
+
+    win = "Calibrate players"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    boxes = {}
+
+    area = zoom_area(win, frame, "Drag around the top bar (with the game clock), then Enter")
+    boxes["clock"] = box_in_area(win, *area, "clock: drag around the clock digits", [])
+
+    for side in P_SIDES:
+        area = zoom_area(win, frame, f"Drag around the {side.upper()} half of the bottom panel, then Enter")
+        first = {}
+        for part in ["portrait", "gold"] + [f"item-{i}" for i in range(1, ITEM_SLOTS + 1)]:
+            first[part] = box_in_area(win, *area, f"{side} row 1 {part}", list(first.values()))
+        last = box_in_area(win, *area, f"{side} row 5 (last row) portrait", list(first.values()))
+        for r, row in enumerate(grid_rows(first, last, "portrait"), 1):
+            boxes.update({f"{side}-{r}-{part}": b for part, b in row.items()})
+
+    for side in P_SIDES:
+        area = zoom_area(win, frame, f"Drag around the {side.upper()} KDA list, then Enter")
+        b1 = box_in_area(win, *area, f"{side} row 1 KDA (k/d/a)", [])
+        b5 = box_in_area(win, *area, f"{side} row 5 (last row) KDA", [b1])
+        for r, row in enumerate(grid_rows({"kda": b1}, b5, "kda"), 1):
+            boxes[f"{side}-{r}-kda"] = row["kda"]
+    cv2.destroyWindow(win)
+
+    # Keep one frame_size for both region sets: store these boxes in the top bar's calibration pixels.
+    fw, fh = cfg.setdefault("frame_size", [frame.shape[1], frame.shape[0]])
+    sx, sy = fw / frame.shape[1], fh / frame.shape[0]
+    regions = {}
+    for name, (x, y, w, h) in boxes.items():
+        entry = {"box": [round(x * sx), round(y * sy), max(1, round(w * sx)), max(1, round(h * sy))]}
+        if not ("portrait" in name or "-item-" in name):
+            entry["channel"] = best_channel(crop(frame, (x, y, w, h)))
+        regions[name] = entry
+    cfg.setdefault("window", window)
+    cfg["player_regions"] = regions
+    save_config(cfg)
+    print(f"Saved {len(regions)} player boxes.")
+
+    shown = scale_player_regions(cfg, frame)
+    show_preview(frame, {n: r for n, r in shown.items() if "channel" in r})
+    view = frame.copy()
+    for name, r in shown.items():
+        x, y, w, h = r["box"]
+        cv2.rectangle(view, (x, y), (x + w, y + h), (0, 255, 0) if "channel" in r else (255, 200, 0), 1)
+    win = "All player boxes (any key to close)"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    fit_window(win, view.shape[1], view.shape[0])
+    cv2.imshow(win, view)
+    cv2.waitKey(0)
+    cv2.destroyWindow(win)
+
+
+# ============================================================
 # Mode: templates
 # ============================================================
 
@@ -898,6 +1000,7 @@ def main():
         p.add_argument("--window", help="spectator window title (default: the one saved by calibrate)")
 
     common(sub.add_parser("calibrate", help="mark the 8 number boxes"))
+    common(sub.add_parser("calibrate-players", help="mark the clock and every player's gold, KDA, portrait and items"))
     p = sub.add_parser("templates", help="label example characters")
     common(p)
     p.add_argument("--all", action="store_true", help="also ask about characters that already match")
@@ -909,7 +1012,8 @@ def main():
     p.add_argument("--dry-run", action="store_true", help="print messages instead of sending them")
 
     args = parser.parse_args()
-    {"calibrate": cmd_calibrate, "templates": cmd_templates, "run": cmd_run}[args.mode](args)
+    {"calibrate": cmd_calibrate, "calibrate-players": cmd_calibrate_players,
+     "templates": cmd_templates, "run": cmd_run}[args.mode](args)
 
 
 if __name__ == "__main__":
