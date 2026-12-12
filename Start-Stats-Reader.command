@@ -11,8 +11,8 @@ BACKEND="$ROOT/backend"
 VENV="$BACKEND/.stats-venv-mac"
 VPY="$VENV/bin/python"
 # Bump this when the package list below changes, so old installs update themselves.
-SETUP_VERSION=1
-PACKAGES=(opencv-python numpy mss pyobjc-framework-Quartz websocket-client fastapi "uvicorn[standard]")
+SETUP_VERSION=2
+PACKAGES=(opencv-python numpy mss pyobjc-framework-Quartz websocket-client fastapi "uvicorn[standard]" rapidocr-onnxruntime)
 export PYTHONUTF8=1
 SERVER_PID=""
 SERVER_LOG="$VENV/server.log"

@@ -659,8 +659,11 @@ Spec: "Pairing and names". Files: `backend/player_stats.py`, `backend/ingame_sta
 
 ### Task 14: Names on the gold board (added 2026-12-13)
 
-- [ ] `mergePlayers` keeps a `name` crop (test first); `leaderboard` passes it on.
-- [ ] Gold board row: name picture between the portrait and the bar; bump `?v=`.
+- [ ] Bot: `NameTracker` + `NameOCR` (RapidOCR recogniser), names moved by the pairing, kept in
+  the final snapshot; `rapidocr-onnxruntime` in requirements and both launchers (setup version 2).
+- [ ] `mergePlayers` keeps the `name` text and the name picture (`namePic`) (test first);
+  `leaderboard` passes both on.
+- [ ] Gold board row: the name in the bar (text, else the picture); bump `?v=`.
 - [ ] Verify live with the fake game stream. Commit ("Player names on the gold board").
 
 ## After all tasks

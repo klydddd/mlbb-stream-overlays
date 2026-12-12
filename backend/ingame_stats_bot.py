@@ -924,7 +924,7 @@ class PlayerReader:
     and sends `ingame-players`: on change, and in full every HEARTBEAT_SECONDS."""
 
     def __init__(self, cfg, args):
-        from player_stats import CropTracker, PairTracker, SIDES as P_SIDES, name_data_url
+        from player_stats import CropTracker, NameOCR, NameTracker, PairTracker, SIDES as P_SIDES, name_data_url
 
         self.cfg = cfg
         self.trackers, self.crops = {}, {}
@@ -942,6 +942,9 @@ class PlayerReader:
                 self.crops[name] = CropTracker()
         self.faces = sorted(n for n in cfg["player_regions"] if n.endswith("-face"))
         self.pairs = {side: PairTracker() for side in P_SIDES}
+        # names as text, by side-list row ("blue-1"); read only until confirmed
+        self.names = {n[:-5]: NameTracker() for n in cfg["player_regions"] if n.endswith("-name")}
+        self.ocr = NameOCR()
         self._sent = {}  # message crop name -> tracker, for the last message
         # crops ~1/s; a still image never changes, so check them every frame there
         self.crop_every = 1 if args.image else max(1, round(args.fps))
@@ -956,8 +959,9 @@ class PlayerReader:
     def reset(self):
         from player_stats import CropTracker
 
-        from player_stats import PairTracker, name_data_url
+        from player_stats import NameTracker, PairTracker, name_data_url
 
+        self.names = {k: NameTracker() for k in self.names}
         for t in self.trackers.values():
             t.reset()
         self.crops = {n: CropTracker(encode=name_data_url) if n.endswith("-name") else CropTracker() for n in self.crops}
@@ -999,8 +1003,13 @@ class PlayerReader:
                         feed(f"{name[:-4]}-{stat}", value)
         if self.frame_no % self.crop_every == 0:
             for name, t in self.crops.items():
+                was_known = t.known
                 if t.feed(crop(frame, self.regions[name]["box"])):
                     self.changed = True
+                    if was_known and name.endswith("-name"):  # the name changed (not first seen): read it again
+                        from player_stats import NameTracker
+                        self.names[name[:-5]] = NameTracker()
+            self.read_names(frame)
             self.pair(frame)
         self.frame_no += 1
 
@@ -1022,6 +1031,18 @@ class PlayerReader:
                         t.dirty = t.known
                 self.changed = True
 
+    def read_names(self, frame):
+        """Read each side-list name as text until it is confirmed (~3 ms a read)."""
+        from player_stats import name_picture
+
+        for key, tracker in self.names.items():
+            if tracker.value is not None or self.ocr.available is False:
+                continue
+            pic = name_picture(crop(frame, self.regions[f"{key}-name"]["box"]))
+            if pic is not None and tracker.feed(*self.ocr.read(pic)):
+                print(f"{key} name: {tracker.value}")
+                self.changed = True
+
     def pairings(self):
         return {side: t.value for side, t in self.pairs.items()}
 
@@ -1029,7 +1050,11 @@ class PlayerReader:
         """Confirmed values by bottom-panel row (k/d/a moved there by the pairing)."""
         from player_stats import apply_pairing, player_values
 
-        return apply_pairing(player_values(self.trackers), self.pairings())
+        values = player_values(self.trackers)
+        for key, tracker in self.names.items():
+            if tracker.value is not None:
+                values.setdefault(key, {})["name"] = tracker.value
+        return apply_pairing(values, self.pairings())
 
     def debug_values(self):
         """Tracker-like values for draw_debug, keyed by region name (a KDA box shows k/d/a)."""

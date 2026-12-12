@@ -183,6 +183,7 @@ class GameRecorder:
             vals = self.last_values.get(key, {})
             players[key] = {
                 **{s: vals.get(s) for s in PLAYER_STATS},
+                "name": vals.get("name"),  # as read off the side list, None if never read
                 "portrait": self.last_crops.get(f"{key}-portrait"),
                 "items": [self.last_crops.get(f"{key}-item-{i}") for i in range(1, 7)],
             }

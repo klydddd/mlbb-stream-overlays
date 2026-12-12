@@ -82,3 +82,17 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual((row["status"], row["partial"], row["uploaded"]), ("live", True, False))
         with open(self.rec.path[:-5] + ".csv") as f:
             self.assertEqual(len(list(csv.reader(f))), 2)  # header + one sample
+
+
+class FinalNamesTest(unittest.TestCase):
+    def test_final_snapshot_keeps_names(self):
+        up = FakeUploader()
+        rec = GameRecorder(tempfile.mkdtemp(), up)
+        values = {"blue-1": {"gold": 900, "k": 1, "d": 0, "a": 2, "name": "Tsue"}}
+        for c in range(0, 70):
+            rec.update(c, TEAM, values, {}, now=float(c))
+        for i in range(11):
+            rec.update(None, TEAM, {}, {}, now=70.0 + i)
+        final = [r for r in up.rows if r["status"] == "final"][-1]["final"]["players"]
+        self.assertEqual(final["blue-1"]["name"], "Tsue")
+        self.assertIsNone(final["blue-2"]["name"])

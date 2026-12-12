@@ -239,6 +239,11 @@ class PairingTest(unittest.TestCase):
         self.assertEqual(out["blue-2"], {"gold": 200, "k": 1, "d": 0, "a": 2})
         self.assertEqual(out["red-1"], {"gold": 300})  # unpaired side: no KDA rather than the wrong one
 
+    def test_apply_pairing_moves_the_name_too(self):
+        values = {"blue-1": {"gold": 100, "name": "Tsue"}, "blue-2": {"gold": 200, "name": "Dutch"}}
+        out = apply_pairing(values, {"blue": (2, 1, 3, 4, 5)})
+        self.assertEqual(out, {"blue-1": {"gold": 100, "name": "Dutch"}, "blue-2": {"gold": 200, "name": "Tsue"}})
+
     def test_pair_crops_renames_names_and_hides_faces(self):
         crops = {"blue-1-portrait": "p1", "blue-1-item-1": "i1", "blue-1-name": "n1", "blue-2-name": "n2",
                  "blue-1-face": "f1", "red-1-name": "rn1"}
@@ -258,7 +263,108 @@ class NamePictureTest(unittest.TestCase):
         self.assertGreater(int((a > 128).sum()), 40)          # the letters are there
         self.assertLess(out.shape[1], NAME_SCALE * 50)        # trimmed to them (x 7-40): the blob at x 90 is gone
         self.assertTrue((out[:, :, :3][a > 128] > 200).all())  # white letters
-        self.assertLess(out.shape[0], NAME_SCALE * 14)        # the speck below the letters is gone
+        self.assertEqual(out.shape[0], 22 * NAME_SCALE)       # full box height: every name at one scale
+        self.assertEqual(int(out[19 * NAME_SCALE:, :, 3].max()), 0)  # the speck below the letters is gone
+
+    def test_short_and_tall_names_share_a_scale(self):
+        def pic(text):
+            img = np.full((22, 120, 3), (150, 90, 30), np.uint8)
+            cv2.putText(img, text, (6, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            return name_picture(img)
+        self.assertEqual(pic("ceau").shape[0], pic("Tsue").shape[0])  # no ascenders must not mean bigger letters
 
     def test_nothing_to_show(self):
         self.assertIsNone(name_picture(np.full((22, 120, 3), (150, 90, 30), np.uint8)))
+
+
+from player_stats import NameTracker, NAME_AGREE, NAME_MIN_SCORE, ocr_input
+
+
+class NameTextTest(unittest.TestCase):
+    def test_name_needs_agreeing_confident_reads(self):
+        t = NameTracker()
+        for _ in range(NAME_AGREE - 1):
+            self.assertFalse(t.feed("Tsue", 0.8))
+        self.assertFalse(t.feed("Tsue", NAME_MIN_SCORE - 0.1))  # an unsure read breaks the streak
+        for _ in range(NAME_AGREE - 1):
+            self.assertFalse(t.feed("Tsue", 0.8))
+        self.assertTrue(t.feed("Tsue", 0.8))
+        self.assertEqual(t.value, "Tsue")
+        self.assertFalse(t.feed("Tsue", 0.9))
+
+    def test_blank_reads_never_count(self):
+        t = NameTracker()
+        for _ in range(NAME_AGREE + 1):
+            t.feed("  ", 0.99)
+            t.feed(None, 0.0)
+        self.assertIsNone(t.value)
+
+    def test_ocr_input_is_white_letters_on_black(self):
+        pic = np.zeros((30, 50, 4), np.uint8)
+        pic[:, :, :3] = 255
+        pic[10:20, 10:40, 3] = 255
+        img = ocr_input(pic)
+        self.assertEqual(img.shape[2], 3)
+        self.assertEqual(img.shape[:2], (30 + 16, 50 + 16))  # a border for the recogniser
+        self.assertEqual(int(img[0, 0].max()), 0)
+        self.assertEqual(int(img[8 + 15, 8 + 25].min()), 255)
+
+
+class SampleNamesTest(unittest.TestCase):
+    """Names read as text on the real frame: never a wrong name, and at most one left unread."""
+
+    @unittest.skipUnless(os.path.exists(os.path.join(SAMPLES, "truth.json")), "no ingame_samples/truth.json yet (Task 0)")
+    def test_sample_names(self):
+        try:
+            import rapidocr_onnxruntime  # noqa: F401
+        except ImportError:
+            self.skipTest("rapidocr-onnxruntime not installed")
+        from ingame_stats_bot import scale_player_regions, crop
+        from player_stats import NameOCR
+        with open(os.path.join(SAMPLES, "config.json")) as f:
+            cfg = json.load(f)
+        with open(os.path.join(SAMPLES, "truth.json")) as f:
+            truth = json.load(f)
+        ocr = NameOCR()
+        for frame_name, want in truth.items():
+            if "names" not in want:
+                continue
+            frame = cv2.imread(os.path.join(SAMPLES, frame_name))
+            regions = scale_player_regions(cfg, frame)
+            read = 0
+            for side, names in want["names"].items():
+                for r, true_name in enumerate(names, 1):
+                    t = NameTracker()
+                    pic = name_picture(crop(frame, regions[f"{side}-{r}-name"]["box"]))
+                    for _ in range(NAME_AGREE):
+                        t.feed(*ocr.read(pic))
+                    if t.value is not None:
+                        read += 1
+                        self.assertEqual(t.value, true_name)
+            self.assertGreaterEqual(read, 9)
+
+
+class ReaderNamesTest(unittest.TestCase):
+    """The bot's PlayerReader on the real frame: names confirmed after NAME_AGREE reads and sent,
+    with the pairing applied, on the panel row of the right player."""
+
+    @unittest.skipUnless(os.path.exists(os.path.join(SAMPLES, "truth.json")), "no ingame_samples/truth.json yet (Task 0)")
+    def test_reader_sends_names_on_the_paired_rows(self):
+        try:
+            import rapidocr_onnxruntime  # noqa: F401
+        except ImportError:
+            self.skipTest("rapidocr-onnxruntime not installed")
+        from types import SimpleNamespace
+        from ingame_stats_bot import PlayerReader, load_templates
+        with open(os.path.join(SAMPLES, "config.json")) as f:
+            cfg = json.load(f)
+        frame = cv2.imread(os.path.join(SAMPLES, "02_midgame.png"))
+        reader = PlayerReader(cfg, SimpleNamespace(image="02_midgame.png", fps=4))
+        templates = load_templates()
+        for _ in range(max(NAME_AGREE, PAIR_AGREE)):
+            reader.read(frame, templates, {}, {})
+        names = {k: v.get("name") for k, v in reader.values().items()}
+        # panel rows (bottom panel order); vi1l is left unread (its best read is unsure)
+        self.assertEqual(names, {"blue-1": "Tsue", "blue-2": "Andru1", "blue-3": "Dutch van der Linde", "blue-4": None,
+                                 "blue-5": "AO Aerol", "red-1": "UNCLE SHI", "red-2": "medisina", "red-3": "Icke.",
+                                 "red-4": "ceau", "red-5": "UNCLE EOS"})

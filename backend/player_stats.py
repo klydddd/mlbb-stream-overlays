@@ -222,18 +222,21 @@ class PairTracker:
         return True
 
 
+LIST_STATS = ("k", "d", "a", "name")  # what the side list shows; gold is the panel's
+
+
 def apply_pairing(values, pairings):
-    """{"blue-1": {"gold", "k", "d", "a"}} as read (gold by panel row, k/d/a by list row) ->
-    everything by panel row. A side without a pairing keeps its gold and loses its k/d/a."""
+    """{"blue-1": {"gold", "k", "d", "a", "name"}} as read (gold by panel row, the rest by list
+    row) -> everything by panel row. A side without a pairing keeps its gold and loses the rest."""
     out = {key: {s: v for s, v in vals.items() if s == "gold"} for key, vals in values.items()}
     for key, vals in values.items():
         side, row = key.split("-")
         pairing = pairings.get(side)
         if not pairing:
             continue
-        kda = {s: vals[s] for s in "kda" if s in vals}
-        if kda:
-            out.setdefault(f"{side}-{pairing[int(row) - 1]}", {}).update(kda)
+        moved = {s: vals[s] for s in LIST_STATS if s in vals}
+        if moved:
+            out.setdefault(f"{side}-{pairing[int(row) - 1]}", {}).update(moved)
     return {k: v for k, v in out.items() if v}
 
 
@@ -258,7 +261,7 @@ NAME_SCALE = 3  # name pictures are cut at this many times the screen size
 
 
 def name_picture(img_bgr):
-    """A side-list name box -> its white letters on transparent (BGRA), trimmed; None if no letters.
+    """A side-list name box -> its white letters on transparent (BGRA), sides trimmed; None if no letters.
     Shapes touching the top/bottom edge (map details behind the see-through list) and anything
     below the letters' baseline are dropped. Dots on the baseline ('Icke.') stay."""
     m = cv2.resize(img_bgr.min(axis=2), None, fx=NAME_SCALE, fy=NAME_SCALE, interpolation=cv2.INTER_CUBIC)
@@ -281,8 +284,10 @@ def name_picture(img_bgr):
         return None
     keep = cv2.dilate(keep, np.ones((3, 3), np.uint8))
     alpha *= keep
-    ys, xs = np.where(alpha > 0.1)
-    alpha = alpha[max(0, ys.min() - 2):ys.max() + 3, max(0, xs.min() - 2):xs.max() + 3]
+    # trim the sides only: every name keeps the box's height, so all names show at one scale
+    # (trimming "ceau" to its letters would blow it up next to "Tsue")
+    xs = np.where((alpha > 0.1).any(axis=0))[0]
+    alpha = alpha[:, max(0, xs.min() - 2):xs.max() + 3]
     out = np.full(alpha.shape + (4,), 255, np.uint8)
     out[:, :, 3] = (alpha * 255).astype(np.uint8)
     return out
@@ -292,3 +297,65 @@ def name_data_url(img_bgr):
     """A name box as sent: its name picture, or None when there are no letters."""
     pic = name_picture(img_bgr)
     return to_data_url(pic) if pic is not None else None
+
+
+# ---------- names as text ----------
+# Each name picture is read with RapidOCR's recogniser only (no text detection: the picture is
+# already one line), ~3 ms a read. Names don't change during a game, so a name is read only until
+# NAME_AGREE confident reads agree; until then the overlays fall back to the name picture.
+
+NAME_MIN_SCORE = 0.7   # recogniser confidence; "vi1l" read as "vill" scored 0.54
+NAME_AGREE = 3
+
+
+def ocr_input(pic_bgra):
+    """A name picture as the recogniser reads it best: white letters on black, with a border."""
+    a = pic_bgra[:, :, 3:4].astype(np.float32) / 255
+    img = (pic_bgra[:, :, :3].astype(np.float32) * a).astype(np.uint8)
+    return cv2.copyMakeBorder(img, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+
+
+class NameTracker:
+    """One player's name: used once NAME_AGREE reads in a row give the same text with a score of
+    at least NAME_MIN_SCORE. An unsure or blank read breaks the streak."""
+
+    def __init__(self):
+        self.value = None
+        self._candidate, self._streak = None, 0
+
+    def feed(self, text, score):
+        text = (text or "").strip()
+        if not text or score < NAME_MIN_SCORE:
+            self._candidate, self._streak = None, 0
+            return False
+        self._streak = self._streak + 1 if text == self._candidate else 1
+        self._candidate = text
+        if self._streak < NAME_AGREE or text == self.value:
+            return False
+        self.value = text
+        return True
+
+
+class NameOCR:
+    """RapidOCR's recogniser, loaded on first use. Without rapidocr-onnxruntime installed,
+    every read is (None, 0) and the overlays keep showing name pictures."""
+
+    def __init__(self):
+        self._engine = None
+        self.available = None
+
+    def read(self, pic_bgra):
+        if pic_bgra is None:
+            return None, 0.0
+        if self.available is None:
+            try:
+                from rapidocr_onnxruntime import RapidOCR
+                self._engine = RapidOCR()
+                self.available = True
+            except Exception as e:  # not installed, or the model failed to load
+                print(f"Names stay pictures: text reading is unavailable ({e}).")
+                self.available = False
+        if not self.available:
+            return None, 0.0
+        (text, score), = self._engine.text_recognizer([ocr_input(pic_bgra)])[0]
+        return text, float(score)

@@ -12,8 +12,8 @@ set "BACKEND=%ROOT%backend"
 set "VENV=%BACKEND%\.stats-venv"
 set "VPY=%VENV%\Scripts\python.exe"
 rem Bump this when the package list below changes, so old installs update themselves.
-set "SETUP_VERSION=1"
-set "PACKAGES=opencv-python numpy mss pygetwindow pywin32 websocket-client fastapi uvicorn[standard]"
+set "SETUP_VERSION=2"
+set "PACKAGES=opencv-python numpy mss pygetwindow pywin32 websocket-client fastapi uvicorn[standard] rapidocr-onnxruntime"
 set "PYTHONUTF8=1"
 
 if not exist "%BACKEND%\ingame_stats_bot.py" (

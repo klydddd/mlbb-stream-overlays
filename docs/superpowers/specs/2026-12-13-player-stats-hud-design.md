@@ -25,9 +25,9 @@ open for the whole game without touching the broadcast view.
 ## Non-goals (this round)
 
 - **No item or hero recognition.** Items and portraits are cropped images, never identified.
-- **No hero recognition or typed names.** Rows stay `blue 1-5` / `red 1-5` (bottom-panel rows).
-  Player names are shown as pictures cut from the side lists (see "Pairing and names", added
-  2026-12-13), never read as text; the controller's player names are not used (unreliable).
+- **No hero recognition.** Rows stay `blue 1-5` / `red 1-5` (bottom-panel rows). Player names are
+  read off the side lists (see "Pairing and names", added 2026-12-13); the controller's player
+  names are not used (unreliable).
 - No turtle in objectives (the HUD doesn't show who took it), no damage dealt/taken, levels,
   emblems, spells or kill map: none of them are in the panels we read.
 - No change to the existing `ingame-stats` message or what `gameDisplay.html` does with it today.
@@ -112,7 +112,14 @@ Hero icons always use the default skin (confirmed by the user), and both places 
 - **Name pictures:** the name box is reduced to its white letters (min channel, Otsu, shapes
   touching the top/bottom edge or sitting below the letters dropped), trimmed, and sent as a
   white-on-transparent WebP crop `<side>-<r>-name` (panel row), sent like the other crops.
-- **Gold board** shows each player's name picture next to the portrait. Other overlays unchanged.
+- **Names as text:** each name picture is read with RapidOCR's recogniser only (no detection; the
+  picture is one line), ~3 ms a read, measured 9/10 exact on the first frame with the miss ("vi1l"
+  -> "vill") scoring 0.54. A name is used once 3 reads in a row agree with a score >= 0.7, then
+  never read again that game (re-read only if its picture changes). Sent as `name` on the player,
+  moved to the panel row like the KDA, and kept in the recorder's final snapshot. Without
+  `rapidocr-onnxruntime` (or for a name it can't read) the overlays fall back to the name picture.
+- **Gold board** shows each player's name (text, or the picture as a fallback) in the bar.
+  Other overlays unchanged.
 
 ### Live message
 

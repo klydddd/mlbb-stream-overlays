@@ -22,5 +22,8 @@ uvicorn[standard]
 python-multipart
 pywin32
 
+# Player names as text (ingame_stats_bot.py; without it names are sent as pictures)
+rapidocr-onnxruntime
+
 # Window capture on macOS (ingame_stats_bot.py)
 pyobjc-framework-Quartz; sys_platform == "darwin"
