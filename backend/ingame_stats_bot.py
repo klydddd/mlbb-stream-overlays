@@ -47,7 +47,10 @@ TEMPLATE_DIR = os.path.join(SCRIPT_DIR, "ingame_templates")
 SIDES = ("blue", "red")
 STATS = ("kills", "lord", "tower", "gold")
 REGION_NAMES = [f"{side}-{stat}" for side in SIDES for stat in STATS]
-GLYPH_LABELS = list("0123456789k")
+GLYPH_LABELS = list("0123456789k/:")
+# a filename can't hold "/", so these glyphs are saved under a word
+FILE_LABELS = {"slash": "/", "colon": ":"}
+LABEL_FILES = {v: k for k, v in FILE_LABELS.items()}
 
 # ---------- reading ----------
 SCALE = 4                  # enlarge each crop before thresholding
@@ -68,6 +71,12 @@ LIMITS = {
     "lord": (0, 10, 1),
     "tower": (0, 11, 3),
     "gold": (0, 500_000, 15_000),
+    # player stats (player_regions)
+    "pgold": (0, 40_000, 3_000),
+    "k": (0, 60, 5),
+    "d": (0, 60, 2),
+    "a": (0, 80, 5),
+    "clock": (0, 3_600, 5),
 }
 
 DEFAULT_FPS = 4
@@ -411,6 +420,7 @@ def load_templates():
     templates = {}
     for path in glob.glob(os.path.join(TEMPLATE_DIR, "*.png")):
         label = os.path.basename(path).split("_")[0]
+        label = FILE_LABELS.get(label, label)
         img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
         if label in GLYPH_LABELS and img is not None and img.shape == (GLYPH_H, GLYPH_W):
             templates.setdefault(label, []).append(img.astype(np.float32))
@@ -707,7 +717,7 @@ def cmd_templates(args):
     win = "Label characters"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
 
-    print("\nFor each highlighted character press the key it shows: 0-9 or k.")
+    print("\nFor each highlighted character press the key it shows: 0-9, k, / or : (; also means :).")
     print("Space skips it, Q stops. Characters that already match a saved template are skipped.")
     print("Run this on a few different moments of a match until every character 0-9 and k is covered.\n")
 
@@ -743,11 +753,12 @@ def cmd_templates(args):
                 cv2.imshow(win, panel)
                 key = cv2.waitKey(0) & 0xFF
                 ch = chr(key).lower() if key < 128 else ""
+                ch = ":" if ch == ";" else ch
                 if ch == "q" or key == 27:
                     quit_now = True
                     break
                 if ch in GLYPH_LABELS:
-                    path = os.path.join(TEMPLATE_DIR, f"{ch}_{int(time.time() * 1000)}.png")
+                    path = os.path.join(TEMPLATE_DIR, f"{LABEL_FILES.get(ch, ch)}_{int(time.time() * 1000)}.png")
                     cv2.imwrite(path, norm)
                     templates.setdefault(ch, []).append(norm.astype(np.float32))
                     print(f"  saved {ch}")
@@ -758,7 +769,7 @@ def cmd_templates(args):
         missing = [l for l in GLYPH_LABELS if l not in have]
         print("Templates: " + ", ".join(f"{l}x{len(have[l])}" for l in GLYPH_LABELS if l in have))
         if missing:
-            print(f"Still missing: {' '.join(missing)} (k only matters if gold shows as e.g. 12.3k)")
+            print(f"Still missing: {' '.join(missing)} (k only matters if gold shows as e.g. 12.3k; / and : only for player stats)")
         if quit_now or args.image:
             break
         if input("Enter to grab another frame, q to finish: ").strip().lower() == "q":
