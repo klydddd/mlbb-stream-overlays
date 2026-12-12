@@ -99,12 +99,29 @@ body {
 }
 
 /* lord, tower, gold (no turtle: the game HUD doesn't show a turtle count) */
-.blue .sb-icons .ic:nth-child(1) { left: 165px; }
-.blue .sb-icons .ic:nth-child(2) { left: 245px; }
-.blue .sb-icons .ic:nth-child(3) { left: 325px; }
-.red .sb-icons .ic:nth-child(3) { right: 165px; }
-.red .sb-icons .ic:nth-child(2) { right: 245px; }
-.red .sb-icons .ic:nth-child(1) { right: 325px; }
+.blue .sb-icons .ic:nth-child(1) {
+    left: 165px;
+}
+
+.blue .sb-icons .ic:nth-child(2) {
+    left: 245px;
+}
+
+.blue .sb-icons .ic:nth-child(3) {
+    left: 325px;
+}
+
+.red .sb-icons .ic:nth-child(3) {
+    right: 165px;
+}
+
+.red .sb-icons .ic:nth-child(2) {
+    right: 245px;
+}
+
+.red .sb-icons .ic:nth-child(1) {
+    right: 325px;
+}
 
 /* stat numbers beside the icons (blue: right of the icon, red: mirrored to the left) */
 .sb-stats span {
@@ -116,12 +133,29 @@ body {
     white-space: nowrap;
 }
 
-.blue .sb-stats [data-stat="lord"] { left: 191px; }
-.blue .sb-stats [data-stat="tower"] { left: 271px; }
-.blue .sb-stats [data-stat="gold"] { left: 351px; }
-.red .sb-stats [data-stat="lord"] { right: 191px; }
-.red .sb-stats [data-stat="tower"] { right: 271px; }
-.red .sb-stats [data-stat="gold"] { right: 351px; }
+.blue .sb-stats [data-stat="lord"] {
+    left: 191px;
+}
+
+.blue .sb-stats [data-stat="tower"] {
+    left: 271px;
+}
+
+.blue .sb-stats [data-stat="gold"] {
+    left: 351px;
+}
+
+.red .sb-stats [data-stat="lord"] {
+    right: 191px;
+}
+
+.red .sb-stats [data-stat="tower"] {
+    right: 271px;
+}
+
+.red .sb-stats [data-stat="gold"] {
+    right: 351px;
+}
 
 /* team logo in the open team-coloured area beside the name plate */
 .sb-team-logo {
@@ -133,8 +167,13 @@ body {
     place-items: center;
 }
 
-.blue .sb-team-logo { left: 46px; }
-.red .sb-team-logo { right: 46px; }
+.blue .sb-team-logo {
+    left: 46px;
+}
+
+.red .sb-team-logo {
+    right: 46px;
+}
 
 .sb-team-logo img {
     max-width: 100%;
@@ -156,8 +195,13 @@ body {
     box-shadow: inset 0 6px 6px -4px rgba(0, 0, 0, 0.3);
 }
 
-.blue .sb-name { transform-origin: left center; }
-.red .sb-name { transform-origin: right center; }
+.blue .sb-name {
+    transform-origin: left center;
+}
+
+.red .sb-name {
+    transform-origin: right center;
+}
 
 .blue .sb-plate {
     left: 134px;
@@ -179,7 +223,8 @@ body {
     white-space: nowrap;
     transform: scaleX(var(--condense));
     color: var(--team);
-    font-size: 39px; /* Anton cap height 0.867em -> 34px caps */
+    font-size: 39px;
+    /* Anton cap height 0.867em -> 34px caps */
     line-height: 1;
 }
 
@@ -190,8 +235,13 @@ body {
     gap: 6px;
 }
 
-.blue .sb-pips { left: 131px; }
-.red .sb-pips { right: 131px; }
+.blue .sb-pips {
+    left: 131px;
+}
+
+.red .sb-pips {
+    right: 131px;
+}
 
 .sb-pips i {
     display: block;
@@ -202,8 +252,13 @@ body {
     transition: opacity 0.3s;
 }
 
-.blue .sb-pips i { transform: skewX(20deg); }
-.red .sb-pips i { transform: skewX(-20deg); }
+.blue .sb-pips i {
+    transform: skewX(20deg);
+}
+
+.red .sb-pips i {
+    transform: skewX(-20deg);
+}
 
 .sb-pips i.won {
     opacity: 1;
@@ -219,8 +274,13 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-.blue .sb-score { left: 442px; }
-.red .sb-score { right: 442px; }
+.blue .sb-score {
+    left: 442px;
+}
+
+.red .sb-score {
+    right: 442px;
+}
 
 .sb-center {
     position: absolute;
@@ -402,10 +462,19 @@ body {
     display: none;
 }
 
-.stage.show-cams .cam { display: block; }
+.stage.show-cams .cam {
+    display: block;
+}
 
-.cam.blue { left: 0; --team: var(--blue); }
-.cam.red { right: 0; --team: var(--red); }
+.cam.blue {
+    left: 0;
+    --team: var(--blue);
+}
+
+.cam.red {
+    right: 0;
+    --team: var(--red);
+}
 
 .cam::after {
     content: "";
@@ -427,6 +496,114 @@ body {
     white-space: nowrap;
 }
 
-.cam.blue .cam-tag { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); border-left: 6px solid var(--team); }
-.cam.red .cam-tag { right: 0; padding: 4px 14px 4px 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%); border-right: 6px solid var(--team); }
-.cam-tag:empty { display: none; }
+.cam.blue .cam-tag {
+    left: 0;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    border-left: 6px solid var(--team);
+}
+
+.cam.red .cam-tag {
+    right: 0;
+    padding: 4px 14px 4px 22px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%);
+    border-right: 6px solid var(--team);
+}
+
+.cam-tag:empty {
+    display: none;
+}
+
+/* ---------- TURTLE / LORD spawn card (INGAME > TURTLE / LORD, js/gameDisplay.js showSpawn) ---------- */
+/* shared bg webm fills the card, the monster webm (VP9 alpha, square) sits on top, text drawn by the page.
+   Files: Assets/gameProper/events/spawn-bg.webm and <turtle|lord>.webm */
+.spawn-card {
+    position: absolute;
+    right: 0;
+    top: 260px;
+    /* under the map-type panel (ends at 219) */
+    width: 378px;
+    height: 530px;
+    /* ends above the red cam frame's chip at its default 480px width */
+    overflow: hidden;
+    background: #f5f8fa;
+    /* the bg video's base colour, until it has a frame */
+}
+
+.spawn-bg,
+.spawn-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    object-fit: cover;
+}
+
+.spawn-bg {
+    height: 100%;
+    /* blue shapes -> lavender (#a0c0f0 -> #ccb0ff), the off-white base stays; map-type purple family */
+    filter: hue-rotate(40deg) saturate(1.4);
+}
+
+.spawn-art {
+    /* square like the video, enlarged past the card's sides so the monster fills it (the reference look) */
+    left: -30px;
+    top: -40px;
+    width: 440px;
+    height: 440px;
+}
+
+/* lord: bigger, robe standing on the card's bottom edge (robe base is at 98% of his video);
+   his raised spear and shoulders may break out of the card (the bg stays inside it) */
+.spawn-card[data-kind="lord"] {
+    overflow: visible;
+}
+
+.spawn-card[data-kind="lord"] .spawn-art {
+    /* 680px square: his helmet crest (35% down his video) ~12px under the card's top;
+       robe base hidden in the white gradient; fist ~38px past the screen edge at its widest pose */
+    left: -170px;
+    top: -226px;
+    width: 680px;
+    height: 680px;
+}
+
+/* purple > purple > transparent from the bottom up; above the videos, under the text */
+.spawn-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 320px;
+    background: linear-gradient(to top, var(--purple), var(--purple) 50%, transparent);
+    /* solid purple for the bottom half, under the white text */
+}
+
+/* the two lines (TURTLE / SPAWNED), animated one by one in js/gameDisplay.js */
+.spawn-text span {
+    display: block;
+}
+
+.spawn-art {
+    transform-origin: 50% 100%;
+    /* rises/scales from its feet */
+}
+
+.spawn-text {
+    z-index: 1;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    text-align: center;
+    white-space: nowrap;
+    transform: scaleX(var(--condense));
+    color: var(--white);
+    /* white edge keeps it readable over the light-blue shapes */
+    /* -webkit-text-stroke: 8px var(--white); */
+    paint-order: stroke fill;
+    font-family: "Anton", "Impact", sans-serif;
+    /* self-hosted, css/fonts.css */
+    font-size: 108px;
+    line-height: 0.95;
+}

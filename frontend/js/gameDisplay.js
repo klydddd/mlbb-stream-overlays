@@ -10,7 +10,7 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
 import {
-  playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
+  anim, playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
 } from "./gameDisplayAnim.js?v=7";
 
 // pips per team: race to 1/2/3 from the controller (js/seriesRace.js)
@@ -322,11 +322,87 @@ function loadFromStorage() {
   setCamFrameSize(ls("cam-frame-size"));
 }
 
+// ---------- TURTLE / LORD spawn card ----------
+// Slides in from the right, plays the monster webm once, slides out when it ends.
+// The background (spawn-bg.webm, shared, src in gameDisplay.html) loops behind it.
+// A newer press restarts it; spawnRun stops a stale `ended` from hiding the new card.
+const spawnCard = $("spawn-card");
+const spawnBg = $("spawn-bg");
+const spawnArts = [...document.querySelectorAll(".spawn-art")]; // one preloaded video per monster
+let spawnRun = 0;
+let spawnShown = false;
+let spawnAnim = null;
+let spawnTimer = null;
+
+function slideSpawn(from, to, easing, delay = 0) {
+  spawnAnim?.cancel();
+  spawnAnim = anim(spawnCard, [{ translate: from }, { translate: to }], { duration: 500, easing, delay });
+  return spawnAnim.finished;
+}
+
+// Each text line rises out of / sinks into a slot at its own bottom edge: the clip keeps
+// the visible part's bottom fixed while the line moves (no opacity, see gameDisplayAnim.js).
+const LINE_DOWN = { translate: "0 100%", clipPath: "inset(0 0 100% 0)" };
+const LINE_UP = { translate: "0 0", clipPath: "inset(0 0 0 0)" };
+const spawnLines = () => [...$("spawn-text").children];
+
+function hideSpawn(run) {
+  if (run !== spawnRun) return;
+  clearTimeout(spawnTimer);
+  spawnShown = false;
+  // text sinks back into its slot (SPAWNED first), then the card slides out
+  spawnLines().reverse().forEach((line, i) => {
+    anim(line, [LINE_UP, LINE_DOWN], { duration: 260, delay: i * 70, easing: "cubic-bezier(0.55, 0, 0.75, 0.2)" });
+  });
+  slideSpawn("0 0", "100% 0", "cubic-bezier(0.55, 0, 0.75, 0.2)", 280).then(() => {
+    if (run !== spawnRun) return;
+    spawnCard.hidden = true;
+    spawnBg.pause();
+    spawnArts.forEach((v) => v.pause());
+  }, () => {}); // cancelled by a newer press
+}
+
+function showSpawn(kind) {
+  const run = ++spawnRun;
+  clearTimeout(spawnTimer);
+  const art = spawnArts.find((v) => v.dataset.kind === kind);
+  spawnArts.forEach((v) => {
+    v.hidden = v !== art;
+    if (v !== art) v.pause();
+  });
+  art.currentTime = 0;
+  $("spawn-text").replaceChildren(...[kind.toUpperCase(), "SPAWNED"].map((t) => {
+    const line = document.createElement("span");
+    line.textContent = t;
+    return line;
+  }));
+  spawnCard.dataset.kind = kind; // per-monster framing in css/gameDisplay.css
+  art.onended = () => hideSpawn(run);
+  spawnCard.hidden = false;
+  // start the 30 s bg from 0 on each entrance: one showing (monster <= 8.4 s) never reaches its loop jump
+  if (!spawnShown) spawnBg.currentTime = 0;
+  spawnBg.play().catch(() => {});
+  // missing/broken video (play() rejects): still show the text card for a while
+  art.play().catch(() => {
+    if (run === spawnRun) spawnTimer = setTimeout(() => hideSpawn(run), 6000);
+  });
+  if (!spawnShown) slideSpawn("100% 0", "0 0").catch(() => {});
+  spawnShown = true;
+  // inside the slide: the monster rises from the bottom with a slight overshoot,
+  // then the two text lines rise out of their slots one after the other
+  anim(art, [{ translate: "0 70px", scale: "0.88" }, { translate: "0 0", scale: "1" }],
+    { duration: 750, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  spawnLines().forEach((line, i) => {
+    anim(line, [LINE_DOWN, LINE_UP], { duration: 450, delay: 320 + i * 110 });
+  });
+}
+
 // ---------- Messages (BroadcastChannel + WebSocket) ----------
 
 // Out transition before the page switch; once only (the message comes over both
 // BroadcastChannel and WebSocket), and no intro replays while leaving.
 let leaving = false;
+let lastEventAt = null;
 function leaveWithOutro(go) {
   if (leaving) return;
   leaving = true;
@@ -364,6 +440,11 @@ function handleMessage(data) {
       return;
     case "cam-frames":
       setCamFrames(data.value);
+      return;
+    case "ingame-event":
+      if (data.at === lastEventAt) return; // same press arrives over BroadcastChannel and WebSocket
+      lastEventAt = data.at;
+      if (data.event === "turtle" || data.event === "lord") showSpawn(data.event);
       return;
     case "cam-frame-size":
       setCamFrameSize(data.value);

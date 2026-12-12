@@ -7,7 +7,7 @@
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <!-- Anton served locally (css/fonts.css) so it works offline -->
     <link rel="stylesheet" href="css/fonts.css?v=2">
-    <link rel="stylesheet" href="css/gameDisplay.css?v=14">
+    <link rel="stylesheet" href="css/gameDisplay.css?v=28">
     <title>Game Overlay</title>
 </head>
 
@@ -85,6 +85,15 @@
             </div>
             <span id="map-type-text"></span>
         </div>
+
+        <!-- TURTLE / LORD spawn card (INGAME buttons, {type: "ingame-event"}); videos in Assets/gameProper/events/ -->
+        <div class="spawn-card" id="spawn-card" hidden>
+            <video class="spawn-bg" id="spawn-bg" src="Assets/gameProper/events/spawn-bg.webm?v=2" muted loop playsinline preload="auto"></video>
+            <!-- preloaded so a press plays at once; only the pressed monster's video is shown -->
+            <video class="spawn-art" data-kind="turtle" src="Assets/gameProper/events/turtle.webm" muted playsinline preload="auto" hidden></video>
+            <video class="spawn-art" data-kind="lord" src="Assets/gameProper/events/lord.webm" muted playsinline preload="auto" hidden></video>
+            <span class="spawn-text" id="spawn-text"></span>
+        </div>
     </div>
 
     <!-- icon sprites -->
@@ -109,7 +118,7 @@
         </defs>
     </svg>
 
-    <script type="module" src="js/gameDisplay.js?v=26"></script>
+    <script type="module" src="js/gameDisplay.js?v=32"></script>
 </body>
 
 </html>

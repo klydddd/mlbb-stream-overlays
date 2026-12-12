@@ -9,7 +9,7 @@
 //   { type: "ingame-cam", value }                        localStorage: ingame-cam
 //       value: "player-1".."player-5" | "team" | ""  (one cam view at a time, "" = off)
 //   { type: "ingame-event", event, at }                  one-shot, not stored
-//       event: "turtle" | "lord" | "replay" | "item-check"
+//       event: "turtle" | "lord" | "replay" | "item-check"  (turtle/lord: spawn card on gameDisplay.html)
 //   { type: "cam-frames", value: "on"|"" }               localStorage: cam-frames (kept on RESET DRAFT)
 //   { type: "cam-frame-size", value: 320..640 }          localStorage: cam-frame-size (missing = 480)
 import { send } from "./websocketClient.js?v=2";
