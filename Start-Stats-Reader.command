@@ -216,6 +216,34 @@ calibrate() {
     pause
 }
 
+calibrate_players() {
+    if ! has_boxes; then
+        echo
+        echo "  The top bar boxes are not set up yet. Choose 1 first."
+        pause
+        return
+    fi
+    clear
+    echo
+    echo "  SET UP THE PLAYER BOXES  (gold board, item check, post-game)"
+    echo "  -------------------------------------------------------------"
+    echo "  1. Have a match on screen, mid-game, with the bottom panel (gold and items)"
+    echo "     and both KDA lists open."
+    echo "  2. The same window as "Set up the boxes" is used (or pick it from the list)."
+    echo "  3. Each step: first drag around a part of the picture to zoom in, press Enter,"
+    echo "     then drag a box around each thing it names and press Enter."
+    echo "  4. Only row 1 and row 5 are boxed; rows 2 to 4 are filled in between them."
+    echo
+    if (cd "$BACKEND" && "$VPY" ingame_stats_bot.py calibrate-players); then
+        echo
+        echo "  Player boxes saved. Choose 2 to start reading stats."
+    else
+        echo
+        echo "  Setup did not finish. Read the message above, then try again."
+    fi
+    pause
+}
+
 run_reader() {
     if ! has_boxes; then
         echo
@@ -305,7 +333,8 @@ while true; do
     echo "   3  Start reading stats with a preview window - to check it works"
     echo "   4  Start the overlay server and show the OBS links  (no stats reader)"
     echo "   5  Set the broadcast PC address  - when OBS runs on another PC"
-    echo "   6  Quit"
+    echo "   6  Set up the player boxes  - for the gold board, item check and post-game"
+    echo "   7  Quit"
     echo
     read -r -p "  Type a number and press Enter: " CHOICE || exit 0   # input closed
     case "$CHOICE" in
@@ -314,6 +343,7 @@ while true; do
         3) run_reader --debug ;;
         4) serve_only ;;
         5) set_relay ;;
-        6) exit 0 ;;
+        6) calibrate_players ;;
+        7) exit 0 ;;
     esac
 done

@@ -66,7 +66,8 @@ echo   1  Set up the boxes  - first time, or if the stream layout changed
 echo   2  Start reading stats
 echo   3  Start reading stats with a preview window - to check it works
 echo   4  Start the overlay server and show the OBS links  (no stats reader)
-echo   5  Quit
+echo   5  Set up the player boxes  - for the gold board, item check and post-game
+echo   6  Quit
 echo.
 set "CHOICE="
 set /p "CHOICE=  Type a number and press Enter: "
@@ -74,7 +75,41 @@ if "%CHOICE%"=="1" goto :calibrate
 if "%CHOICE%"=="2" goto :run
 if "%CHOICE%"=="3" goto :run_debug
 if "%CHOICE%"=="4" goto :serve_only
-if "%CHOICE%"=="5" exit /b 0
+if "%CHOICE%"=="5" goto :calibrate_players
+if "%CHOICE%"=="6" exit /b 0
+goto :menu
+
+:calibrate_players
+if not exist "%VENV%\calibrated.txt" (
+    echo.
+    echo  The top bar boxes are not set up yet. Choose 1 first.
+    echo.
+    pause
+    goto :menu
+)
+cls
+echo.
+echo  SET UP THE PLAYER BOXES  (gold board, item check, post-game)
+echo  -------------------------------------------------------------
+echo  1. Have a match on screen, mid-game, with the bottom panel ^(gold and items^)
+echo     and both KDA lists open.
+echo  2. The same window as "Set up the boxes" is used ^(or pick it from the list^).
+echo  3. Each step: first drag around a part of the picture to zoom in, press Enter,
+echo     then drag a box around each thing it names and press Enter.
+echo  4. Only row 1 and row 5 are boxed; rows 2 to 4 are filled in between them.
+echo.
+pushd "%BACKEND%"
+"%VPY%" ingame_stats_bot.py calibrate-players
+set "RESULT=%ERRORLEVEL%"
+popd
+echo.
+if "%RESULT%"=="0" (
+    echo  Player boxes saved. Choose 2 to start reading stats.
+) else (
+    echo  Setup did not finish. Read the message above, then try again.
+)
+echo.
+pause
 goto :menu
 
 :calibrate

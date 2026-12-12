@@ -261,3 +261,19 @@ Changes from the plan:
 
 Questions:
 - None new. Please run `backend/sql/game_timelines.sql` in Supabase; then a real game can be checked end to end.
+
+## After all tasks
+
+- Launchers - Done: "Set up the player boxes" runs `calibrate-players` (menu 6 in `Start-Stats-Reader.command`, 5 in
+  `Start-Stats-Reader.bat`; Quit moved to the last number). It refuses until the top bar boxes exist (choice 1), since
+  it reuses that window and frame size. Not tested: `bash -n` passes for the .command, but I couldn't run the .bat (no Windows).
+- CLAUDE.md - Done (bot commands, player boxes, `ingame-players`, gold board, item check, game_logs, `game_timelines`,
+  postgame, review).
+- Full test run - Done: Python 27 tests OK (1 skipped: needs `backend/ingame_samples/truth.json` from Task 0),
+  JS 45/45 pass.
+
+What you need to do before a real game:
+1. Run `backend/sql/game_timelines.sql` in the Supabase SQL editor (project `mlbb-stream-overlays`).
+2. Task 0 (skipped): record real frames, check the reader against them, cut `slash_` / `colon_` templates and
+   real-digit templates from your HUD, and fill `backend/ingame_samples/truth.json`.
+3. Calibrate the player boxes once on the stream PC (launcher choice 5 on Windows / 6 on Mac).
