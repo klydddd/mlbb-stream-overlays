@@ -78,3 +78,23 @@ Changes from the plan:
 Concerns:
 - `CHANGE_DIFF` (12) and `CROP_AGREE` (3) are untuned too: a slow cooldown sweep that looks the same for 3 reads (~3 s at
   the 1/s crop rate) would be accepted as a new crop, then replaced again when the cooldown ends.
+
+## Task 4: Reading players in `run`, the `ingame-players` message
+
+- Step 1 - Done (plus a small `player_values` test)
+- Step 2 - Done (failed as expected: `cannot import name 'players_message'`)
+- Step 3 - Done. The reading lives in a `PlayerReader` class in the bot so `cmd_run` only gains a few lines.
+  `--debug` draws player number boxes like the top-bar ones and icons as thin outlines.
+- Step 4 - Done (13 pass, 1 skipped)
+- Step 5 - Partly tested (no sample frames). Synthetic end-to-end instead: templates rendered from an OpenCV font and a
+  1920x1080 frame with known values drawn into a full player grid, then `run --image --dry-run`:
+  clock `09.02` -> 542, all 10 KDAs, 8/10 golds, 70 crops (empty slots `null`) in one full `ingame-players` message.
+  The 2 unread golds are the synthetic font's touching digits ("4344", "6476"), and they stay unknown, not 0.
+  A config without `player_regions` prints only `ingame-stats`, as before.
+- Step 6 - Done (commit)
+
+Concerns:
+- Row golds and the top-bar gold are read in the same frame but confirmed on different schedules; the 3% / 100 gold
+  tolerance should absorb that, but a team fight with fast gold changes could drop a few frames of row golds.
+- The bot now reads ~22 more number boxes per frame. At 4 fps that should be fine on CPU, but it isn't measured on the
+  real device.

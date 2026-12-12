@@ -125,3 +125,28 @@ def gold_consistent(row_golds, team_gold, tol=0.03):
     if team_gold is None or any(g is None for g in row_golds):
         return True
     return abs(sum(row_golds) - team_gold) <= max(100, tol * team_gold)
+
+
+def players_message(clock, values, crops, full):
+    """The `ingame-players` message. `values`: {"blue-1": {"gold", "k", "d", "a"}} (confirmed only).
+    `crops`: {region name: CropTracker}; only changed crops are sent, or every known one when `full`."""
+    players = []
+    for key, vals in sorted(values.items()):  # blue-1..5, red-1..5
+        side, row = key.split("-")
+        players.append({"side": side, "row": int(row), **vals})
+    sent = {}
+    for name, t in crops.items():
+        if t.known and (full or t.dirty):
+            sent[name] = t.value
+            t.dirty = False
+    return {"type": "ingame-players", "full": full, "clock": clock, "players": players, "crops": sent}
+
+
+def player_values(trackers):
+    """{"blue-1": {"gold": 5130, "k": 2, ...}} from trackers named <side>-<row>-<stat>, confirmed values only."""
+    out = {}
+    for name, t in trackers.items():
+        parts = name.split("-")
+        if len(parts) == 3 and t.value is not None:
+            out.setdefault(f"{parts[0]}-{parts[1]}", {})[parts[2]] = t.value
+    return out

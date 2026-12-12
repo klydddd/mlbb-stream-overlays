@@ -113,3 +113,34 @@ class SampleFrameTest(unittest.TestCase):
                     with self.subTest(frame=name, row=row, slot=slot):
                         box = regions[f"{row}-item-{slot}"]["box"]
                         self.assertEqual(is_empty_slot(crop(frame, box)), slot in vals["empty_items"])
+
+
+from player_stats import players_message
+
+
+class MessageTest(unittest.TestCase):
+    def test_partial_then_full(self):
+        t = CropTracker()
+        for _ in range(3):
+            t.feed(solid((40, 120, 200)))
+        crops = {"blue-1-item-1": t, "blue-1-item-2": CropTracker()}
+        values = {"blue-1": {"gold": 5130, "k": 2, "d": 1, "a": 3}}
+        msg = players_message(542, values, crops, full=False)
+        self.assertEqual(msg["type"], "ingame-players")
+        self.assertEqual(msg["players"], [{"side": "blue", "row": 1, "gold": 5130, "k": 2, "d": 1, "a": 3}])
+        self.assertEqual(list(msg["crops"]), ["blue-1-item-1"])
+        self.assertEqual(players_message(542, values, crops, full=False)["crops"], {})
+        self.assertEqual(list(players_message(542, values, crops, full=True)["crops"]), ["blue-1-item-1"])
+
+
+from types import SimpleNamespace
+
+from player_stats import player_values
+
+
+class PlayerValuesTest(unittest.TestCase):
+    def test_only_confirmed_values_by_row(self):
+        tr = {"clock": SimpleNamespace(value=542), "blue-1-gold": SimpleNamespace(value=5130),
+              "blue-1-k": SimpleNamespace(value=2), "blue-1-d": SimpleNamespace(value=None),
+              "red-5-a": SimpleNamespace(value=0)}
+        self.assertEqual(player_values(tr), {"blue-1": {"gold": 5130, "k": 2}, "red-5": {"a": 0}})

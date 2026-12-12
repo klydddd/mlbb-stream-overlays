@@ -892,7 +892,7 @@ def snapshot(trackers):
     return {"type": "ingame-stats", "stats": stats}
 
 
-def draw_debug(frame, regions, reads, trackers):
+def draw_debug(frame, regions, reads, trackers, icons=()):
     xs = [r["box"][0] for r in regions.values()] + [r["box"][0] + r["box"][2] for r in regions.values()]
     ys = [r["box"][1] for r in regions.values()] + [r["box"][1] + r["box"][3] for r in regions.values()]
     pad = 40
@@ -907,11 +907,130 @@ def draw_debug(frame, regions, reads, trackers):
         text, info = reads.get(name, (None, ""))
         ok = text is not None
         cv2.rectangle(view, p1, p2, (0, 255, 0) if ok else (0, 0, 255), 1)
-        label = f"{text if ok else '?'} -> {trackers[name].value}" if ok else f"{info} -> {trackers[name].value}"
+        value = trackers[name].value if name in trackers else None
+        label = f"{text if ok else '?'} -> {value}" if ok else f"{info} -> {value}"
         cv2.putText(view, label, (p1[0], p2[1] + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
+    for x, y, w, h in icons:
+        cv2.rectangle(view, ((x - x0) * zoom, (y - y0) * zoom), ((x - x0 + w) * zoom, (y - y0 + h) * zoom), (255, 200, 0), 1)
     cv2.putText(view, "Q quit | R reset all values (new game)", (6, view.shape[0] - 8),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
     return view
+
+
+class PlayerReader:
+    """Reads player_regions (clock, every player's gold, KDA, portrait and items) for cmd_run
+    and sends `ingame-players`: on change, and in full every HEARTBEAT_SECONDS."""
+
+    def __init__(self, cfg, args):
+        from player_stats import CropTracker
+
+        self.cfg = cfg
+        self.trackers, self.crops = {}, {}
+        for name in cfg["player_regions"]:
+            if name == "clock":
+                self.trackers["clock"] = Tracker("clock")
+            elif name.endswith("-gold"):
+                self.trackers[name] = Tracker("pgold")
+            elif name.endswith("-kda"):
+                for stat in "kda":
+                    self.trackers[f"{name[:-4]}-{stat}"] = Tracker(stat)
+            else:
+                self.crops[name] = CropTracker()
+        # crops ~1/s; a still image never changes, so check them every frame there
+        self.crop_every = 1 if args.image else max(1, round(args.fps))
+        self.frame_no = 0
+        self.clock_read = None  # this frame's clock read, None if unreadable (for the recorder)
+        self.changed = False
+        self.last_full = 0.0
+        self.resend = threading.Event()
+        self.regions = {}
+        self.number_regions = {}
+
+    def reset(self):
+        from player_stats import CropTracker
+
+        for t in self.trackers.values():
+            t.reset()
+        self.crops = {n: CropTracker() for n in self.crops}
+
+    def read(self, frame, templates, top_trackers, reads):
+        from player_stats import SIDES as P_SIDES, gold_consistent, parse_clock, parse_kda
+
+        self.regions = scale_player_regions(self.cfg, frame)
+        self.number_regions = {n: r for n, r in self.regions.items() if n not in self.crops}
+
+        def text_of(name):
+            r = self.regions[name]
+            text, info = read_text(crop(frame, r["box"]), r["channel"], templates)
+            reads[name] = (text, info if text is None else "")
+            return text
+
+        def feed(name, value):
+            if self.trackers[name].feed(value):
+                self.changed = True
+
+        if "clock" in self.regions:
+            self.clock_read = parse_clock(text_of("clock"))
+            feed("clock", self.clock_read)
+        for side in P_SIDES:
+            golds = {}
+            for name in self.regions:
+                if name.startswith(side + "-") and name.endswith("-gold"):
+                    text = text_of(name)
+                    golds[name] = int(text) if text and text.isdigit() else None
+            team = top_trackers.get(f"{side}-gold")
+            if gold_consistent(list(golds.values()), team.value if team else None):
+                for name, value in golds.items():
+                    feed(name, value)
+            for name in self.regions:
+                if name.startswith(side + "-") and name.endswith("-kda"):
+                    kda = parse_kda(text_of(name))
+                    for stat, value in zip("kda", kda or (None, None, None)):
+                        feed(f"{name[:-4]}-{stat}", value)
+        if self.frame_no % self.crop_every == 0:
+            for name, t in self.crops.items():
+                if t.feed(crop(frame, self.regions[name]["box"])):
+                    self.changed = True
+        self.frame_no += 1
+
+    def values(self):
+        from player_stats import player_values
+
+        return player_values(self.trackers)
+
+    def debug_values(self):
+        """Tracker-like values for draw_debug, keyed by region name (a KDA box shows k/d/a)."""
+        out = {"clock": self.trackers["clock"]} if "clock" in self.trackers else {}
+        for name in self.number_regions:
+            if name.endswith("-gold"):
+                out[name] = self.trackers[name]
+            elif name.endswith("-kda"):
+                k, d, a = (self.trackers[f"{name[:-4]}-{s}"].value for s in "kda")
+                out[name] = type("Shown", (), {"value": f"{k}/{d}/{a}"})()
+        return out
+
+    def message(self, full):
+        from player_stats import players_message
+
+        clock = self.trackers["clock"].value if "clock" in self.trackers else None
+        return players_message(clock, self.values(), self.crops, full)
+
+    def send(self, relay, now):
+        full = self.resend.is_set() or now - self.last_full >= HEARTBEAT_SECONDS
+        if not (full or self.changed):
+            return
+        msg = self.message(full)
+        if not (msg["players"] or msg["crops"] or msg["clock"] is not None):
+            return
+        if relay.send(msg):
+            self.changed = False
+            if full:
+                self.last_full = now
+                self.resend.clear()
+        elif not full:
+            # not delivered: those crops must go out again with the next message
+            for name in msg["crops"]:
+                self.crops[name].dirty = True
 
 
 def cmd_run(args):
@@ -928,7 +1047,12 @@ def cmd_run(args):
     trackers = {name: Tracker(name.split("-")[1]) for name in cfg["regions"]}
     last_sent = 0.0
     resend = threading.Event()
-    relay.on_connect = resend.set  # an overlay may have reloaded while we were offline
+    players = PlayerReader(cfg, args) if cfg.get("player_regions") else None
+    def on_connect():  # an overlay may have reloaded while we were offline
+        resend.set()
+        if players:
+            players.resend.set()
+    relay.on_connect = on_connect
 
     print(f"\nReading the {source.describe()} at {args.fps} fps. Ctrl+C to stop.")
     interval = 1.0 / args.fps
@@ -959,7 +1083,12 @@ def cmd_run(args):
                     changed = True
                     print(f"{time.strftime('%H:%M:%S')}  {name} = {trackers[name].value}")
 
+            if players:
+                players.read(frame, templates, trackers, reads)
+
             now = time.time()
+            if players:
+                players.send(relay, now)
             if changed or resend.is_set() or now - last_sent >= HEARTBEAT_SECONDS:
                 msg = snapshot(trackers)
                 if (msg["stats"]["blue"] or msg["stats"]["red"]) and relay.send(msg):
@@ -967,13 +1096,20 @@ def cmd_run(args):
                     resend.clear()
 
             if args.debug:
-                cv2.imshow("In-game stats reader", draw_debug(frame, regions, reads, trackers))
+                shown_regions, shown_trackers, icons = regions, trackers, ()
+                if players:
+                    shown_regions = {**regions, **players.number_regions}
+                    shown_trackers = {**trackers, **players.debug_values()}
+                    icons = [r["box"] for n, r in players.regions.items() if n in players.crops]
+                cv2.imshow("In-game stats reader", draw_debug(frame, shown_regions, reads, shown_trackers, icons))
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
                     break
                 if key == ord("r"):
                     for t in trackers.values():
                         t.reset()
+                    if players:
+                        players.reset()
                     print("All values reset.")
             if args.image and not args.debug:
                 # a still image never changes: read it enough times to confirm, print, stop
@@ -982,6 +1118,8 @@ def cmd_run(args):
                     for name, (text, info) in reads.items():
                         print(f"  {name:13} {text if text is not None else '-- ' + info}")
                     print(json.dumps(snapshot(trackers), indent=2))
+                    if players:
+                        print(json.dumps(players.message(full=True), indent=2))
                     break
             time.sleep(max(0.0, interval - (time.time() - started)))
     except KeyboardInterrupt:
