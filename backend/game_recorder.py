@@ -29,6 +29,12 @@ CSV_HEADER = (["clock", "blue_gold", "red_gold", "blue_kills", "red_kills",
               + [f"{key}_{s}" for key in ROW_KEYS for s in PLAYER_STATS])
 
 
+def _merge_post(final, by_row):
+    for key, post in by_row.items():
+        player = final.setdefault("players", {}).setdefault(key, {})
+        player.update({k: v for k, v in post.items() if k in ("hero", "itemNames")})
+
+
 def _iso(dt):
     return dt.isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -49,6 +55,7 @@ class GameRecorder:
         os.makedirs(log_dir, exist_ok=True)
         self.game = None
         self.path = None
+        self.last_final_path = None  # the last game this run finished, for attach_postgame
         self._reset_state()
 
     def _reset_state(self):
@@ -58,6 +65,7 @@ class GameRecorder:
         self.last_values = {}
         self.last_crops = {}
         self.last_write = 0.0
+        self.pending_post = None  # post-match result read before this game ended
 
     # ---------- lifecycle ----------
 
@@ -139,6 +147,7 @@ class GameRecorder:
     def _end(self):
         game, self.game = self.game, None
         last_clock = self.last_clock or 0
+        post, self.pending_post = self.pending_post, None
         if last_clock < MIN_GAME:
             for p in (self.path, self._csv_path()):
                 if p and os.path.exists(p):
@@ -151,10 +160,48 @@ class GameRecorder:
             "duration_s": last_clock,
             "final": self._final(last_clock),
         })
+        if post:
+            _merge_post(game["final"], post)
         self.game = game
         self._save(None)
+        self.last_final_path = self.path
         self.game, self.path = None, None
         return "ended"
+
+    # ---------- post-match screen (icon_match.py) ----------
+
+    def attach_postgame(self, by_row):
+        """Add the post-match heroes/items ({"blue-1": {"hero", "itemNames"}}) to the last finished
+        game and upload it again. "waiting": the game hasn't ended yet, they are added when it does."""
+        if self.game is not None:
+            self.pending_post = by_row
+            return "waiting"
+        row = self._last_final()
+        if row is None:
+            return "dropped"
+        _merge_post(row["final"], by_row)
+        with getattr(self.uploader, "lock", None) or contextlib.nullcontext():
+            _write_atomic(self.last_final_path, lambda f: json.dump({**row, "uploaded": False}, f))
+        if self.uploader:
+            self.uploader.push(row, self.last_final_path)
+        return "attached"
+
+    def last_final_portraits(self):
+        """{"blue-1": portrait data URL} of the last finished game ({} if none)."""
+        row = self._last_final()
+        players = (row or {}).get("final", {}).get("players", {})
+        return {k: p["portrait"] for k, p in players.items() if p.get("portrait")}
+
+    def _last_final(self):
+        if not self.last_final_path:
+            return None
+        try:
+            with open(self.last_final_path) as f:
+                row = json.load(f)
+        except (OSError, ValueError):
+            return None
+        row.pop("uploaded", None)
+        return row if row.get("final") else None
 
     # ---------- data ----------
 

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 
@@ -96,3 +97,53 @@ class FinalNamesTest(unittest.TestCase):
         final = [r for r in up.rows if r["status"] == "final"][-1]["final"]["players"]
         self.assertEqual(final["blue-1"]["name"], "Tsue")
         self.assertIsNone(final["blue-2"]["name"])
+
+
+POST = {"blue-1": {"hero": "miya", "itemNames": ["boots", None, "?", None, None, None]}}
+
+
+def finished(rec, crops=None):
+    for c in range(0, 70):
+        rec.update(c, TEAM, {}, crops or {}, now=float(c))
+    for i in range(11):
+        rec.update(None, TEAM, {}, {}, now=70.0 + i)
+
+
+class AttachPostgameTest(unittest.TestCase):
+    def setUp(self):
+        self.up = FakeUploader()
+        self.rec = GameRecorder(tempfile.mkdtemp(), self.up)
+
+    def test_attach_after_end_rewrites_and_pushes(self):
+        finished(self.rec)
+        pushes = len(self.up.rows)
+        self.assertEqual(self.rec.attach_postgame(POST), "attached")
+        self.assertEqual(len(self.up.rows), pushes + 1)
+        row = self.up.rows[-1]
+        self.assertEqual(row["status"], "final")
+        self.assertEqual(row["final"]["players"]["blue-1"]["hero"], "miya")
+        self.assertEqual(row["final"]["players"]["blue-1"]["itemNames"][0], "boots")
+        self.assertNotIn("hero", row["final"]["players"]["blue-2"])
+        with open(self.rec.last_final_path) as f:
+            on_disk = json.load(f)
+        self.assertEqual(on_disk["final"]["players"]["blue-1"]["hero"], "miya")
+        self.assertFalse(on_disk["uploaded"])
+
+    def test_attach_before_end_waits_for_end(self):  # Review Focus 5
+        for c in range(0, 70):
+            self.rec.update(c, TEAM, {}, {}, now=float(c))
+        self.rec.update(None, TEAM, {}, {}, now=70.0)  # clock just went away
+        self.assertEqual(self.rec.attach_postgame(POST), "waiting")
+        for i in range(1, 11):
+            self.rec.update(None, TEAM, {}, {}, now=70.0 + i)
+        final = [r for r in self.up.rows if r["status"] == "final"][-1]
+        self.assertEqual(final["final"]["players"]["blue-1"]["hero"], "miya")
+
+    def test_attach_with_no_finished_game_is_dropped(self):  # Review Focus 5
+        self.assertEqual(self.rec.attach_postgame(POST), "dropped")
+        self.assertEqual(self.up.rows, [])
+
+    def test_last_final_portraits(self):
+        self.assertEqual(self.rec.last_final_portraits(), {})
+        finished(self.rec, {"red-2-portrait": "data:image/webp;base64,AAAA"})
+        self.assertEqual(self.rec.last_final_portraits(), {"red-2": "data:image/webp;base64,AAAA"})

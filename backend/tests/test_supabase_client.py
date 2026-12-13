@@ -56,3 +56,16 @@ class UploaderTest(unittest.TestCase):
         self.assertEqual(sent[-1], ("a", 2))
         self.assertLessEqual(len(sent), 2)
         self.assertTrue(load(os.path.join(d, "a.json"))["uploaded"])
+
+
+class OnSentTest(unittest.TestCase):
+    def test_on_sent_only_for_sent_final_rows(self):
+        d = tempfile.mkdtemp(); seen = []; online = [True]
+        def send(row):
+            if not online[0]: raise RuntimeError("offline")
+        up = Uploader(d, send=send, background=False, on_sent=lambda row: seen.append(row["id"]))
+        up.push({"id": "live", "status": "live"}, write(d, "l.json", {"id": "live", "status": "live"}))
+        up.push({"id": "fin", "status": "final"}, write(d, "f.json", {"id": "fin", "status": "final"}))
+        online[0] = False
+        up.push({"id": "off", "status": "final"}, write(d, "o.json", {"id": "off", "status": "final"}))
+        self.assertEqual(seen, ["fin"])

@@ -64,9 +64,10 @@ class Uploader:
     game, so the read loop never waits on the network.
     """
 
-    def __init__(self, log_dir, send=upsert_timeline, background=True):
+    def __init__(self, log_dir, send=upsert_timeline, background=True, on_sent=None):
         self.log_dir = log_dir
         self.send = send
+        self.on_sent = on_sent  # called with each final row once it is in Supabase
         self.lock = threading.Lock()  # held while a game file is written (GameRecorder) or marked
         self._pending = {}
         self._cond = threading.Condition()
@@ -108,6 +109,8 @@ class Uploader:
             print(f"Upload failed (kept locally, retried later): {e}")
             return False
         self._mark(path, row)
+        if self.on_sent and row.get("status") == "final":
+            self.on_sent(row)
         if retry_others:
             self.flush_pending()
         return True
