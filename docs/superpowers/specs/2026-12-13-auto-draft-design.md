@@ -68,3 +68,21 @@ Enter (one-hero rule included); if the box already holds anything, leave it (the
 - Exact thresholds, tuned on samples kept in `backend/draft_samples/` (`truth.json`, like `postgame_samples/`), with tests.
 - Debug window drawing, launcher menu numbering, CLAUDE.md update.
 - Samples: the three reference screenshots (end of draft, two mid-ban frames) go in `backend/draft_samples/`.
+
+## Revision 2026-12-13: picks by banner name (approved)
+
+Why: card art matching found 4/10 picks (skins), took ~0.16 s a card. The draft screen's banner shows
+"<Hero> / <player>" only once a pick is locked in (user confirmed), so its hero-name line is read as text.
+
+- Picks: RapidOCR recogniser (`player_stats.NameOCR`, ~7 ms) on the hero-name line. The reader follows
+  the controller's order (`FIVE_BAN_PHASES`): single pick phases (pick-1, 6, 7, 10) read only the centre
+  box; double phases (2+3, 4+5, 8+9) read the left box for the first slot, the right box for the second.
+  The name text drifts sideways, so boxes are wide.
+- Text -> hero: letters only, lowercase, closest wiki slug by `difflib` ratio >= 0.85, recogniser score
+  >= 0.8, the same hero 3 reads in a row. A hero already final is never sent again (stale banners).
+- Phase: advances when every slot of the phase is final; a confirmed countdown jump with no progress since
+  the previous jump skips the phase (missed read / timed-out ban; the operator types that slot).
+- Card art matching (`ArtMatcher`, pick card boxes) is removed.
+- Calibration: bans, countdown, and the centre hero-name box; left/right are the centre box moved by
+  0.151 of the frame width each way and 12% wider (measured on 1920x1200 frames).
+- Non-goals: the player-name line, pick-order swaps between players.
