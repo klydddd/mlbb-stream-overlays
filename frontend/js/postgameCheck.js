@@ -1,7 +1,7 @@
 // Post-match check page: draw the boxes calibrate-postgame asks for on a screenshot and see what the real
 // reader (backend/postgame_check.py via the relay's /api/postgame routes) makes of them. Check only.
 import { heroIcon, itemIcon } from "./iconManifest.js?v=1";
-import { send } from "./websocketClient.js?v=2";
+import { send, onMessage } from "./websocketClient.js?v=2";
 import * as api from "./heroStatsApi.js?v=5";
 
 const $ = (id) => document.getElementById(id);
@@ -392,11 +392,20 @@ const room = new URLSearchParams(location.search).get("room"); // websocketClien
 const channel = new BroadcastChannel("team_channel");
 $("pc-room").replaceChildren("Room ", Object.assign(document.createElement("b"), { textContent: room || "?" }));
 
+let lastPreview = null; // resent to summary pages that load later (memory only)
+
 function sendPreview(players, gameId) {
-    const msg = { type: "postgame-preview", players, gameId: gameId || null, at: Date.now() };
-    channel.postMessage(msg);
-    return send(msg);
+    lastPreview = { type: "postgame-preview", players, gameId: gameId || null, at: Date.now() };
+    channel.postMessage(lastPreview);
+    return send(lastPreview);
 }
+
+channel.addEventListener("message", (e) => {
+    if (e.data?.type === "postgame-preview-request" && lastPreview) channel.postMessage(lastPreview);
+});
+onMessage((data) => {
+    if (data?.type === "postgame-preview-request" && lastPreview) send(lastPreview);
+});
 
 function sent(text, ok) {
     $("pc-sent").textContent = text;

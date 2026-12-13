@@ -6,7 +6,7 @@
 // {type: "tournament-stats-changed"}. The post-match check page can preview a test read over it
 // ({type: "postgame-preview"}, js/postgamePreview.js), never saved. If Supabase fails or the game has no final snapshot the
 // panels stay hidden: no error text on the overlay.
-import { onMessage } from "./websocketClient.js?v=2";
+import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=4";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
@@ -162,4 +162,7 @@ document.fonts.ready.then(renderHeader); // re-fit names once Anton has loaded
 const channel = new BroadcastChannel("team_channel");
 channel.addEventListener("message", (e) => handleMessage(e.data));
 onMessage(handleMessage);
+// a page loaded after "Send to summary" (SHOW SUMMARY, a refresh) asks the check page for its preview
+channel.postMessage({ type: "postgame-preview-request" });
+onOpen(() => send({ type: "postgame-preview-request" }));
 window.addEventListener("storage", renderHeader);
