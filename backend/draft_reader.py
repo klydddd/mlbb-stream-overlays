@@ -34,6 +34,8 @@ NAME_MIN_SCORE = 0.8  # recogniser confidence for a banner name
 NAME_MIN_RATIO = 0.85 # letters-only similarity to a hero's slug ("BelerickX" 0.94; cut-off "Hira" 0.8)
 BANNER_SHIFT = 0.151  # of the frame width: the two-pick banners sit this far left / right of the centre one
 BANNER_WIDEN = 1.12   # ...and are this much wider
+RED_BANNER = -30      # mean blue-minus-red of a box's coloured pixels: red banners -69..-107, blue ones and the screen +6..+93
+RED_PICKS = {"pick-2", "pick-3", "pick-6", "pick-7", "pick-10"}
 
 
 def parse_countdown(text):
@@ -62,6 +64,13 @@ def hero_from_text(text, score, slugs):
         return None
     best = max(slugs, key=lambda s: SequenceMatcher(None, got, _letters(s)).ratio(), default=None)
     return best if best and SequenceMatcher(None, got, _letters(best)).ratio() >= NAME_MIN_RATIO else None
+
+
+def banner_is_red(crop):
+    """A red team's banner fills the box (else a blue one, or none): the other team's banner is never read."""
+    px = crop.reshape(-1, 3).astype(int)
+    coloured = px[px.max(1) - px.min(1) > 60]
+    return len(coloured) > 0 and (coloured[:, 0] - coloured[:, 2]).mean() < RED_BANNER
 
 
 def banner_boxes(center, frame_w):
@@ -109,9 +118,10 @@ class DraftTracker:
         self.unread_since = None
         self.last = None         # last confirmed countdown (seen ticking down by one)
         self.run = None          # value being read now
+        self.wait = None         # countdown at the last phase change, until the new phase's timer shows (higher)
 
     def _forget(self):
-        self.finals, self.streaks, self.phase, self.jump_phase = {}, {}, 0, 0
+        self.finals, self.streaks, self.phase, self.jump_phase, self.wait = {}, {}, 0, 0, None
 
     def pick_regions(self):
         """{pick id: name box} for the current phase: centre for one pick, left/right for two."""
@@ -153,8 +163,16 @@ class DraftTracker:
             elif now - self.empty_since >= EMPTY_SECONDS and (self.finals or self.phase):
                 self._forget()
             self._steady(bans, out)
-        self._steady({s: v for s, v in names.items() if s in self.pick_regions()}, out)
+        # the last phase's banner can stay up (a centred one is split by the left/right boxes: "Mathilda" -> "ilda"
+        # -> Hilda), so the new phase is read once its own timer shows, higher than the old one
+        if self.wait is not None and countdown is not None and (self.wait is True or countdown > self.wait):
+            self.wait = None
+        if self.wait is None:
+            self._steady({s: v for s, v in names.items() if s in self.pick_regions()}, out)
+        phase = self.phase
         self._advance()
+        if self.phase != phase:
+            self.wait = countdown if countdown is not None else (self.run if self.run is not None else True)
         self._countdown(countdown)
         return out
 
@@ -170,7 +188,7 @@ class DraftTracker:
                 if self.phase == self.jump_phase and self.phase < len(PHASES):
                     self.phase += 1  # nothing was read in the phase that just ended
                     self._advance()
-                self.jump_phase = self.phase
+                self.jump_phase, self.wait = self.phase, None
             self.last = self.run
         self.run = w
 
@@ -186,15 +204,19 @@ class DraftReader:
         self.boxes, self.heroes, self.slugs, self.ocr, self.read_countdown = boxes, heroes, slugs, ocr, read_countdown
         self.tracker = DraftTracker()
 
-    def read_names(self, frame, regions):
-        """{name box: slug or None} for the given name boxes ("name-center", "name-left", "name-right")."""
-        b = self.boxes(frame)
-        b = {**b, **banner_boxes(b["name-center"], frame.shape[1])}
-        out = {}
-        for region in regions:
-            crop = _crop(frame, b[region])
-            text, score = self.ocr.read(cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)) if crop.size else (None, 0.0)
-            out[region] = hero_from_text(text, score, self.slugs)
+    def name_boxes(self, frame):
+        b = self.boxes(frame)["name-center"]
+        return {"name-center": b, **banner_boxes(b, frame.shape[1])}
+
+    def read_names(self, frame, slots):
+        """{pick id: name box} -> {pick id: slug or None}; a banner of the other team's colour reads as None."""
+        boxes, out = self.name_boxes(frame), {}
+        for slot, region in slots.items():
+            crop = _crop(frame, boxes[region])
+            if not crop.size or banner_is_red(crop) != (slot in RED_PICKS):
+                out[slot] = None
+                continue
+            out[slot] = hero_from_text(*self.ocr.read(cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)), self.slugs)
         return out
 
     def feed(self, frame, now):
@@ -203,8 +225,7 @@ class DraftReader:
         # bans cost ~0.2 s a frame: only read them while the draft countdown is on screen
         bans = read_bans(frame, b, self.heroes) if count is not None else None
         regions = self.tracker.pick_regions()  # this phase's banners only: ~7 ms each
-        read = self.read_names(frame, regions.values()) if regions else {}
-        names = {slot: read[region] for slot, region in regions.items()}
+        names = self.read_names(frame, regions) if regions and self.tracker.wait is None else {}
         return [draft_message(slot, slug) for slot, slug in self.tracker.feed(bans, names, count, now)]
 
     def messages(self):

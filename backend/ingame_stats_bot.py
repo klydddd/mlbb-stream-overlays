@@ -1390,7 +1390,7 @@ def cmd_run(args):
                     if postgame and players.clock_read is None:
                         icons += list(postgame.regions(frame).values())
                 if draft:
-                    icons = list(icons) + list(draft.boxes(frame).values())
+                    icons = list(icons) + list(draft.boxes(frame).values()) + list(draft.name_boxes(frame).values())[1:]
                 cv2.imshow("In-game stats reader", draw_debug(frame, shown_regions, reads, shown_trackers, icons))
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):

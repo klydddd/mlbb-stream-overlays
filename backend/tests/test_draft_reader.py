@@ -4,8 +4,8 @@ import unittest
 
 import cv2
 
-from draft_reader import (BAN_SLOTS, DraftReader, DraftTracker, banner_boxes, draft_message, hero_from_text, hero_slugs,
-                          parse_countdown, read_bans)
+from draft_reader import (BAN_SLOTS, DraftReader, DraftTracker, banner_boxes, banner_is_red, draft_message, hero_from_text,
+                          hero_slugs, parse_countdown, read_bans)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(HERE, "..", "draft_samples")
@@ -45,6 +45,13 @@ class TrackerTest(unittest.TestCase):
             self.ban_reads[f"ban_{i}"] = f"hero{i}"
             for _ in range(3):
                 self.feed()
+        self.counts([30, 29])  # the next phase's countdown
+
+    def pick(self, names):
+        for _ in range(3):
+            out = self.feed(names=names)
+        self.counts([30, 29])
+        return out
 
     def counts(self, seq):
         for n in seq:
@@ -65,11 +72,9 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.t.pick_regions(), {})
         self.lock_bans(1, 2, 3, 4, 5, 6)
         self.assertEqual(self.t.pick_regions(), {"pick-1": "name-center"})
-        for _ in range(3):
-            self.feed(names={"pick-1": "hirara"})
+        self.pick({"pick-1": "hirara"})
         self.assertEqual(self.t.pick_regions(), {"pick-2": "name-left", "pick-3": "name-right"})
-        for _ in range(3):
-            self.feed(names={"pick-2": "belerick", "pick-3": "lunox"})
+        self.pick({"pick-2": "belerick", "pick-3": "lunox"})
         self.assertEqual(self.t.pick_regions(), {"pick-4": "name-left", "pick-5": "name-right"})
 
     def test_name_final_after_steady_reads(self):
@@ -78,6 +83,26 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.feed(names={"pick-1": "hirara"}), [])
         self.assertEqual(self.feed(names={"pick-1": "hirara"}), [("pick-1", "hirara")])
 
+    def test_old_banner_not_read_until_next_countdown(self):
+        # pick-1's centred banner stays up after it is final; the left/right boxes split it ("Mathilda" -> "ilda" -> hilda)
+        self.lock_bans(1, 2, 3, 4, 5, 6)
+        for _ in range(3):
+            self.feed(12, names={"pick-1": "mathilda"})
+        for w in (12, None, None, 12, 11, 11):  # same countdown, then hidden by the lock, then the old timer again
+            self.assertEqual(self.feed(w, names={"pick-2": None, "pick-3": "hilda"}), [])
+        self.feed(30)  # pick-2/3's timer
+        out = [self.feed(names={"pick-2": None, "pick-3": "lunox"}) for _ in range(3)]
+        self.assertEqual(out[-1], [("pick-3", "lunox")])
+
+    def test_instant_lock_not_read(self):
+        # locked in the timer's first second: the next timer isn't higher, so pick-2/3 is left to the operator
+        # (the reader may stay a phase behind; the banner colour check then refuses the other team's banners)
+        self.lock_bans(1, 2, 3, 4, 5, 6)
+        for _ in range(3):
+            self.feed(30, names={"pick-1": "hirara"})
+        for w in (None, 30, 29, 28, 27, 26):
+            self.assertEqual(self.feed(w, names={"pick-2": "belerick"}), [])
+
     def test_names_outside_the_phase_ignored(self):
         self.lock_bans(1, 2, 3, 4, 5, 6)
         for _ in range(5):
@@ -85,8 +110,7 @@ class TrackerTest(unittest.TestCase):
 
     def test_stale_name_never_final(self):
         self.lock_bans(1, 2, 3, 4, 5, 6)
-        for _ in range(3):
-            self.feed(names={"pick-1": "hirara"})
+        self.pick({"pick-1": "hirara"})
         for _ in range(5):
             self.assertEqual(self.feed(names={"pick-2": "hirara", "pick-3": None}), [])
         self.assertEqual(self.t.finals.get("pick-2"), None)
@@ -147,8 +171,7 @@ class TrackerTest(unittest.TestCase):
 
     def test_messages_resend(self):
         self.lock_bans(1, 2, 3, 4, 5, 6)
-        for _ in range(3):
-            self.feed(names={"pick-1": "hirara"})
+        self.pick({"pick-1": "hirara"})
         self.assertIn(draft_message("pick-1", "hirara"), self.t.messages())
         self.assertIn(draft_message("ban-1", "hero1"), self.t.messages())
         self.assertEqual(draft_message("pick-1", "hirara"), {"type": "draft-read", "slot": "pick-1", "hero": "hirara"})
@@ -202,7 +225,10 @@ class SamplesTest(unittest.TestCase):
 
     def test_names_match_truth(self):
         for k, t in self.truth.items():
-            self.assertEqual(self.reader(k).read_names(self.frames[k], list(t["names"])), t["names"], k)
+            red = {"name-center": "pick-10" if k == "1.png" else "pick-1", "name-left": "pick-2", "name-right": "pick-3"}
+            slots = {red[region]: region for region in t["names"]}
+            got = self.reader(k).read_names(self.frames[k], slots)
+            self.assertEqual({slots[s]: v for s, v in got.items()}, t["names"], k)
 
     def test_countdown(self):
         for k, t in self.truth.items():
@@ -220,13 +246,31 @@ class SamplesTest(unittest.TestCase):
     def test_reader_sends_pick_names_in_order(self):
         r = self.reader("5.png")
         r.tracker.finals.update({f"ban-{i}": f"hero{i}" for i in range(1, 7)})
-        r.tracker.phase = 6  # bans done: pick-1, centre banner
+        r.tracker.phase = 6  # bans done: pick-1, centre banner (its countdown already seen)
         out = [r.feed(self.frames["5.png"], t) for t in (0.0, 0.1, 0.2)]
         self.assertEqual(out[2], [draft_message("pick-1", "hirara")])
         self.assertEqual(r.tracker.pick_regions(), {"pick-2": "name-left", "pick-3": "name-right"})
         r.boxes = lambda frame: self.boxes["7.png"]
+        r.feed(self.frames["6.png"], 0.25)  # pick-2/3's countdown (28) shows: the new phase is read
         out = [r.feed(self.frames["7.png"], t) for t in (0.3, 0.4, 0.5)]
         self.assertEqual(out[2], [draft_message("pick-2", "belerick")])
+
+    def test_banner_colour(self):
+        crop = lambda k, r: self.crop(self.frames[k], self.reader(k).name_boxes(self.frames[k])[r])
+        self.assertTrue(banner_is_red(crop("6.png", "name-right")))   # Lunox, red
+        self.assertTrue(banner_is_red(crop("7.png", "name-left")))    # Belerick, red
+        self.assertTrue(banner_is_red(crop("1.png", "name-center")))  # Valentina, red
+        for r in ("name-center", "name-left", "name-right"):
+            self.assertFalse(banner_is_red(crop("5.png", r)), r)      # Hirara, blue
+            self.assertFalse(banner_is_red(crop("2.png", r)), r)      # no banner
+
+    def test_other_teams_banner_refused(self):
+        # a reader one phase behind: game shows blue's pick-1 banner, reader expects red's pick-2/3; or the reverse
+        r = self.reader("5.png")
+        self.assertEqual(r.read_names(self.frames["5.png"], {"pick-6": "name-center"}), {"pick-6": None})
+        self.assertEqual(r.read_names(self.frames["5.png"], {"pick-1": "name-center"}), {"pick-1": "hirara"})
+        r = self.reader("6.png")
+        self.assertEqual(r.read_names(self.frames["6.png"], {"pick-5": "name-right"}), {"pick-5": None})
 
     def test_hero_slugs(self):
         slugs = hero_slugs(os.path.join(ASSETS, "icons", "heroes"))
