@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heroSlug, itemName, findRow, gpm, safeSrc, mvpData, photoView, photoTransform } from "../js/mvpCore.js";
+import { heroSlug, itemName, findRow, gpm, kpm, postRow, safeSrc, mvpData, photoView, photoTransform } from "../js/mvpCore.js";
 
 const crop = "data:image/webp;base64,AAAA";
 
@@ -31,6 +31,32 @@ test("gpm", () => {
   assert.equal(gpm(8930, 600), 893);
   assert.equal(gpm(8930, 0), null);
   assert.equal(gpm(null, 600), null);
+});
+
+test("kpm is (kills + assists) per minute, one decimal", () => {
+  assert.equal(kpm(24, 3, 754), 2.1);
+  assert.equal(kpm(0, 0, 600), 0);
+  assert.equal(kpm(3, null, 600), null);
+  assert.equal(kpm(3, 1, 0), null);
+});
+
+test("postRow finds the picked hero on the picked side only", () => {
+  const players = { "blue-2": { hero: "chang-e", k: 5 }, "red-1": { hero: "lunox" } };
+  assert.equal(postRow(players, "blue", "Chang'e").k, 5);
+  assert.equal(postRow(players, "blue", "Lunox"), null);
+  assert.equal(postRow(players, "blue", ""), null);
+  assert.equal(postRow(undefined, "red", "Lunox"), null);
+});
+
+test("mvpData: the post-match row wins over the live row, with the game's duration", () => {
+  const row = { k: 3, d: 0, a: 1, gold: 8930, items: [crop, null, null, null, null, null] };
+  const post = { k: 4, d: 0, a: 2, gold: 9100, items: [crop, crop, null, null, null, null],
+    itemNames: ["swift-boots", "?", null, null, null, null] };
+  const d = mvpData({ name: "Kairi", hero: "Chang'e", row, clock: 600, post, recordedClock: 720 });
+  assert.deepEqual([d.kills, d.assists, d.gold, d.clock, d.kpm], [4, 2, 9100, 720, 0.5]);
+  assert.equal(d.items[0].name, "SWIFT BOOTS");
+  assert.deepEqual(d.items[1], { src: crop, name: "" });
+  assert.equal(mvpData({ row, clock: 600 }).kpm, 0.4); // no post-match read: live numbers and clock
 });
 
 test("safeSrc keeps data URLs and site PNGs only", () => {

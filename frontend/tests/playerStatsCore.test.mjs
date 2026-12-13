@@ -48,6 +48,10 @@ test("summaryModel returns null without final", () => {  // Review Focus 5
   assert.equal(m.players.blue.length, 5);
   assert.equal(m.players.blue[0].gold, 9720);
   assert.equal(m.players.red[4].gold, null);
+  assert.equal(m.players.blue[0].name, null);
+  const named = summaryModel({ final: { players: { "red-2": { name: "Mayday" }, "red-3": { name: 5 } } } });
+  assert.equal(named.players.red[1].name, "Mayday");
+  assert.equal(named.players.red[2].name, null);
 });
 
 test("gold shares and final lead", () => {

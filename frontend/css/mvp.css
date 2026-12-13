@@ -74,6 +74,10 @@ img:not([src]) {
     left: 559px;
 }
 
+.kpm {
+    left: 840px; /* clear of a 4-digit GPM and of the player photo */
+}
+
 .stat-label {
     font: 800 34px/1 "Archivo", sans-serif;
 }

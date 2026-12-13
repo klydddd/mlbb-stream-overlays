@@ -64,3 +64,15 @@ test("no preview: unchanged", () => {
   assert.equal(withPreview(r, null), r);
   assert.equal(withPreview(r, "junk"), r);
 });
+
+test("takes the post-match name, K/D/A, gold and duration; ignores malformed ones", () => {
+  const out = withPreview(row(), {
+    "red-2": { hero: "kalea", itemNames: items, name: "Mayday", k: 1, d: 5, a: 9, gold: 5709 },
+    "blue-1": { hero: "lunox", itemNames: items, name: 5, k: -1, d: "2", a: 1.5, gold: null },
+  }, 754);
+  assert.deepEqual(["name", "k", "d", "a", "gold"].map((s) => out.final.players["red-2"][s]), ["Mayday", 1, 5, 9, 5709]);
+  assert.equal(out.final.players["blue-1"].gold, 100);
+  assert.equal(out.final.players["blue-1"].name, undefined);
+  assert.equal(out.duration_s, 754);
+  assert.equal(withPreview(row(), {}, "12:34").duration_s, undefined);
+});

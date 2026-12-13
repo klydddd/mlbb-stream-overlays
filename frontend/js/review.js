@@ -2,8 +2,8 @@
 // render one with the post-game panels (js/postgameRender.js) and download its JSON / CSV.
 // A normal page, not an overlay: errors are shown as text here.
 import * as api from "./heroStatsApi.js?v=5";
-import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=8";
-import { formatClock, timelineCsv } from "./playerStatsCore.js?v=6";
+import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=9";
+import { formatClock, timelineCsv } from "./playerStatsCore.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 let current = null;

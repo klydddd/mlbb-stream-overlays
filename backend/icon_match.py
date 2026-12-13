@@ -6,16 +6,19 @@ No capture or WebSocket code here, so it can be tested on its own (tests/test_ic
 frames in postgame_samples/).
 
 Region names: "<half>-<row>-portrait" and "<half>-<row>-item-<n>", half "left"/"right"
-(the post-match table's sides; which one is blue is worked out later by assign_rows).
+(the post-match table's sides; which one is blue is worked out later by assign_rows). Optional text
+boxes, read with the name recogniser (player_stats.NameOCR): "<half>-<row>-name", "-kda" (the three
+numbers, read as equal thirds: read whole the spaces get lost), "-gold", and the table's "duration".
 """
 
 import os
+import re
 from collections import Counter
 
 import cv2
 import numpy as np
 
-from player_stats import ITEM_SLOTS, ROWS, is_empty_slot
+from player_stats import ITEM_SLOTS, NAME_MIN_SCORE, NAME_SCALE, ROWS, is_empty_slot, name_picture
 
 HALVES = ("left", "right")
 COMPARE = 32              # px: crops and icons are compared at this size
@@ -33,6 +36,7 @@ EMPTY_STD = 5             # grey std (0-255) of a slot's middle: an empty post-m
 COVERED_STD = 20          # flatter than this but not empty: a chat bubble over the slot (~10); items are > 30
 BUBBLE_PLAIN = 0.62       # share of a slot in one plain colour: chat bubble text 0.64-0.82, items <= 0.59
 UNKNOWN = "?"
+TEXT_FIELDS = ("name", "k", "d", "a", "gold")
 
 
 def load_icons(folder):
@@ -149,8 +153,63 @@ def _flatness(crop_bgr):
     return float(cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).std())
 
 
-def read_frame(frame, regions, heroes, items):
-    """One frame -> {"left-1": {"hero": slug|None, "items": [slug | None (empty) | "?"] * 6}, ...}."""
+def plain_picture(img_bgr):
+    """A box's bright text on transparent (BGRA) with nothing dropped: unlike name_picture, a digit
+    joined to art touching the box edge (the gold next to the MVP badge) stays."""
+    m = cv2.resize(img_bgr.min(axis=2), None, fx=NAME_SCALE, fy=NAME_SCALE, interpolation=cv2.INTER_CUBIC)
+    t, _ = cv2.threshold(m, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    out = np.full(m.shape + (4,), 255, np.uint8)
+    out[:, :, 3] = (np.clip((m.astype(np.float32) - (t - 25)) / 50, 0, 1) * 255).astype(np.uint8)
+    return out
+
+
+def _text(frame, box, ocr, picture=name_picture):
+    """The recogniser's text in a box, or None (no box, no OCR, no letters, unsure)."""
+    if box is None or ocr is None:
+        return None
+    c = _crop(frame, box)
+    pic = picture(c) if c.size else None
+    if pic is None:
+        return None
+    text, score = ocr.read(pic)
+    text = (text or "").strip()
+    return text if text and score >= NAME_MIN_SCORE else None
+
+
+def _number(text):
+    # art at a box's edge (the MVP badge) can read as a quote or dot beside the digits
+    m = re.fullmatch(r"[^\w]*(\d+)[^\w]*", text or "")
+    return int(m.group(1)) if m else None
+
+
+def _name(text):
+    # the gender icon next to a name reads as a lone character ("[ Olofsson", "Rafi*5534 c")
+    return re.sub(r"^\S\s+(?=\S\S)|\s+\S$", "", text).strip() or None if text else None
+
+
+def read_texts(frame, regions, key, ocr):
+    """{"name", "k", "d", "a", "gold"} of one post-match row; None for anything unread."""
+    out = {"name": _name(_text(frame, regions.get(f"{key}-name"), ocr)),
+           "gold": _number(_text(frame, regions.get(f"{key}-gold"), ocr, plain_picture))}
+    kda = regions.get(f"{key}-kda")
+    for i, stat in enumerate("kda"):
+        third = None
+        if kda is not None:
+            x, y, w, h = kda
+            third = [x + i * w // 3, y, (i + 1) * w // 3 - i * w // 3, h]
+        out[stat] = _number(_text(frame, third, ocr))
+    return out
+
+
+def read_duration(frame, regions, ocr):
+    """'Duration 12:34' -> 754 seconds, or None."""
+    m = re.search(r"(\d{1,2})[:.](\d{2})", _text(frame, regions.get("duration"), ocr) or "")
+    return int(m.group(1)) * 60 + int(m.group(2)) if m and int(m.group(2)) < 60 else None
+
+
+def read_frame(frame, regions, heroes, items, ocr=None):
+    """One frame -> {"left-1": {"hero": slug|None, "items": [slug | None (empty) | "?"] * 6,
+    "name", "k", "d", "a", "gold" (None if unread)}, ..., "duration": seconds|None}."""
     out = {}
     for half in HALVES:
         for r in range(1, ROWS + 1):
@@ -168,36 +227,53 @@ def read_frame(frame, regions, heroes, items):
                     row.append(UNKNOWN)
                 else:
                     row.append(items.match(around(frame, regions[f"{key}-item-{n}"]), pad=SEARCH)[0] or UNKNOWN)
-            out[key] = {"hero": hero, "items": row}
+            out[key] = {"hero": hero, "items": row, **read_texts(frame, regions, key, ocr)}
+    out["duration"] = read_duration(frame, regions, ocr)
     return out
 
 
+def rows_of(read):
+    """The read's player rows ("left-1".."right-5"), without the table-level "duration"."""
+    return {k: v for k, v in read.items() if k != "duration"}
+
+
 def screen_up(read):
-    return sum(1 for v in read.values() if v["hero"]) >= SCREEN_MIN_HEROES
+    return sum(1 for v in rows_of(read).values() if v["hero"]) >= SCREEN_MIN_HEROES
 
 
 class Voter:
     """Per-slot majority over many frames. Unrecognised reads ("?", or no hero) don't vote, so a
-    chat bubble over a row for a few seconds can't win; an empty slot beats "?"."""
+    chat bubble over a row for a few seconds can't win; an empty slot beats "?". Text fields
+    (name, K/D/A, gold, duration) vote the same way; unread (None) doesn't vote."""
 
     def __init__(self):
-        self.heroes, self.items = {}, {}
+        self.heroes, self.items, self.texts = {}, {}, {}
+
+    def _vote(self, key, value):
+        if value is not None:
+            self.texts.setdefault(key, Counter())[value] += 1
 
     def feed(self, read):
-        for key, v in read.items():
+        for key, v in rows_of(read).items():
             if v["hero"]:
                 self.heroes.setdefault(key, Counter())[v["hero"]] += 1
             for n, item in enumerate(v["items"]):
                 if item != UNKNOWN:
                     self.items.setdefault((key, n), Counter())[item] += 1
+            for f in TEXT_FIELDS:
+                self._vote((key, f), v.get(f))
+        self._vote("duration", read.get("duration"))
 
     def result(self):
         keys = {f"{h}-{r}" for h in HALVES for r in range(1, ROWS + 1)}
         top = lambda c: c.most_common(1)[0][0] if c else None
-        return {key: {"hero": top(self.heroes.get(key)),
-                      "items": [top(self.items[(key, n)]) if (key, n) in self.items else UNKNOWN
-                                for n in range(ITEM_SLOTS)]}
-                for key in sorted(keys)}
+        out = {key: {"hero": top(self.heroes.get(key)),
+                     "items": [top(self.items[(key, n)]) if (key, n) in self.items else UNKNOWN
+                               for n in range(ITEM_SLOTS)],
+                     **{f: top(self.texts.get((key, f))) for f in TEXT_FIELDS}}
+               for key in sorted(keys)}
+        out["duration"] = top(self.texts.get("duration"))
+        return out
 
 
 # ---------- pairing the post-match table with the recorded game ----------
@@ -246,7 +322,8 @@ def _best_rows(scores, game_keys, post_keys):
 
 def assign_rows(post, portraits, heroes):
     """post: Voter result keyed "left-1".."right-5"; portraits: {"blue-1": BGR or None} from the
-    recorded game. -> {"blue-3": {"hero", "itemNames"}} for every confidently paired row."""
+    recorded game. -> {"blue-3": {"hero", "itemNames", "name", "k", "d", "a", "gold"}} for every
+    confidently paired row."""
     cands = {half: [f"{half}-{r}" for r in range(1, ROWS + 1) if post.get(f"{half}-{r}", {}).get("hero")]
              for half in HALVES}
     slugs = [post[k]["hero"] for half in HALVES for k in cands[half]]
@@ -271,7 +348,8 @@ def assign_rows(post, portraits, heroes):
         if len(good) < PAIR_MIN_ROWS:
             continue
         for g, p in good.items():
-            out[g] = {"hero": post[p]["hero"], "itemNames": list(post[p]["items"])}
+            out[g] = {"hero": post[p]["hero"], "itemNames": list(post[p]["items"]),
+                      **{f: post[p].get(f) for f in TEXT_FIELDS}}
     return out
 
 

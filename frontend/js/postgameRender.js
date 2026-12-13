@@ -4,7 +4,7 @@
 // css/postgame.css. Positions are on a 1920x1080 stage. Pure DOM, no network, no storage.
 //   teams = { blue: { name, logo }, red: { name, logo } }
 // Each render returns false (and leaves `root` empty) when the row has no final snapshot.
-import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=6";
+import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=7";
 import { itemIcon } from "./iconManifest.js?v=1";
 import { heroPick } from "./heroPickArt.js?v=1";
 
@@ -29,6 +29,7 @@ function playerHtml(p) {
     ? `<img class="pg-hero-art" src="${pick.img}" alt=""><span class="pg-hero-name">${esc(pick.name)}</span>`
     : `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
   return `<div class="pg-player">
+    ${p.name ? `<div class="pg-name">${esc(p.name)}</div>` : ""}
     <div class="pg-hero${pick ? " art" : ""}">${hero}</div>
     <div class="pg-kda"><div class="pg-label">KDA</div><div class="pg-kda-v">${kda}</div></div>
     <div class="pg-earned"><div class="pg-label">GOLD EARNED</div><div class="pg-gold-v">${formatGold(p.gold)}</div>

@@ -1,7 +1,8 @@
 """Post-match check page logic (frontend/postgame-check.html, routes in server/server.py).
 
-The operator draws the boxes calibrate-postgame asks for (row 1 portrait + 6 items, row 5 portrait, per half) on a
-screenshot and sees the real reader's answers. Check only: nothing here writes a file.
+The operator draws the boxes calibrate-postgame asks for (row 1 portrait + 6 items, row 5 portrait, per half; optional
+row 1 name / KDA / gold and the table's Duration line) on a screenshot and sees the real reader's answers.
+Check only: nothing here writes a file.
 """
 import json
 import os
@@ -14,6 +15,7 @@ SAMPLES = os.path.join(SCRIPT_DIR, "postgame_samples")
 ICONS = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets", "icons")
 HALVES = ("left", "right")
 PARTS = ["portrait"] + [f"item-{i}" for i in range(1, 7)]
+OPTIONAL = ["name", "kda", "gold"]  # read as text; a missing box reads as None
 MIN_BOX = 4                  # px: smaller is a click, not a box
 MAX_IMAGE = 25 * 1024 * 1024  # bytes
 KEEP_IMAGES = 4              # uploaded screenshots kept in memory (newest)
@@ -46,8 +48,13 @@ def sample_boxes(name):
 
 
 def drawn_boxes(regions):
-    """The 70 post-match boxes -> the 16 an operator draws: row 1's parts and row 5's portrait, per half."""
-    return {h: {**{p: regions[f"{h}-1-{p}"] for p in PARTS}, "last": regions[f"{h}-5-portrait"]} for h in HALVES}
+    """The post-match boxes -> the ones an operator draws: row 1's parts and row 5's portrait, per half
+    (+ "duration")."""
+    out = {h: {**{p: regions[f"{h}-1-{p}"] for p in PARTS + OPTIONAL if f"{h}-1-{p}" in regions},
+               "last": regions[f"{h}-5-portrait"]} for h in HALVES}
+    if "duration" in regions:
+        out["duration"] = regions["duration"]
+    return out
 
 
 def _box(value, where):
@@ -60,7 +67,8 @@ def _box(value, where):
 
 
 def expand(drawn):
-    """16 drawn boxes -> all 70, rows 2-4 spaced evenly between row 1 and row 5 like the bot (grid_rows)."""
+    """Drawn boxes -> every row's, rows 2-4 spaced evenly between row 1 and row 5 like the bot (grid_rows).
+    The OPTIONAL parts and "duration" may be left out."""
     from player_stats import grid_rows
 
     if not isinstance(drawn, dict):
@@ -71,9 +79,12 @@ def expand(drawn):
         if not isinstance(given, dict):
             raise ValueError(f"{half}: missing")
         first = {p: _box(given.get(p), f"{half} {p}") for p in PARTS}
+        first.update({p: _box(given[p], f"{half} {p}") for p in OPTIONAL if given.get(p) is not None})
         last = _box(given.get("last"), f"{half} row 5 portrait")
         for r, row in enumerate(grid_rows(first, last, "portrait"), 1):
             out.update({f"{half}-{r}-{p}": b for p, b in row.items()})
+    if drawn.get("duration") is not None:
+        out["duration"] = _box(drawn["duration"], "duration")
     return out
 
 
@@ -98,14 +109,16 @@ def store(data):
 
 
 def _get_matchers():
-    # built once, with the bot's settings (ingame_stats_bot.postgame_reader)
+    # built once, with the bot's settings (ingame_stats_bot.postgame_reader): (heroes, items, text OCR)
     global _matchers
     with _lock:
         if _matchers is None:
             import icon_match as im
+            from player_stats import NameOCR
             _matchers = (im.IconMatcher(im.load_icons(os.path.join(ICONS, "heroes")), middle=im.PORTRAIT_MIDDLE,
                                         zooms=im.PORTRAIT_ZOOMS),
-                         im.IconMatcher(im.load_icons(os.path.join(ICONS, "items"))))
+                         im.IconMatcher(im.load_icons(os.path.join(ICONS, "items"))),
+                         NameOCR())
         return _matchers
 
 
@@ -116,26 +129,41 @@ def read(image_id, drawn):
     with _lock:
         frame = _images[image_id]
     regions = expand(drawn)
-    heroes, items = _get_matchers()
-    result = im.read_frame(frame, regions, heroes, items)
-    answered = sum((v["hero"] is not None) + sum(i != im.UNKNOWN for i in v["items"]) for v in result.values())
-    return {"regions": regions, "read": result, "score": {"answered": answered, "slots": 7 * len(result)}}
+    heroes, items, ocr = _get_matchers()
+    result = im.read_frame(frame, regions, heroes, items, ocr)
+    rows = im.rows_of(result)
+    # text fields count only where their box was drawn
+    texts = [f for f in im.TEXT_FIELDS if f"left-1-{'kda' if f in 'kda' else f}" in regions]
+    answered = sum((v["hero"] is not None) + sum(i != im.UNKNOWN for i in v["items"])
+                   + sum(v[f] is not None for f in texts) for v in rows.values())
+    answered += "duration" in regions and result["duration"] is not None
+    slots = (7 + len(texts)) * len(rows) + ("duration" in regions)
+    return {"regions": regions, "read": result, "score": {"answered": answered, "slots": slots}}
 
 
 def _read_shape(read):
-    # the check page's read: {"left-1": {"hero": slug|None, "items": [slug | None | "?"] * 6}, ...}
+    # the check page's read: {"left-1": {"hero": slug|None, "items": [slug | None | "?"] * 6,
+    # "name": str|None, "k"/"d"/"a"/"gold": int|None}, ...}; text fields that are missing or malformed become None
     ok_slot = lambda v: v is None or isinstance(v, str)
+    ok_num = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 0
     keys = [f"{h}-{r}" for h in HALVES for r in range(1, 6)]
     if not isinstance(read, dict) or not all(
             isinstance(read.get(k), dict) and ok_slot(read[k].get("hero")) and isinstance(read[k].get("items"), list)
             and len(read[k]["items"]) == 6 and all(ok_slot(i) for i in read[k]["items"]) for k in keys):
         raise ValueError("read must be the 10 rows the check page got back")
-    return {k: {"hero": read[k]["hero"], "items": list(read[k]["items"])} for k in keys}
+    out = {}
+    for k in keys:
+        v = read[k]
+        out[k] = {"hero": v["hero"], "items": list(v["items"]),
+                  "name": v.get("name") if isinstance(v.get("name"), str) else None,
+                  **{f: v.get(f) if ok_num(v.get(f)) else None for f in ("k", "d", "a", "gold")}}
+    return out
 
 
 def pair(read, portraits):
     """Pair a check-page read with a recorded game's rows like the bot (icon_match.assign_rows):
-    portraits {"blue-1": data URL} -> {"blue-3": {"hero", "itemNames"}}. Bad portraits are skipped."""
+    portraits {"blue-1": data URL} -> {"blue-3": {"hero", "itemNames", "name", "k", "d", "a", "gold"}}.
+    Bad portraits are skipped."""
     import icon_match as im
 
     post = _read_shape(read)
@@ -143,5 +171,5 @@ def pair(read, portraits):
     for key, url in (portraits or {}).items() if isinstance(portraits, dict) else ():
         if key in {f"{s}-{r}" for s in ("blue", "red") for r in range(1, 6)}:
             crops[key] = im.crop_from_data_url(url)
-    heroes, _ = _get_matchers()
+    heroes = _get_matchers()[0]
     return im.assign_rows(post, crops, heroes)

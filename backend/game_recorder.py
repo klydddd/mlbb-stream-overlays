@@ -29,10 +29,23 @@ CSV_HEADER = (["clock", "blue_gold", "red_gold", "blue_kills", "red_kills",
               + [f"{key}_{s}" for key in ROW_KEYS for s in PLAYER_STATS])
 
 
-def _merge_post(final, by_row):
+POST_FIELDS = ("hero", "itemNames", "name", "k", "d", "a", "gold")
+
+
+def _merge_post(game, by_row, duration=None):
+    """The post-match table's values over the game's final snapshot (the HUD's stay where the table
+    gave none). A side with all 5 golds (kills) read gets their sum as its team gold (kills)."""
+    final = game["final"]
     for key, post in by_row.items():
         player = final.setdefault("players", {}).setdefault(key, {})
-        player.update({k: v for k, v in post.items() if k in ("hero", "itemNames")})
+        player.update({k: v for k, v in post.items() if k in POST_FIELDS and v is not None})
+    for side in ("blue", "red"):
+        rows = [by_row.get(f"{side}-{r}") or {} for r in range(1, 6)]
+        for stat, team_key in (("gold", "gold"), ("k", "kills")):
+            if all(isinstance(p.get(stat), int) for p in rows):
+                final.setdefault("teams", {}).setdefault(side, {})[team_key] = sum(p[stat] for p in rows)
+    if isinstance(duration, int) and duration > 0:
+        game["duration_s"] = duration
 
 
 def _iso(dt):
@@ -65,7 +78,7 @@ class GameRecorder:
         self.last_values = {}
         self.last_crops = {}
         self.last_write = 0.0
-        self.pending_post = None  # post-match result read before this game ended
+        self.pending_post = None  # post-match (by_row, duration) read before this game ended
 
     # ---------- lifecycle ----------
 
@@ -161,7 +174,7 @@ class GameRecorder:
             "final": self._final(last_clock),
         })
         if post:
-            _merge_post(game["final"], post)
+            _merge_post(game, *post)
         self.game = game
         self._save(None)
         self.last_final_path = self.path
@@ -170,16 +183,17 @@ class GameRecorder:
 
     # ---------- post-match screen (icon_match.py) ----------
 
-    def attach_postgame(self, by_row):
-        """Add the post-match heroes/items ({"blue-1": {"hero", "itemNames"}}) to the last finished
-        game and upload it again. "waiting": the game hasn't ended yet, they are added when it does."""
+    def attach_postgame(self, by_row, duration=None):
+        """Add the post-match table ({"blue-1": {"hero", "itemNames", "name", "k", "d", "a", "gold"}} and
+        its duration in seconds) to the last finished game and upload it again. "waiting": the game
+        hasn't ended yet, they are added when it does."""
         if self.game is not None:
-            self.pending_post = by_row
+            self.pending_post = (by_row, duration)
             return "waiting"
         row = self._last_final()
         if row is None:
             return "dropped"
-        _merge_post(row["final"], by_row)
+        _merge_post(row, by_row, duration)
         with getattr(self.uploader, "lock", None) or contextlib.nullcontext():
             _write_atomic(self.last_final_path, lambda f: json.dump({**row, "uploaded": False}, f))
         if self.uploader:

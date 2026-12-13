@@ -139,6 +139,28 @@ class AttachPostgameTest(unittest.TestCase):
         final = [r for r in self.up.rows if r["status"] == "final"][-1]
         self.assertEqual(final["final"]["players"]["blue-1"]["hero"], "miya")
 
+    def test_post_match_numbers_replace_the_hud_and_sum_per_side(self):
+        finished(self.rec)
+        post = {f"blue-{r}": {"hero": "miya", "itemNames": [None] * 6, "name": f"P{r}", "k": r, "d": 1, "a": 2,
+                              "gold": 1000 * r} for r in range(1, 6)}
+        post["red-1"] = {"hero": "zilong", "itemNames": [None] * 6, "name": None, "k": None, "d": None, "a": None,
+                         "gold": 4321}
+        self.rec.attach_postgame(post, 754)
+        row = self.up.rows[-1]
+        blue1 = row["final"]["players"]["blue-1"]
+        self.assertEqual((blue1["name"], blue1["k"], blue1["gold"]), ("P1", 1, 1000))
+        self.assertEqual(row["final"]["teams"]["blue"]["gold"], 15000)
+        self.assertEqual(row["final"]["teams"]["blue"]["kills"], 15)
+        self.assertEqual(row["final"]["teams"]["red"]["gold"], 1000)  # only 1 red row read: the HUD's stays
+        self.assertEqual(row["final"]["players"]["red-1"]["gold"], 4321)
+        self.assertNotIn("name", {k for k, v in row["final"]["players"]["red-1"].items() if v is not None})
+        self.assertEqual(row["duration_s"], 754)
+
+    def test_no_duration_keeps_the_clock(self):
+        finished(self.rec)
+        self.rec.attach_postgame(POST)
+        self.assertEqual(self.up.rows[-1]["duration_s"], 69)
+
     def test_attach_with_no_finished_game_is_dropped(self):  # Review Focus 5
         self.assertEqual(self.rec.attach_postgame(POST), "dropped")
         self.assertEqual(self.up.rows, [])

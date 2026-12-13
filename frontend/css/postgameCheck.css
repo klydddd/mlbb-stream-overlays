@@ -63,6 +63,8 @@ body { background: #1b1f27; color: #e5e7eb; font: 15px/1.45 Roboto, Arial, sans-
 .pc-cell.empty .none { color: #6b7280; font: 700 9px Roboto, sans-serif; letter-spacing: .5px; }
 .pc-name { font-size: 10px; color: #9ca3af; text-align: center; overflow-wrap: anywhere; line-height: 1.15; }
 .pc-cell.hero .pc-name { color: #e5e7eb; font-weight: 700; }
+.pc-text { font: 600 12px Roboto, sans-serif; color: #e5e7eb; padding: 0 0 6px 48px; }
+.pc-text.q { color: #ff6b6b; }
 
 @media (max-width: 1000px) {
     .pc-main { grid-template-columns: 1fr; grid-template-rows: minmax(50vh, 1fr) auto; }

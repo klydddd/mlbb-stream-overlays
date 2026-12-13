@@ -98,7 +98,7 @@ export function summaryModel(row) {
       const gold = p.gold ?? null;
       return { gold, k: p.k ?? null, d: p.d ?? null, a: p.a ?? null, portrait: p.portrait ?? null,
         items: p.items || Array(6).fill(null), share: pct(gold, teams[side].gold),
-        hero: str(p.hero), itemNames: sixNames(p.itemNames) };
+        hero: str(p.hero), itemNames: sixNames(p.itemNames), name: str(p.name) };
     });
   }
   const blueShare = pct(teams.blue.gold, (teams.blue.gold ?? NaN) + (teams.red.gold ?? NaN));

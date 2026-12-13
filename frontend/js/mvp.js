@@ -4,7 +4,7 @@
 // the page sends { type: "mvp-request" } (the MVP controller answers with what it last sent).
 // While the operator drags the photo zoom/move sliders only {type: "mvp-photo-view", view} comes.
 import { send, onMessage, onOpen } from "./websocketClient.js?v=2";
-import { gpm, safeSrc, photoTransform } from "./mvpCore.js?v=2";
+import { gpm, safeSrc, photoTransform } from "./mvpCore.js?v=3";
 import { getPhoto, setPhoto, SHOWN_KEY } from "./photoStore.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +35,7 @@ async function renderMvp(d) {
   $("mvp-name").textContent = String(d.name || "").toUpperCase();
   $("mvp-kda").textContent = `${num(d.kills)}/${num(d.deaths)}/${num(d.assists)}`;
   $("mvp-gpm").textContent = num(gpm(d.gold, d.clock));
+  $("mvp-kpm").textContent = typeof d.kpm === "number" ? d.kpm.toFixed(1) : "-";
   $("mvp-items").replaceChildren(...[0, 1, 2, 3, 4, 5].map((i) => {
     const it = d.items?.[i];
     const item = document.createElement("div");

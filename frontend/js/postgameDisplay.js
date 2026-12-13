@@ -12,9 +12,9 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import * as api from "./heroStatsApi.js?v=5";
-import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=8";
+import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=9";
 import { MOCK_TIMELINE } from "./mockPostgame.js?v=1";
-import { withPreview } from "./postgamePreview.js?v=2";
+import { withPreview } from "./postgamePreview.js?v=3";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -81,7 +81,7 @@ function renderHeader() {
 
 function renderData() {
   const teams = storedTeams();
-  renderSummary($("summary-data"), withPreview(row, preview), teams);
+  renderSummary($("summary-data"), withPreview(row, preview?.players, preview?.duration), teams);
   renderTimeline($("timeline-data"), row, teams);
 }
 
@@ -141,7 +141,7 @@ function handleMessage(data) {
   if (data?.type === "postgame-preview") {
     if (data.at === previewAt) return; // the same message arrives over BroadcastChannel and WebSocket
     previewAt = data.at;
-    preview = data.players || null;
+    preview = data.players ? { players: data.players, duration: data.duration } : null;
     return renderData();
   }
   if (data?.type === "tournament-stats-changed") load(); // e.g. +1 just linked this game (VICTORY / DEFEAT)

@@ -309,6 +309,21 @@ body {
     box-shadow: var(--card-shadow);
 }
 
+/* the player's name (post-match table, else the HUD list) over KDA / GOLD EARNED */
+.pg-player { position: relative; }
+.pg-name {
+    position: absolute;
+    top: 12px;
+    left: 194px;
+    width: 308px;
+    font-size: 17px;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pg-players.red .pg-name { left: auto; right: 194px; }
+
 .pg-players.red .pg-player {
     flex-direction: row-reverse;
     padding: 0 0 0 22px;

@@ -35,6 +35,13 @@ class BoxesTest(unittest.TestCase):
         regions = config()["6.png"]
         self.assertEqual(pc.expand(pc.drawn_boxes(regions)), regions)
 
+    def test_text_boxes_round_trip(self):
+        regions = config()["1.png"]
+        drawn = pc.drawn_boxes(regions)
+        self.assertIn("duration", drawn)
+        self.assertIn("kda", drawn["left"])
+        self.assertEqual(pc.expand(drawn), regions)
+
     def test_expand_rejects_bad_box(self):
         good = pc.drawn_boxes(config()["6.png"])
         for broken in ({"portrait": [1, 2, 0, 40]}, {"item-3": None}, {"last": [1, 2, 3]}, {"item-1": [1, 2, "a", 4]}):

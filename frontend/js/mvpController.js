@@ -1,16 +1,17 @@
 // MVP screen controller (mvp-controller.html). Three screens: 1 team, 2 player, 3 hero.
 // Names, photos and picks come from controller.html (js/mvpRoster.js answers "mvp-roster-request");
 // stats from the stats bot's live `ingame-players` (WebSocket only, kept here in localStorage
-// "mvp-live" so a reload after the game still has them), with item names from the newest
-// recorded game (Supabase) when it is the same game. Picking a hero sends {type: "mvp", data}
+// "mvp-live" so a reload after the game still has them). When the newest recorded game (Supabase) has
+// the picked hero's post-match row (backend icon_match), its K/D/A, gold, items and duration win;
+// otherwise the live stats, with its item names only when it is the same game. Picking a hero sends {type: "mvp", data}
 // to mvp.html, and it is sent again whenever the live stats change. The player photo's zoom/move
 // (localStorage "mvp-views", per player slot) goes as {type: "mvp-photo-view", view} while a
 // slider is dragged, and in the full message once it is let go. The photo is the full-size copy
 // when a controller.html has one ({type: "mvp-photo-request", key} -> "mvp-photo"), else its 600 px one.
 import { send, onMessage, onOpen } from "./websocketClient.js?v=2";
-import { mergePlayers, formatGold } from "./playerStatsCore.js?v=6";
+import { mergePlayers, formatGold } from "./playerStatsCore.js?v=7";
 import { getActiveTournamentId, latestTimeline } from "./heroStatsApi.js?v=5";
-import { PICK_SLOTS, PLAYER_SLOTS, PHOTO_VIEW, findRow, mvpData, heroSlug, safeSrc, photoView } from "./mvpCore.js?v=2";
+import { PICK_SLOTS, PLAYER_SLOTS, PHOTO_VIEW, findRow, mvpData, heroSlug, safeSrc, photoView, postRow } from "./mvpCore.js?v=3";
 import { heroPick } from "./heroPickArt.js?v=1";
 import { photoKey } from "./photoStore.js?v=1";
 
@@ -32,7 +33,7 @@ const save = (key, value) => {
 
 let roster = null; // the mvp-roster message
 let live = load("mvp-live", { players: {}, clock: null });
-let recorded = null; // final snapshot of the newest recorded game
+let recorded = null; // the newest recorded game (a game_timelines row)
 let pick = load("mvp-pick", {}); // {side, slot, hero}: what the screen shows / is being chosen
 let views = load("mvp-views", {}); // player slot -> {zoom, x, y}
 const fullPhotos = new Map(); // photoKey(600 px photo) -> full-size data URL
@@ -55,7 +56,7 @@ function requestRoster() {
 async function loadRecorded() {
   try {
     const id = await getActiveTournamentId();
-    recorded = id ? (await latestTimeline(id))?.final ?? null : null;
+    recorded = id ? (await latestTimeline(id)) ?? null : null;
   } catch {
     recorded = null; // offline or no Supabase: live stats only
   }
@@ -71,11 +72,13 @@ function build() {
   const index = PICK_SLOTS[pick.side].findIndex((n) => roster?.picks?.[n] === pick.hero);
   const { key } = rowFor(Math.max(index, 0));
   const p = player(pick.slot);
+  const final = recorded?.final;
   return {
     ...mvpData({
       name: p.name, photo: fullPhotos.get(photoKey(p.photo)) ?? p.photo, hero: pick.hero,
       row: live.players[key], clock: live.clock,
-      recorded: recorded?.players?.[key], recordedClock: recorded?.clock,
+      recorded: final?.players?.[key], recordedClock: recorded?.duration_s ?? final?.clock,
+      post: postRow(final?.players, pick.side, pick.hero),
     }),
     photoView: viewOf(pick.slot),
   };
@@ -116,10 +119,12 @@ function card({ img, label, sub, side, chosen, onClick }) {
   return b;
 }
 
-function stats(key) {
-  const p = live.players[key];
-  if (!p || p.k == null) return "NO LIVE STATS";
-  return `${p.k}/${p.d}/${p.a}  ·  ${formatGold(p.gold)} GOLD`;
+// the card's stats: the post-match table's for this hero when read, else the live row's
+function stats(key, hero) {
+  const post = postRow(recorded?.final?.players, pick.side, hero);
+  const p = post || live.players[key];
+  if (!p || p.k == null) return "NO STATS";
+  return `${p.k}/${p.d}/${p.a}  ·  ${formatGold(p.gold)} GOLD${post ? "  ·  FINAL" : ""}`;
 }
 
 // ---------- player photo zoom / move (screen 3) ----------
@@ -196,7 +201,7 @@ function render() {
       const b = card({
         img: heroPick(heroSlug(hero))?.img, side: pick.side,
         label: hero || "NO PICK",
-        sub: stats(rowFor(i).key),
+        sub: stats(rowFor(i).key, hero),
         chosen: hero && hero === pick.hero,
         onClick: () => {
           pick = { ...pick, hero };

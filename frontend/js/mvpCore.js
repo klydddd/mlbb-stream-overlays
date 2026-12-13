@@ -1,7 +1,7 @@
 // Pure helpers for the MVP screen (mvp.html) and its controller (mvp-controller.html).
 // Tested in frontend/tests/mvpCore.test.mjs.
 import { BLUE_PICK_SLOTS, RED_PICK_SLOTS } from "./heroStatsCore.js";
-import { cropUrl } from "./playerStatsCore.js?v=6";
+import { cropUrl } from "./playerStatsCore.js?v=7";
 import { heroPick } from "./heroPickArt.js?v=1";
 import { itemIcon } from "./iconManifest.js?v=1";
 
@@ -39,6 +39,19 @@ export function gpm(gold, clock) {
   return typeof gold === "number" && clock > 0 ? Math.round(gold / (clock / 60)) : null;
 }
 
+// Kill potential per minute: (kills + assists) / game minutes, one decimal; null until all are known.
+export function kpm(k, a, clock) {
+  return typeof k === "number" && typeof a === "number" && clock > 0 ? Math.round(((k + a) / (clock / 60)) * 10) / 10 : null;
+}
+
+// The recorded game's row on `side` whose post-match hero is the picked hero (backend icon_match: the
+// post-match table read), or null. That row holds the table's final K/D/A, gold and items.
+export function postRow(players, side, hero) {
+  const slug = heroSlug(hero);
+  const key = slug && [1, 2, 3, 4, 5].map((r) => `${side}-${r}`).find((k) => players?.[k]?.hero === slug);
+  return key ? players[key] : null;
+}
+
 // Player photo zoom (%) and move (px on the 1920x1080 stage; y up), set per player on the MVP
 // controller: [min, max, default]. photoView clamps an untrusted value, missing parts default.
 export const PHOTO_VIEW = { zoom: [50, 200, 100], x: [-700, 700, 0], y: [-500, 500, 0] };
@@ -57,13 +70,16 @@ export function photoTransform(v) {
 // Only pictures the page can trust as an <img src>: data URLs, or the site's own PNGs.
 export const safeSrc = (u) => cropUrl(u) || (typeof u === "string" && /^Assets\/[\w/.-]+\.png$/.test(u) ? u : null);
 
-// mvp.html's data for one player. `row` is the live row (mergePlayers), `recorded` the same row of
-// the newest recorded game: its item names count only when its K/D/A match (same game), and its
-// numbers stand in when there is no live row.
-export function mvpData({ name, photo, hero, row, clock, recorded, recordedClock }) {
-  const p = row || recorded || {};
-  const same = !!recorded && ["k", "d", "a"].every((s) => recorded[s] === p[s]);
-  const names = same && Array.isArray(recorded.itemNames) ? recorded.itemNames : [];
+// mvp.html's data for one player. `post` is the newest recorded game's row for this hero (postRow) and
+// wins: the post-match table's numbers and items, with the game's duration (recordedClock). Without it,
+// `row` is the live row (mergePlayers) and `recorded` the same row of the newest recorded game: its item
+// names count only when its K/D/A match (same game), and its numbers stand in when there is no live row.
+export function mvpData({ name, photo, hero, row, clock, recorded, recordedClock, post }) {
+  const src = post || recorded;
+  const p = post || row || recorded || {};
+  const same = !!post || (!!recorded && ["k", "d", "a"].every((s) => recorded[s] === p[s]));
+  const names = same && Array.isArray(src.itemNames) ? src.itemNames : [];
+  const time = (row && !post ? clock : recordedClock) ?? null;
   const items = [0, 1, 2, 3, 4, 5].map((i) => {
     const slug = names[i];
     if (slug === null) return null; // the post-match read saw an empty slot
@@ -79,7 +95,8 @@ export function mvpData({ name, photo, hero, row, clock, recorded, recordedClock
     deaths: p.d ?? null,
     assists: p.a ?? null,
     gold: p.gold ?? null,
-    clock: (row ? clock : recordedClock) ?? null,
+    clock: time,
+    kpm: kpm(p.k, p.a, time),
     items,
   };
 }

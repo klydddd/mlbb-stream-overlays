@@ -7,18 +7,28 @@ import * as api from "./heroStatsApi.js?v=5";
 const $ = (id) => document.getElementById(id);
 const HALVES = ["left", "right"];
 const PARTS = ["portrait", "item-1", "item-2", "item-3", "item-4", "item-5", "item-6"];
-const STEPS = HALVES.flatMap((h) => [...PARTS, "last"].map((p) => [h, p]));
+const TEXT_PARTS = ["name", "kda", "gold"]; // read as text (backend/icon_match.read_texts)
+const ROW_PARTS = [...PARTS, ...TEXT_PARTS];
+// drawn.table.duration here is the server's top-level "duration" box (toServer / fromServer)
+const STEPS = [...HALVES.flatMap((h) => ["portrait", ...TEXT_PARTS, ...PARTS.slice(1), "last"].map((p) => [h, p])),
+    ["table", "duration"]];
 const MIN = 4; // image px: smaller is a click, not a box
 const UNKNOWN = "?";
 
 const img = $("pc-img"), canvas = $("pc-canvas"), boxesEl = $("pc-boxes"), stage = $("pc-stage");
 let file = null, imageId = null, gen = 0, scale = 1;
-let drawn = { left: {}, right: {} }, history = [], result = null;
+const EMPTY = () => ({ left: {}, right: {}, table: {} });
+let drawn = EMPTY(), history = [], result = null;
 let busy = false, again = false, error = "";
 
-const label = (p) => (p === "last" ? "row 5 portrait" : p === "portrait" ? "row 1 portrait" : `row 1 item ${p.slice(5)}`);
+const LABELS = { last: "row 5 portrait", portrait: "row 1 portrait", name: "row 1 player name (text only, not the gender icon)",
+    kda: "row 1 K D A (all three numbers, evenly around them)", gold: "row 1 gold", duration: "the 'Duration 12:34' line" };
+const label = (p) => LABELS[p] ?? `row 1 item ${p.slice(5)}`;
 const nextStep = () => STEPS.find(([h, p]) => !drawn[h][p]);
-const halfDone = (h) => [...PARTS, "last"].every((p) => drawn[h][p]);
+const halfDone = (h) => [...ROW_PARTS, "last"].every((p) => drawn[h][p]);
+const toServer = (d) => ({ left: d.left, right: d.right, duration: d.table.duration });
+const fromServer = ({ duration, ...halves }) => ({ left: {}, right: {}, ...halves, table: duration ? { duration } : {} });
+const text = (v) => (v ?? "?");
 const pretty = (slug) => slug.replace(/-s-/g, "'s ").replace(/-/g, " ");
 
 // rows 1-5 of one half, evenly spaced between row 1 and row 5 (player_stats.grid_rows; the server's regions are the
@@ -26,7 +36,7 @@ const pretty = (slug) => slug.replace(/-s-/g, "'s ").replace(/-/g, " ");
 function gridRows(h) {
     const first = drawn[h], last = first.last;
     const dx = last[0] - first.portrait[0], dy = last[1] - first.portrait[1];
-    return [0, 1, 2, 3, 4].map((r) => Object.fromEntries(PARTS.map((p) => {
+    return [0, 1, 2, 3, 4].map((r) => Object.fromEntries(ROW_PARTS.map((p) => {
         const [x, y, w, hh] = first[p];
         return [p, [x + Math.round((r * dx) / 4), y + Math.round((r * dy) / 4), w, hh]];
     })));
@@ -37,15 +47,19 @@ function regions() {
     const out = {};
     for (const h of HALVES) {
         if (!halfDone(h)) continue;
-        gridRows(h).forEach((row, i) => PARTS.forEach((p) => (out[`${h}-${i + 1}-${p}`] = row[p])));
+        gridRows(h).forEach((row, i) => ROW_PARTS.forEach((p) => (out[`${h}-${i + 1}-${p}`] = row[p])));
     }
+    if (drawn.table.duration) out.duration = drawn.table.duration;
     return out;
 }
 
 function unsure(key) {
     if (!result) return false;
+    if (key === "duration") return result.read.duration == null;
     const [h, r, ...rest] = key.split("-"), part = rest.join("-"), row = result.read[`${h}-${r}`];
     if (!row) return false;
+    if (part === "kda") return ["k", "d", "a"].some((s) => row[s] == null);
+    if (part === "name" || part === "gold") return row[part] == null;
     return part === "portrait" ? row.hero === null : row.items[Number(part.slice(5)) - 1] === UNKNOWN;
 }
 
@@ -59,7 +73,7 @@ function renderBoxes() {
     const reg = regions();
     for (const [key, box] of Object.entries(reg)) {
         const [h, r, ...rest] = key.split("-"), part = rest.join("-");
-        if (r === "1" || (r === "5" && part === "portrait")) continue; // the operator's own boxes, drawn below
+        if (key === "duration" || r === "1" || (r === "5" && part === "portrait")) continue; // the operator's own boxes, drawn below
         const el = document.createElement("div");
         el.className = `pc-box auto ${h}${unsure(key) ? " q" : ""}`;
         place(el, box);
@@ -69,7 +83,7 @@ function renderBoxes() {
         const box = drawn[h][p];
         if (!box) continue;
         const el = document.createElement("div");
-        const key = p === "last" ? `${h}-5-portrait` : `${h}-1-${p}`;
+        const key = h === "table" ? p : p === "last" ? `${h}-5-portrait` : `${h}-1-${p}`;
         el.className = `pc-box drawn ${h}${unsure(key) ? " q" : ""}`;
         el.dataset.h = h;
         el.dataset.p = p;
@@ -88,8 +102,9 @@ function renderStep() {
     if (!file) el.textContent = "Open a post-match screenshot or pick a sample.";
     else if (step) {
         const i = STEPS.findIndex(([h, p]) => h === step[0] && p === step[1]);
-        el.textContent = `Draw: ${step[0].toUpperCase()} half, ${label(step[1])} (${i + 1}/16). Drag a box tightly around it.`;
-    } else el.textContent = busy ? "Reading…" : "All 16 boxes drawn. Drag a box to move it, its corner to resize: every change re-reads.";
+        const where = step[0] === "table" ? "TABLE" : `${step[0].toUpperCase()} half`;
+        el.textContent = `Draw: ${where}, ${label(step[1])} (${i + 1}/${STEPS.length}). Drag a box tightly around it.`;
+    } else el.textContent = busy ? "Reading…" : `All ${STEPS.length} boxes drawn. Drag a box to move it, its corner to resize: every change re-reads.`;
     if (error) {
         const e = document.createElement("span");
         e.className = "err";
@@ -147,7 +162,10 @@ function cell(box, value, isHero) {
 function renderPanel() {
     const panel = $("pc-panel");
     if (!result || nextStep()) return;
-    panel.replaceChildren();
+    panel.replaceChildren(Object.assign(document.createElement("div"), {
+        className: `pc-text${result.read.duration == null ? " q" : ""}`,
+        textContent: `DURATION ${result.read.duration == null ? "?" : `${Math.floor(result.read.duration / 60)}:${String(result.read.duration % 60).padStart(2, "0")}`}`,
+    }));
     for (const h of HALVES) {
         panel.append(Object.assign(document.createElement("div"), { className: `pc-half ${h}`, textContent: `${h.toUpperCase()} HALF` }));
         for (let r = 1; r <= 5; r++) {
@@ -156,7 +174,11 @@ function renderPanel() {
             row.append(Object.assign(document.createElement("div"), { className: "pc-rn", textContent: String(r) }));
             row.append(cell(result.regions[`${key}-portrait`], read.hero, true));
             read.items.forEach((v, i) => row.append(cell(result.regions[`${key}-item-${i + 1}`], v, false)));
-            panel.append(row);
+            const unread = ["name", "k", "d", "a", "gold"].some((f) => read[f] == null);
+            panel.append(row, Object.assign(document.createElement("div"), {
+                className: `pc-text${unread ? " q" : ""}`,
+                textContent: `${text(read.name)}  ·  ${text(read.k)}/${text(read.d)}/${text(read.a)}  ·  ${text(read.gold)} gold`,
+            }));
         }
     }
 }
@@ -188,7 +210,7 @@ async function ensureImage(myGen) {
 async function readNow() {
     const myGen = gen, forDrawn = JSON.stringify(drawn);
     const post = () => fetch("/api/postgame/read", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: imageId, boxes: drawn }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: imageId, boxes: toServer(drawn) }),
     });
     await ensureImage(myGen);
     let res = await post();
@@ -298,11 +320,11 @@ function loadImage(blob, sampleName) {
     imageId = null;
     result = null;
     error = "";
-    drawn = { left: {}, right: {} };
+    drawn = EMPTY();
     history = [];
     $("pc-claude").disabled = !sampleName;
     $("pc-panel").replaceChildren(Object.assign(document.createElement("p"), {
-        className: "pc-hint", textContent: "Draw all 16 boxes (8 per half) and every row's read shows here.",
+        className: "pc-hint", textContent: `Draw all ${STEPS.length} boxes (11 per half + the duration) and every row's read shows here.`,
     }));
     if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
     img.onload = () => {
@@ -359,7 +381,7 @@ $("pc-claude").addEventListener("click", async () => {
         return;
     }
     history.push(JSON.stringify(drawn));
-    drawn = await res.json();
+    drawn = fromServer(await res.json());
     render();
     scheduleRead();
 });
@@ -380,7 +402,7 @@ document.addEventListener("keydown", (e) => {
 
 $("pc-clear").addEventListener("click", () => {
     history.push(JSON.stringify(drawn));
-    drawn = { left: {}, right: {} };
+    drawn = EMPTY();
     render();
 });
 
@@ -394,8 +416,8 @@ $("pc-room").replaceChildren("Room ", Object.assign(document.createElement("b"),
 
 let lastPreview = null; // resent to summary pages that load later (memory only)
 
-function sendPreview(players, gameId) {
-    lastPreview = { type: "postgame-preview", players, gameId: gameId || null, at: Date.now() };
+function sendPreview(players, gameId, duration) {
+    lastPreview = { type: "postgame-preview", players, gameId: gameId || null, duration: duration ?? null, at: Date.now() };
     channel.postMessage(lastPreview);
     return send(lastPreview);
 }
@@ -419,7 +441,7 @@ function tableOrder(read) {
     for (let r = 1; r <= 5; r++) {
         for (const [side, half] of [["blue", blue], ["red", red]]) {
             const v = read[`${half}-${r}`];
-            out[`${side}-${r}`] = { hero: v.hero, itemNames: v.items };
+            out[`${side}-${r}`] = { hero: v.hero, itemNames: v.items, name: v.name, k: v.k, d: v.d, a: v.a, gold: v.gold };
         }
     }
     return out;
@@ -447,7 +469,7 @@ $("pc-send-btn").addEventListener("click", async () => {
     }
     const paired = Object.keys(players).length;
     if (!paired) players = tableOrder(read);
-    const relay = sendPreview(players, paired ? game?.id : null);
+    const relay = sendPreview(players, paired ? game?.id : null, read.duration);
     sent(paired ? `Sent: ${paired} rows paired with the latest recorded game.`
         : `Sent in table order (${why}).`, true);
     if (!relay) sent(`${$("pc-sent").textContent} Relay not connected: only summary tabs in this browser got it.`, false);

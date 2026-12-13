@@ -9,7 +9,12 @@
     "4": "brute-force-breastplate",
     "5": "queen-s-wings",
     "6": "immortality"
-   }
+   },
+   "name": "Louie",
+   "k": 24,
+   "d": 3,
+   "a": 3,
+   "gold": 14852
   },
   "left-2": {
    "hero": "zilong",
@@ -20,7 +25,12 @@
     "4": "dagger",
     "5": "dagger",
     "6": "javelin"
-   }
+   },
+   "name": "fakhri pacar",
+   "k": 2,
+   "d": 5,
+   "a": 1,
+   "gold": 6180
   },
   "left-3": {
    "hero": "miya",
@@ -31,7 +41,12 @@
     "4": "demon-hunter-sword",
     "5": "golden-staff",
     "6": null
-   }
+   },
+   "name": "Olofsson.Wojcik@35",
+   "k": 6,
+   "d": 2,
+   "a": 10,
+   "gold": 9547
   },
   "left-4": {
    "hero": "odette",
@@ -42,7 +57,12 @@
     "4": "mystery-codex",
     "5": "mystery-codex",
     "6": "mystery-codex"
-   }
+   },
+   "name": "Kycoo.Bird@8",
+   "k": 2,
+   "d": 3,
+   "a": 6,
+   "gold": 6126
   },
   "left-5": {
    "hero": "estes",
@@ -53,7 +73,12 @@
     "4": "dreadnaught-armor",
     "5": "vitality-crystal",
     "6": null
-   }
+   },
+   "name": "*KARLA",
+   "k": 1,
+   "d": 4,
+   "a": 10,
+   "gold": 6225
   },
   "right-1": {
    "hero": "silvanna",
@@ -64,7 +89,12 @@
     "4": "concentrated-energy",
     "5": "hero-s-ring",
     "6": "vitality-crystal"
-   }
+   },
+   "name": "uzumaki naruto@1240",
+   "k": 8,
+   "d": 7,
+   "a": 3,
+   "gold": 8113
   },
   "right-2": {
    "hero": "selena",
@@ -75,7 +105,12 @@
     "4": "mystery-codex",
     "5": "mystery-codex",
     "6": null
-   }
+   },
+   "name": "Rafi*5534",
+   "k": 0,
+   "d": 6,
+   "a": 11,
+   "gold": 5847
   },
   "right-3": {
    "hero": "carmilla",
@@ -86,7 +121,12 @@
     "4": "magic-resist-cloak",
     "5": "vitality-crystal",
     "6": "vitality-crystal"
-   }
+   },
+   "name": "Mayday",
+   "k": 1,
+   "d": 5,
+   "a": 9,
+   "gold": 5709
   },
   "right-4": {
    "hero": "aamon",
@@ -97,7 +137,12 @@
     "4": "power-crystal",
     "5": "mystery-codex",
     "6": "book-of-sages"
-   }
+   },
+   "name": "Dukevassago",
+   "k": 2,
+   "d": 10,
+   "a": 2,
+   "gold": 5701
   },
   "right-5": {
    "hero": "miya",
@@ -108,7 +153,12 @@
     "4": "berserker-s-fury",
     "5": "legion-sword",
     "6": "legion-sword"
-   }
+   },
+   "name": "lady Jai.",
+   "k": 6,
+   "d": 7,
+   "a": 3,
+   "gold": 8985
   }
  },
  "2.png": {
@@ -288,6 +338,78 @@
     "5": "blood-wings",
     "6": "holy-crystal"
    }
+  }
+ },
+ "16.jpeg": {
+  "left-1": {
+   "name": "CCAS yearn",
+   "k": 0,
+   "d": 2,
+   "a": 12,
+   "gold": 7265
+  },
+  "left-2": {
+   "name": "CCAS Jaxx.",
+   "k": 5,
+   "d": 0,
+   "a": 4,
+   "gold": 11519
+  },
+  "left-3": {
+   "name": "CCAS Laufey Lin Bing",
+   "k": 8,
+   "d": 0,
+   "a": 4,
+   "gold": 10719
+  },
+  "left-4": {
+   "name": "CCAS Vikazz",
+   "k": 5,
+   "d": 0,
+   "a": 10,
+   "gold": 8973
+  },
+  "left-5": {
+   "name": "CCAS Jeyz",
+   "k": 0,
+   "d": 3,
+   "a": 7,
+   "gold": 7228
+  },
+  "right-1": {
+   "name": "homow AUF",
+   "k": 0,
+   "d": 4,
+   "a": 4,
+   "gold": 5616
+  },
+  "right-2": {
+   "name": "Andru1 AUF",
+   "k": 1,
+   "d": 3,
+   "a": 2,
+   "gold": 6927
+  },
+  "right-3": {
+   "name": "Monalalisa AUF",
+   "k": 2,
+   "d": 6,
+   "a": 3,
+   "gold": 5401
+  },
+  "right-4": {
+   "name": "Krosu AUF",
+   "k": 2,
+   "d": 2,
+   "a": 1,
+   "gold": 6596
+  },
+  "right-5": {
+   "name": "vi1l AUF",
+   "k": 0,
+   "d": 3,
+   "a": 5,
+   "gold": 6022
   }
  }
 }

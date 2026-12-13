@@ -5,8 +5,15 @@ import unittest
 import cv2
 import numpy as np
 
-from icon_match import PORTRAIT_MIDDLE, PORTRAIT_ZOOMS, UNKNOWN, HALVES, IconMatcher, PostgameReader, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
-from player_stats import icon_crop, to_data_url
+from icon_match import PORTRAIT_MIDDLE, PORTRAIT_ZOOMS, UNKNOWN, HALVES, IconMatcher, PostgameReader, Voter, _name, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
+from player_stats import NameOCR, icon_crop, to_data_url
+
+try:
+    import rapidocr_onnxruntime  # noqa: F401
+    HAVE_OCR = True
+except ImportError:
+    HAVE_OCR = False
+NO_TEXT = {"name": None, "k": None, "d": None, "a": None, "gold": None}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(HERE, "..", "postgame_samples")
@@ -28,6 +35,17 @@ class VoterTest(unittest.TestCase):
         self.assertEqual(res["items"][0], "x")
         self.assertEqual(res["items"][1], "?")
         self.assertIsNone(res["items"][2])
+
+    def test_text_fields_and_duration_vote(self):
+        v = Voter()
+        for name, k, duration in (("Louie", 24, 754), ("Louie", 21, None), (None, 24, 754)):
+            read = blank_read("a")
+            read["left-1"].update({"name": name, "k": k})
+            read["duration"] = duration
+            v.feed(read)
+        res = v.result()
+        self.assertEqual((res["left-1"]["name"], res["left-1"]["k"], res["duration"]), ("Louie", 24, 754))
+        self.assertIsNone(res["left-2"]["gold"])
 
     def test_empty_beats_unknown(self):
         v = Voter()
@@ -119,6 +137,59 @@ class FrameTest(unittest.TestCase):
             self.assertTrue(screen_up(read_frame(frame, regions, self.heroes, self.items)), name)
 
 
+class NumberTest(unittest.TestCase):
+    def test_edge_punctuation_is_ignored_letters_are_not(self):
+        from icon_match import _number
+        for raw, want in (("17117", 17117), ("'17117", 17117), ("11572'", 11572), ("1o", None), ("", None), (None, None), ("1 2", None)):
+            self.assertEqual(_number(raw), want, raw)
+
+
+class NameCleanTest(unittest.TestCase):
+    def test_gender_icon_characters_are_dropped(self):
+        for raw, want in (("[ Olofsson.Wojcik@35", "Olofsson.Wojcik@35"), ("Rafi*5534 c", "Rafi*5534"),
+                          ("lady Jai.", "lady Jai."), ("*KARLA", "*KARLA"), ("CCAS yearn", "CCAS yearn"),
+                          ("", None), (None, None), ("I", "I")):
+            self.assertEqual(_name(raw), want, raw)
+
+
+@unittest.skipUnless(HAVE_ICONS and HAVE_OCR, "no icons or no rapidocr-onnxruntime")
+class TextTest(unittest.TestCase):
+    """Name / K/D/A / gold / duration boxes on 1.png and 16.jpeg against truth.json (read off the screenshots)."""
+    DURATION = {"1.png": 754, "16.jpeg": 699}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.heroes = IconMatcher(load_icons(os.path.join(ICONS, "heroes")), middle=PORTRAIT_MIDDLE, zooms=PORTRAIT_ZOOMS)
+        cls.items = IconMatcher(load_icons(os.path.join(ICONS, "items")))
+        cls.ocr = NameOCR()
+        with open(os.path.join(SAMPLES, "config.json")) as f:
+            cls.config = json.load(f)
+        with open(os.path.join(SAMPLES, "truth.json")) as f:
+            cls.truth = json.load(f)
+
+    def read(self, name):
+        return read_frame(cv2.imread(os.path.join(SAMPLES, name)), self.config[name], self.heroes, self.items, self.ocr)
+
+    def test_numbers_never_wrong_and_names_mostly_right(self):
+        norm = lambda s: (s or "").replace(" ", "").lower()
+        for name, duration in self.DURATION.items():
+            read = self.read(name)
+            self.assertEqual(read["duration"], duration, name)
+            unread = names = 0
+            for key, t in self.truth[name].items():
+                for stat in ("k", "d", "a", "gold"):
+                    self.assertIn(read[key][stat], (t[stat], None), f"{name} {key} {stat}")
+                    unread += read[key][stat] is None
+                names += norm(read[key]["name"]) == norm(t["name"])
+            self.assertLessEqual(unread, 1, name)  # 16.jpeg left-3: the name runs into the K column
+            self.assertGreaterEqual(names, 7, name)
+
+    def test_without_text_boxes_everything_is_none(self):
+        read = self.read("6.png")
+        self.assertIsNone(read["duration"])
+        self.assertEqual({k: read["left-1"][k] for k in NO_TEXT}, NO_TEXT)
+
+
 class DataUrlTest(unittest.TestCase):
     def test_bad_input_is_none(self):
         for bad in (None, "", "data:image/webp;base64,!!!", "https://x/y.png", 5):
@@ -155,11 +226,18 @@ class AssignRowsTest(unittest.TestCase):
         portraits = {f"blue-{i + 1}": self.portrait(self.RIGHT[j]) for i, j in enumerate(blue_order)}
         portraits.update({f"red-{i + 1}": self.portrait(self.LEFT[j]) for i, j in enumerate(red_order)})
         got = assign_rows(self.post(), portraits, self.heroes)
-        self.assertEqual(got["blue-1"], {"hero": "carmilla", "itemNames": ["carmilla-item", None, "?", None, None, None]})
+        self.assertEqual(got["blue-1"], {"hero": "carmilla", "itemNames": ["carmilla-item", None, "?", None, None, None], **NO_TEXT})
         for i, j in enumerate(blue_order):
             self.assertEqual(got[f"blue-{i + 1}"]["hero"], self.RIGHT[j])
         for i, j in enumerate(red_order):
             self.assertEqual(got[f"red-{i + 1}"]["hero"], self.LEFT[j])
+
+    def test_text_fields_follow_the_row(self):
+        post = self.post()
+        post["right-3"].update({"name": "Mayday", "k": 1, "d": 5, "a": 9, "gold": 5709})
+        portraits = {f"blue-{r}": self.portrait(self.RIGHT[r - 1]) for r in range(1, 6)}
+        got = assign_rows(post, portraits, self.heroes)
+        self.assertEqual({k: got["blue-3"][k] for k in NO_TEXT}, {"name": "Mayday", "k": 1, "d": 5, "a": 9, "gold": 5709})
 
     def test_fewer_recognised_heroes_than_portraits(self):
         # a chat bubble hid two left heroes: only 3 recognised, and they belong to red-4, red-5, red-2
@@ -203,7 +281,7 @@ class PostgameReaderTest(unittest.TestCase):
         t, res = got[0]
         self.assertGreaterEqual(t, 20)
         self.assertLess(t, 22)
-        self.assertEqual(res["left-1"], {"hero": "a", "items": ["x"] + [None] * 5})
+        self.assertEqual(res["left-1"], {"hero": "a", "items": ["x"] + [None] * 5, **NO_TEXT})
         self.assertLessEqual(self.reads, 22)  # at most one full read a second
 
     def test_idle_while_a_clock_is_read(self):
