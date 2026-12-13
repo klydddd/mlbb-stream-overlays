@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { withPreview } from "../js/postgamePreview.js";
+
+const row = () => ({
+  id: "g1",
+  final: { players: {
+    "blue-1": { gold: 100, hero: "lunox", itemNames: [null, null, null, null, null, null] },
+    "red-2": { gold: 200 },
+  } },
+});
+const items = ["rapid-boots", "?", null, "oracle", null, null];
+
+test("replaces hero and items for the previewed rows only", () => {
+  const out = withPreview(row(), { "red-2": { hero: "kalea", itemNames: items } });
+  assert.equal(out.final.players["red-2"].hero, "kalea");
+  assert.deepEqual(out.final.players["red-2"].itemNames, items);
+  assert.equal(out.final.players["red-2"].gold, 200);
+  assert.equal(out.final.players["blue-1"].hero, "lunox");
+});
+
+test("adds a row the game didn't have", () => {
+  const out = withPreview(row(), { "blue-5": { hero: "masha", itemNames: items } });
+  assert.equal(out.final.players["blue-5"].hero, "masha");
+});
+
+test("leaves the input row untouched", () => {
+  const r = row();
+  withPreview(r, { "blue-1": { hero: "zetian", itemNames: items } });
+  assert.equal(r.final.players["blue-1"].hero, "lunox");
+});
+
+test("ignores junk fields and keys", () => {
+  const out = withPreview(row(), {
+    "blue-1": { hero: 5, itemNames: ["a", "b", "c"] },
+    "green-1": { hero: "masha", itemNames: items },
+    "__proto__": { hero: "x", itemNames: items },
+  });
+  assert.equal(out.final.players["blue-1"].hero, "lunox");
+  assert.deepEqual(out.final.players["blue-1"].itemNames, [null, null, null, null, null, null]);
+  assert.equal(out.final.players["green-1"], undefined);
+  assert.equal({}.hero, undefined);
+});
+
+test("a null hero (not sure) is previewed as unsure", () => {
+  const out = withPreview(row(), { "blue-1": { hero: null, itemNames: items } });
+  assert.equal(out.final.players["blue-1"].hero, null);
+});
+
+test("no row, no final or no preview: unchanged", () => {
+  assert.equal(withPreview(null, { "blue-1": { hero: "masha", itemNames: items } }), null);
+  const noFinal = { id: "g2" };
+  assert.equal(withPreview(noFinal, { "blue-1": { hero: "masha", itemNames: items } }), noFinal);
+  const r = row();
+  assert.equal(withPreview(r, null), r);
+  assert.equal(withPreview(r, "junk"), r);
+});

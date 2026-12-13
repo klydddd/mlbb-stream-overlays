@@ -3,7 +3,8 @@
 // switch message. A switch between the two views swaps it in place (no reload); any other
 // switch plays the outro and leaves (draft source only), like pause.html.
 // Data: the newest final game_timelines row of the active tournament, fetched on load and on
-// {type: "tournament-stats-changed"}. If Supabase fails or the game has no final snapshot the
+// {type: "tournament-stats-changed"}. The post-match check page can preview a test read over it
+// ({type: "postgame-preview"}, js/postgamePreview.js), never saved. If Supabase fails or the game has no final snapshot the
 // panels stay hidden: no error text on the overlay.
 import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=4";
@@ -13,6 +14,7 @@ import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import * as api from "./heroStatsApi.js?v=5";
 import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=7";
 import { MOCK_TIMELINE } from "./mockPostgame.js?v=1";
+import { withPreview } from "./postgamePreview.js?v=1";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -34,6 +36,9 @@ fitStage();
 
 let view = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "summary";
 let row = null;
+// the check page's "Send to summary" read, drawn over row until cleared, a reload or the next load() (memory only)
+let preview = null;
+let previewAt = null;
 let race = DEFAULT_RACE;
 const ls = (k) => localStorage.getItem(k);
 const params = new URLSearchParams(location.search);
@@ -76,7 +81,7 @@ function renderHeader() {
 
 function renderData() {
   const teams = storedTeams();
-  renderSummary($("summary-data"), row, teams);
+  renderSummary($("summary-data"), withPreview(row, preview), teams);
   renderTimeline($("timeline-data"), row, teams);
 }
 
@@ -88,6 +93,7 @@ function showView() {
 }
 
 async function load() {
+  preview = null; // new data (e.g. the next game): the real read again
   if (FORCE_MOCK) {
     row = MOCK_TIMELINE;
   } else {
@@ -132,6 +138,12 @@ function handleMessage(data) {
   const next = VIEW_FOR[data?.type];
   if (next) return setView(next);
   if (followSwitch(data?.type, "postgame.html", playOutro)) return;
+  if (data?.type === "postgame-preview") {
+    if (data.at === previewAt) return; // the same message arrives over BroadcastChannel and WebSocket
+    previewAt = data.at;
+    preview = data.players || null;
+    return renderData();
+  }
   if (data?.type === "tournament-stats-changed") load(); // e.g. +1 just linked this game (VICTORY / DEFEAT)
 }
 

@@ -1,0 +1,18 @@
+// The check page's "Send to summary" preview ({type: "postgame-preview", players}), merged over the game row
+// postgame.html shows. Pure and in memory only: nothing is saved. Messages come from anyone in the room,
+// so only well-formed fields of known rows are taken.
+const KEYS = new Set(["blue", "red"].flatMap((s) => [1, 2, 3, 4, 5].map((r) => `${s}-${r}`)));
+const slot = (v) => v === null || typeof v === "string";
+
+export function withPreview(row, players) {
+  if (!row?.final || !players || typeof players !== "object") return row;
+  const merged = { ...(row.final.players || {}) };
+  for (const [key, p] of Object.entries(players)) {
+    if (!KEYS.has(key) || !p || typeof p !== "object") continue;
+    const next = { ...(merged[key] || {}) };
+    if (slot(p.hero)) next.hero = p.hero;
+    if (Array.isArray(p.itemNames) && p.itemNames.length === 6 && p.itemNames.every(slot)) next.itemNames = [...p.itemNames];
+    merged[key] = next;
+  }
+  return { ...row, final: { ...row.final, players: merged } };
+}
