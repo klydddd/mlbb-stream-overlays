@@ -68,7 +68,8 @@ echo   3  Start reading stats with a preview window - to check it works
 echo   4  Start the overlay server and show the OBS links  (no stats reader)
 echo   5  Set up the player boxes  - for the gold board, item check and post-game
 echo   6  Set up the post-match boxes  - sharp hero and item icons on the post-game summary
-echo   7  Quit
+echo   7  Test the post-match boxes on a screenshot  - check page, nothing is saved
+echo   8  Quit
 echo.
 set "CHOICE="
 set /p "CHOICE=  Type a number and press Enter: "
@@ -78,7 +79,53 @@ if "%CHOICE%"=="3" goto :run_debug
 if "%CHOICE%"=="4" goto :serve_only
 if "%CHOICE%"=="5" goto :calibrate_players
 if "%CHOICE%"=="6" goto :calibrate_postgame
-if "%CHOICE%"=="7" exit /b 0
+if "%CHOICE%"=="7" goto :test_postgame_boxes
+if "%CHOICE%"=="8" exit /b 0
+goto :menu
+
+rem The post-match check page: draw the post-match boxes on a screenshot and see what the reader
+rem makes of them. Uses the server on this PC even when WS_URL points elsewhere; saves nothing.
+:test_postgame_boxes
+cls
+echo.
+echo  TEST THE POST-MATCH BOXES  (nothing is saved)
+echo  ---------------------------------------------
+call :ensure_local_server
+if errorlevel 1 goto :test_postgame_boxes_end
+"%VPY%" -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/postgame/samples', timeout=10)" >nul 2>&1
+if errorlevel 1 (
+    echo.
+    echo  The overlay server running on this PC is an older version without the check page.
+    echo  Close its window ^(MLBB overlay server^), then choose this again.
+    goto :test_postgame_boxes_end
+)
+echo.
+echo  Same room as your controller, so "Send to summary" reaches its summary page.
+echo  Open the controller in your browser and copy its address from the top bar,
+echo  paste it below - right-click pastes in this window - then press Enter.
+echo.
+:test_postgame_boxes_url
+set "URL="
+set /p "URL=  Controller address: "
+"%VPY%" "%BACKEND%\obs_links.py" --check "%URL%" > "%VENV%\check-url.txt"
+if errorlevel 1 (
+    type "%VENV%\check-url.txt"
+    goto :test_postgame_boxes_url
+)
+set /p CHECK=<"%VENV%\check-url.txt"
+start "" "%CHECK%"
+echo.
+echo  The check page is open in your browser:  %CHECK%
+echo  1. Open a post-match screenshot ^(or pick a sample from the list^).
+echo  2. Draw the boxes it asks for: per half, row 1 portrait, row 1 items 1-6, row 5 portrait.
+echo  3. Each slot shows your crop above the icon the reader matched; red ? = not sure.
+echo     Drag a box to move it, its corner to resize it: every change reads again.
+echo  4. Send to summary shows the read on the post-game summary in that room ^(nothing saved^);
+echo     Clear preview puts it back.
+echo  Leave the overlay server window open while you test.
+:test_postgame_boxes_end
+echo.
+pause
 goto :menu
 
 :calibrate_postgame
@@ -236,6 +283,7 @@ exit /b 0
 rem The overlays talk through the local server on port 8080. Start it if it is not running.
 rem (Skipped when WS_URL points the reader at a server somewhere else.)
 if defined WS_URL exit /b 0
+:ensure_local_server
 call :server_up
 if not errorlevel 1 (
     echo  Overlay server is running.

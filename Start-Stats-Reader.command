@@ -266,6 +266,52 @@ calibrate_postgame() {
     pause
 }
 
+# The post-match check page: draw the post-match boxes on a screenshot and see what the reader
+# makes of them. Uses the server on this Mac even when a broadcast PC is set; saves nothing.
+test_postgame_boxes() {
+    clear
+    echo
+    echo "  TEST THE POST-MATCH BOXES  (nothing is saved)"
+    echo "  ---------------------------------------------"
+    local WS_URL=""
+    if ! ensure_server; then
+        pause
+        return
+    fi
+    if ! curl -fsS -m 10 http://localhost:8080/api/postgame/samples >/dev/null 2>&1; then
+        echo
+        echo "  The overlay server running on this Mac is an older version without the check page."
+        echo "  Close the window that started it (or restart the Mac's server), then choose this again."
+        pause
+        return
+    fi
+    echo
+    echo "  Same room as your controller, so \"Send to summary\" reaches its summary page."
+    echo "  Open the controller in your browser and copy its address from the top bar,"
+    echo "  paste it below (Cmd+V), then press Enter."
+    echo
+    local CHECK
+    while true; do
+        read -r -p "  Controller address: " URL || return
+        CHECK="$("$VPY" "$BACKEND/obs_links.py" --check "$URL")" && break
+        echo "$CHECK"
+    done
+    open "$CHECK"
+    echo
+    echo "  The check page is open in your browser:  $CHECK"
+    echo "  1. Open a post-match screenshot (or pick a sample from the list)."
+    echo "  2. Draw the boxes it asks for: per half, row 1 portrait, row 1 items 1-6, row 5 portrait."
+    echo "  3. Each slot shows your crop above the icon the reader matched; red ? = not sure."
+    echo "     Drag a box to move it, its corner to resize it: every change reads again."
+    echo "  4. Send to summary shows the read on the post-game summary in that room (nothing saved);"
+    echo "     Clear preview puts it back."
+    if [ -n "$SERVER_PID" ]; then
+        echo
+        echo "  The overlay server keeps running until you close this window."
+    fi
+    pause
+}
+
 run_reader() {
     if ! has_boxes; then
         echo
@@ -357,7 +403,8 @@ while true; do
     echo "   5  Set the broadcast PC address  - when OBS runs on another PC"
     echo "   6  Set up the player boxes  - for the gold board, item check and post-game"
     echo "   7  Set up the post-match boxes  - sharp hero and item icons on the post-game summary"
-    echo "   8  Quit"
+    echo "   8  Test the post-match boxes on a screenshot  - check page, nothing is saved"
+    echo "   9  Quit"
     echo
     read -r -p "  Type a number and press Enter: " CHOICE || exit 0   # input closed
     case "$CHOICE" in
@@ -368,6 +415,7 @@ while true; do
         5) set_relay ;;
         6) calibrate_players ;;
         7) calibrate_postgame ;;
-        8) exit 0 ;;
+        8) test_postgame_boxes ;;
+        9) exit 0 ;;
     esac
 done
