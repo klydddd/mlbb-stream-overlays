@@ -865,7 +865,7 @@ def postgame_reader(cfg):
     icons = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets", "icons")
     if not cfg.get("postgame_regions") or not os.path.isdir(os.path.join(icons, "heroes")):
         return None
-    heroes = im.IconMatcher(im.load_icons(os.path.join(icons, "heroes")))
+    heroes = im.IconMatcher(im.load_icons(os.path.join(icons, "heroes")), middle=im.PORTRAIT_MIDDLE, zooms=im.PORTRAIT_ZOOMS)
     items = im.IconMatcher(im.load_icons(os.path.join(icons, "items")))
 
     def regions(frame):

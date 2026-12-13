@@ -19,13 +19,19 @@ from player_stats import ITEM_SLOTS, ROWS, is_empty_slot
 
 HALVES = ("left", "right")
 COMPARE = 32              # px: crops and icons are compared at this size
-MATCH_MIDDLE = 0.8        # fraction of the box compared: flag/level marks sit on the portrait's edge
-ZOOMS = (1.0, 1.08, 1.16, 1.24)  # icon zooms tried (hand-drawn boxes, icon art framed a bit wider)
+MATCH_MIDDLE = 0.8        # fraction of an item box compared
+PORTRAIT_MIDDLE = 0.6     # portraits: only the face (it still slides within the box); badges sit on the edge
+ZOOMS = (0.84, 0.92, 1.0, 1.08, 1.16, 1.24)  # item sizes tried: boxes drawn too big (< 1) or tight, icon art framed wider
+PORTRAIT_ZOOMS = (0.8, 0.9, 1.0, 1.1, 1.2)  # portraits: boxes drawn up to 20% too big still match
+NEAR = 1                  # px (at COMPARE scale) around the winner's spot where the runner-up is read
+ANY_LEAD = 0.02           # ...and beat every other icon's best fit anywhere in the search area by this much
+SEARCH = 0.15             # item box widths searched on every side: a hand-drawn box a few px off still matches
 MIN_SCORE = 0.5           # tuned on postgame_samples/
 MIN_LEAD = 0.05           # the best icon must beat the runner-up by this much
 SCREEN_MIN_HEROES = 6     # recognised portraits that mean the post-match table is on screen (815 px sample: 6)
 EMPTY_STD = 5             # grey std (0-255) of a slot's middle: an empty post-match slot is flat (< 3)
 COVERED_STD = 20          # flatter than this but not empty: a chat bubble over the slot (~10); items are > 30
+BUBBLE_PLAIN = 0.62       # share of a slot in one plain colour: chat bubble text 0.64-0.82, items <= 0.59
 UNKNOWN = "?"
 
 
@@ -54,42 +60,88 @@ def _middle(img, frac):
 
 
 class IconMatcher:
-    def __init__(self, icons):
-        # each icon at every zoom, a little larger than the crop so the crop can slide over it
+    def __init__(self, icons, middle=MATCH_MIDDLE, zooms=ZOOMS):
+        # each icon's middle at every zoom, as a COMPARE px template that slides over the crop
+        self.middle, self.zooms = middle, zooms
         self.refs = {}
         for s, img in icons.items():
-            self.refs[s] = [cv2.resize(_middle(img, MATCH_MIDDLE / z), (round(COMPARE * 1.1),) * 2,
-                                       interpolation=cv2.INTER_AREA) for z in ZOOMS]
+            self.refs[s] = [cv2.resize(_middle(img, middle / (1.1 * z)), (COMPARE, COMPARE), interpolation=cv2.INTER_AREA)
+                            for z in zooms]
+        # every icon at every zoom as one matrix (rows: _unit vectors), so one product scores them all
+        self.slugs = list(self.refs)
+        self.bank = _unit(np.stack([r for s in self.slugs for r in self.refs[s]])) if self.slugs else None
+        self.rows = {s: np.arange(i * len(zooms), (i + 1) * len(zooms)) for i, s in enumerate(self.slugs)}
 
-    def scores(self, crop_bgr, only=None):
-        """{slug: best correlation} for this crop (round middle, colour)."""
-        t = cv2.resize(_middle(crop_bgr, MATCH_MIDDLE), (COMPARE, COMPARE), interpolation=cv2.INTER_AREA)
-        out = {}
-        for s in (only if only is not None else self.refs):
-            best = -1.0
-            for ref in self.refs.get(s, ()):
-                v = float(cv2.matchTemplate(ref, t, cv2.TM_CCOEFF_NORMED).max())
-                best = max(best, 0.0 if np.isnan(v) else v)
-            out[s] = best
-        return out
+    def _image(self, img_bgr, pad):
+        # img is a box crop (pad 0) or a box grown by `pad` box widths on every side (around());
+        # sized so the box's middle is COMPARE px, leaving room for the icon to slide
+        size = max(COMPARE + 1, round(COMPARE * (1 + 2 * pad) / self.middle))
+        return cv2.resize(img_bgr, (size, size), interpolation=cv2.INTER_AREA)
 
-    def match(self, crop_bgr, only=None):
-        """(slug or None, best score): None when the best is weak or too close to the runner-up."""
-        if crop_bgr is None or crop_bgr.size == 0:
+    def _maps(self, t, only):
+        # {slug: correlation at every position}, best over the zooms. Same numbers as cv2.matchTemplate
+        # TM_CCOEFF_NORMED (per-channel means), but one matrix product instead of a call per icon and zoom
+        slugs = [s for s in (only if only is not None else self.slugs) if s in self.refs]
+        if not slugs:
+            return {}
+        win = np.lib.stride_tricks.sliding_window_view(t, (COMPARE, COMPARE, 3))[:, :, 0]
+        h, w = win.shape[:2]
+        bank = self.bank if only is None else self.bank[np.concatenate([self.rows[s] for s in slugs])]
+        sc = (_unit(win.reshape(h * w, COMPARE, COMPARE, 3)) @ bank.T).reshape(h, w, len(slugs), len(self.zooms)).max(axis=3)
+        return {s: sc[:, :, i] for i, s in enumerate(slugs)}
+
+    def scores(self, img_bgr, only=None, pad=0.0):
+        """{slug: best correlation anywhere in img}."""
+        return {s: float(m.max()) for s, m in self._maps(self._image(img_bgr, pad), only).items()}
+
+    def match(self, img_bgr, only=None, pad=0.0):
+        """(slug or None, best score): None when the best is weak, too close to the runner-up at the
+        same spot, or nearly tied with an icon fitting somewhere else in the search area."""
+        if img_bgr is None or img_bgr.size == 0:
             return None, 0.0
-        ranked = sorted(self.scores(crop_bgr, only).items(), key=lambda kv: kv[1], reverse=True)
-        if not ranked:
+        maps = self._maps(self._image(img_bgr, pad), only)
+        if not maps:
             return None, 0.0
-        slug, best = ranked[0]
-        second = ranked[1][1] if len(ranked) > 1 else -1.0
-        if best < MIN_SCORE or best - second < MIN_LEAD:
+        slug = max(maps, key=lambda s: maps[s].max())
+        m = maps[slug]
+        y, x = np.unravel_index(int(m.argmax()), m.shape)
+        near = (slice(max(0, y - NEAR), y + NEAR + 1), slice(max(0, x - NEAR), x + NEAR + 1))
+        best = float(m.max())
+        second = max((float(o[near].max()) for s, o in maps.items() if s != slug), default=-1.0)
+        anywhere = max((float(o.max()) for s, o in maps.items() if s != slug), default=-1.0)
+        if best < MIN_SCORE or best - second < MIN_LEAD or best - anywhere < ANY_LEAD:
             return None, best
         return slug, best
+
+
+def _unit(imgs):
+    """(n, COMPARE, COMPARE, 3) images -> (n, COMPARE*COMPARE*3) rows: each channel minus its mean, unit length."""
+    v = imgs.reshape(len(imgs), -1, 3).astype(np.float32)
+    v = (v - v.mean(axis=1, keepdims=True)).reshape(len(imgs), -1)
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
 
 
 def _crop(frame, box):
     x, y, w, h = box
     return frame[max(0, y):y + h, max(0, x):x + w]
+
+
+def around(frame, box, pad=SEARCH):
+    """The box grown by `pad` box widths on every side (edge pixels repeated past the frame)."""
+    x, y, w, h = box
+    px, py = round(w * pad), round(h * pad)
+    x0, y0, x1, y1 = x - px, y - py, x + w + px, y + h + py
+    fh, fw = frame.shape[:2]
+    img = frame[max(0, y0):min(fh, y1), max(0, x0):min(fw, x1)]
+    if img.size == 0:
+        return img
+    return cv2.copyMakeBorder(img, max(0, -y0), max(0, y1 - fh), max(0, -x0), max(0, x1 - fw), cv2.BORDER_REPLICATE)
+
+
+def _plain_share(crop_bgr):
+    """Share of the slot's middle close to its median colour: high under a chat bubble (text on a plain fill)."""
+    m = cv2.resize(_middle(crop_bgr, 0.8), (32, 32), interpolation=cv2.INTER_AREA).reshape(-1, 3).astype(np.float32)
+    return float((np.linalg.norm(m - np.median(m, axis=0), axis=1) < 25).mean())
 
 
 def _flatness(crop_bgr):
@@ -103,7 +155,7 @@ def read_frame(frame, regions, heroes, items):
     for half in HALVES:
         for r in range(1, ROWS + 1):
             key = f"{half}-{r}"
-            hero, _ = heroes.match(_crop(frame, regions[f"{key}-portrait"]))
+            hero, _ = heroes.match(_crop(frame, regions[f"{key}-portrait"]))  # searching wider lets lookalikes in
             row = []
             for n in range(1, ITEM_SLOTS + 1):
                 c = _crop(frame, regions[f"{key}-item-{n}"])
@@ -112,10 +164,10 @@ def read_frame(frame, regions, heroes, items):
                     row.append(UNKNOWN)
                 elif is_empty_slot(c) or flat < EMPTY_STD:
                     row.append(None)
-                elif flat < COVERED_STD:
+                elif flat < COVERED_STD or _plain_share(c) >= BUBBLE_PLAIN:
                     row.append(UNKNOWN)
                 else:
-                    row.append(items.match(c)[0] or UNKNOWN)
+                    row.append(items.match(around(frame, regions[f"{key}-item-{n}"]), pad=SEARCH)[0] or UNKNOWN)
             out[key] = {"hero": hero, "items": row}
     return out
 

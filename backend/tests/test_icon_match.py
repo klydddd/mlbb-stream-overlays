@@ -5,7 +5,7 @@ import unittest
 import cv2
 import numpy as np
 
-from icon_match import HALVES, IconMatcher, PostgameReader, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
+from icon_match import PORTRAIT_MIDDLE, PORTRAIT_ZOOMS, UNKNOWN, HALVES, IconMatcher, PostgameReader, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
 from player_stats import icon_crop, to_data_url
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,7 +40,7 @@ class VoterTest(unittest.TestCase):
 class FrameTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.heroes = IconMatcher(load_icons(os.path.join(ICONS, "heroes")))
+        cls.heroes = IconMatcher(load_icons(os.path.join(ICONS, "heroes")), middle=PORTRAIT_MIDDLE, zooms=PORTRAIT_ZOOMS)
         cls.items = IconMatcher(load_icons(os.path.join(ICONS, "items")))
         with open(os.path.join(SAMPLES, "config.json")) as f:
             cls.config = json.load(f)
@@ -76,6 +76,43 @@ class FrameTest(unittest.TestCase):
                     self.assertIn(got, (want, "?"), f"{name} {key} item {n}")
             self.assertLessEqual(unsure, 2, name)
 
+    def test_boxes_a_few_pixels_off_still_match(self):
+        # a hand-drawn box 10% off-centre (4 px on a 40 px item) must still give the confirmed answers
+        with open(os.path.join(SAMPLES, "truth.json")) as f:
+            truth = json.load(f)["1.png"]
+        frame = cv2.imread(os.path.join(SAMPLES, "1.png"))
+        for dx, dy in ((0.1, 0), (-0.1, 0), (0, 0.1), (0.07, -0.07)):
+            regions = {k: [x + round(dx * w), y + round(dy * h), w, h] for k, (x, y, w, h) in self.config["1.png"].items()}
+            read = read_frame(frame, regions, self.heroes, self.items)
+            unsure = 0
+            for key, t in truth.items():
+                self.assertIn(read[key]["hero"], (t["hero"], None), f"{key} hero, shift {dx},{dy}")
+                unsure += read[key]["hero"] is None
+                for n, want in t.get("items", {}).items():
+                    got = read[key]["items"][int(n) - 1]
+                    self.assertIn(got, (want, "?"), f"{key} item {n}, shift {dx},{dy}")
+                    unsure += got == "?"
+            self.assertLessEqual(unsure, 2, f"shift {dx},{dy}")
+
+    def test_chat_bubble_text_is_never_an_item(self):
+        # rows under a chat bubble's text: unsure (the summary keeps the crop), never a named item
+        for name, key in (("5.png", "left-2"), ("7.png", "right-4"), ("16.jpeg", "left-4"), ("17.jpeg", "left-2"),
+                          ("17.jpeg", "right-3"), ("11.png", "right-1"), ("11.png", "right-2"), ("11.png", "right-4")):
+            read = read_frame(cv2.imread(os.path.join(SAMPLES, name)), self.config[name], self.heroes, self.items)
+            for n, got in enumerate(read[key]["items"], 1):
+                self.assertIn(got, (UNKNOWN, None), f"{name} {key} item {n}")
+
+    def test_near_tie_between_heroes_is_unsure(self):
+        # 3.png right-3: the right hero isn't the best fit and the top three nearly tie; name nobody
+        read = read_frame(cv2.imread(os.path.join(SAMPLES, "3.png")), self.config["3.png"], self.heroes, self.items)
+        self.assertNotIn(read["right-3"]["hero"], ("selena", "claude", "yi-sun-shin", "floryn"))
+
+    def test_operator_named_slots_in_sample_6(self):
+        read = read_frame(cv2.imread(os.path.join(SAMPLES, "6.png")), self.config["6.png"], self.heroes, self.items)
+        self.assertEqual(read["right-1"]["items"][4], "valkyrie-s-shield")
+        self.assertEqual(read["right-2"]["items"][4], "sky-piercer")
+        self.assertEqual(read["left-4"]["hero"], "lunox")
+
     def test_screen_up_on_every_sample(self):
         for name, regions in self.config.items():
             frame = cv2.imread(os.path.join(SAMPLES, name))
@@ -100,7 +137,7 @@ class AssignRowsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.icons = load_icons(os.path.join(ICONS, "heroes"))
-        cls.heroes = IconMatcher(cls.icons)
+        cls.heroes = IconMatcher(cls.icons, middle=PORTRAIT_MIDDLE, zooms=PORTRAIT_ZOOMS)
 
     def post(self):
         out = {}
