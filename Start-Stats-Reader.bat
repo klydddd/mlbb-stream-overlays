@@ -135,12 +135,12 @@ cls
 echo.
 echo  SET UP THE DRAFT BOXES  (picks and bans fill in on the controller by themselves)
 echo  ------------------------------------------------------------------------------
-echo  1. Have the draft screen on screen with some bans and picks showing and the
-echo     countdown at the top ^(00:23^).
+echo  1. Have the draft screen on screen with a ban or pick banner in the middle
+echo     ^("Hirara"^) and the countdown at the top ^(00:23^).
 echo  2. Each step: first drag around a part of the screen to zoom in, press Enter,
 echo     then drag a box around the thing it names, press Enter.
-echo  3. Red bans count from the RIGHT. For picks, box the hero-name line of the banner
-echo     in the middle ^("Hirara"^), wide: the name drifts sideways.
+echo  3. Box the banner's hero-name line wide, 1/4 to 3/4 of the screen: the name
+echo     drifts sideways. Start the reader before the draft: it counts the phases.
 echo  4. Only the controller with THIS CONTROLLER RUNS OBS ticked fills its boxes.
 echo.
 pushd "%BACKEND%"

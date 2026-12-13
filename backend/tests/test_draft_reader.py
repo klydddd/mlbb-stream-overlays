@@ -4,20 +4,13 @@ import unittest
 
 import cv2
 
-from draft_reader import (BAN_SLOTS, DraftReader, DraftTracker, banner_boxes, banner_is_red, draft_message, hero_from_text,
-                          hero_slugs, parse_countdown, read_bans)
+from draft_reader import (PHASES, DraftReader, DraftTracker, banner_boxes, banner_is_red, draft_message, hero_from_text,
+                          hero_slugs, parse_countdown, phase_message)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(HERE, "..", "draft_samples")
 ASSETS = os.path.join(HERE, "..", "..", "frontend", "Assets")
 HAVE_ICONS = os.path.isdir(os.path.join(ASSETS, "icons", "heroes"))
-
-NO_BANS = {slot: None for slot in BAN_SLOTS.values()}
-
-
-def bans(**reads):
-    """{controller ban id: slug} with every other ban empty; keys use _ for -."""
-    return {**NO_BANS, **{k.replace("_", "-"): v for k, v in reads.items()}}
 
 
 class ParseTest(unittest.TestCase):
@@ -34,86 +27,99 @@ class TrackerTest(unittest.TestCase):
     def setUp(self):
         self.t = DraftTracker()
         self.now = 0.0
-        self.ban_reads = {}
 
-    def feed(self, countdown=None, names=None, **reads):
+    def feed(self, countdown=None, names=None):
         self.now += 0.125
-        return self.t.feed(bans(**{**self.ban_reads, **reads}), names or {}, countdown, self.now)
-
-    def lock_bans(self, *ids):
-        for i in ids:
-            self.ban_reads[f"ban_{i}"] = f"hero{i}"
-            for _ in range(3):
-                self.feed()
-        self.counts([30, 29])  # the next phase's countdown
-
-    def pick(self, names):
-        for _ in range(3):
-            out = self.feed(names=names)
-        self.counts([30, 29])
-        return out
+        return self.t.feed(names or {}, countdown, self.now)
 
     def counts(self, seq):
         for n in seq:
             self.feed(n)
 
-    def test_ban_final_after_steady_reads(self):
-        self.assertEqual(self.feed(ban_1="masha"), [])
-        self.assertEqual(self.feed(ban_1="masha"), [])
-        self.assertEqual(self.feed(ban_1="masha"), [("ban-1", "masha")])
-        self.assertEqual(self.feed(ban_1="masha"), [])
+    def lock(self, names):
+        """The names held 0.5 s (the banner settled), then the next phase's timer."""
+        out = []
+        for _ in range(5):
+            out += self.feed(names=names)
+        self.counts([30, 29])
+        return out
 
-    def test_ban_flicker_restarts_streak(self):
-        for r in ("masha", "masha", None, "masha", "masha"):
-            self.assertEqual(self.feed(ban_1=r), [])
-        self.assertEqual(self.feed(ban_1="masha"), [("ban-1", "masha")])
+    def start(self):
+        self.counts([30, 29])  # the draft's first timer
 
-    def test_phase_order_and_regions(self):
-        self.assertEqual(self.t.pick_regions(), {})
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        self.assertEqual(self.t.pick_regions(), {"pick-1": "name-center"})
-        self.pick({"pick-1": "hirara"})
-        self.assertEqual(self.t.pick_regions(), {"pick-2": "name-left", "pick-3": "name-right"})
-        self.pick({"pick-2": "belerick", "pick-3": "lunox"})
-        self.assertEqual(self.t.pick_regions(), {"pick-4": "name-left", "pick-5": "name-right"})
+    def lock_bans(self):
+        self.start()
+        for i in range(1, 7):
+            self.lock({f"ban-{i}": f"hero{i}"})
 
-    def test_name_final_after_steady_reads(self):
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        self.assertEqual(self.feed(names={"pick-1": "hirara"}), [])
-        self.assertEqual(self.feed(names={"pick-1": "hirara"}), [])
-        self.assertEqual(self.feed(names={"pick-1": "hirara"}), [("pick-1", "hirara")])
+    def test_nothing_read_before_a_countdown(self):
+        for _ in range(8):
+            self.assertEqual(self.feed(names={"ban-1": "masha"}), [])
+        self.assertEqual(self.t.regions(), {"ban-1": "name-center"})
+        self.assertEqual(self.t.game_phase(), 0)
+
+    def test_whole_order(self):
+        self.start()
+        sides = {"name-center", "name-left", "name-right"}
+        for n, slots in enumerate(PHASES, 1):
+            self.assertEqual(self.t.game_phase(), n)
+            regions = self.t.regions()
+            self.assertEqual(list(regions), slots)
+            self.assertEqual(set(regions.values()), {"name-center"} if len(slots) == 1 else {"name-left", "name-right"})
+            self.assertTrue(set(regions.values()) <= sides)
+            self.assertEqual(self.lock({s: f"hero-{s}" for s in slots}), [(s, f"hero-{s}") for s in slots])
+        self.assertEqual((self.t.game_phase(), self.t.regions()), (18, {}))
+
+    def test_name_final_once_settled(self):
+        self.start()
+        for _ in range(4):
+            self.assertEqual(self.feed(names={"ban-1": "masha"}), [])  # 0.375 s
+        self.assertEqual(self.feed(names={"ban-1": "masha"}), [("ban-1", "masha")])
+
+    def test_sliding_name_not_final(self):
+        # a banner sliding in reads "Val", "Valen" (-> vale), then "Valentina"
+        self.start()
+        out = []
+        for slug in ("vale", "vale", "vale", "valentina", "valentina", "valentina", "valentina", "valentina"):
+            out += self.feed(names={"ban-1": slug})
+        self.assertEqual(out, [("ban-1", "valentina")])
+
+    def test_flicker_restarts(self):
+        self.start()
+        for r in ("masha", "masha", None, "masha", "masha", "masha", "masha"):
+            self.assertEqual(self.feed(names={"ban-1": r}), [])
+        self.assertEqual(self.feed(names={"ban-1": "masha"}), [("ban-1", "masha")])
+
+    def test_names_outside_the_phase_ignored(self):
+        self.start()
+        for _ in range(8):
+            self.assertEqual(self.feed(names={"ban-2": "masha"}), [])
+
+    def test_stale_name_never_final(self):
+        self.start()
+        self.lock({"ban-1": "masha"})
+        for _ in range(8):
+            self.assertEqual(self.feed(names={"ban-2": "masha"}), [])
+        self.assertNotIn("ban-2", self.t.finals)
 
     def test_old_banner_not_read_until_next_countdown(self):
         # pick-1's centred banner stays up after it is final; the left/right boxes split it ("Mathilda" -> "ilda" -> hilda)
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        for _ in range(3):
+        self.lock_bans()
+        for _ in range(5):
             self.feed(12, names={"pick-1": "mathilda"})
-        for w in (12, None, None, 12, 11, 11):  # same countdown, then hidden by the lock, then the old timer again
+        for w in (12, None, None, 12, 11, 11, 10):  # same countdown, then hidden by the lock, then the old timer again
             self.assertEqual(self.feed(w, names={"pick-2": None, "pick-3": "hilda"}), [])
         self.feed(30)  # pick-2/3's timer
-        out = [self.feed(names={"pick-2": None, "pick-3": "lunox"}) for _ in range(3)]
+        out = [self.feed(names={"pick-2": None, "pick-3": "lunox"}) for _ in range(5)]
         self.assertEqual(out[-1], [("pick-3", "lunox")])
 
     def test_instant_lock_not_read(self):
         # locked in the timer's first second: the next timer isn't higher, so pick-2/3 is left to the operator
-        # (the reader may stay a phase behind; the banner colour check then refuses the other team's banners)
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        for _ in range(3):
+        self.lock_bans()
+        for _ in range(5):
             self.feed(30, names={"pick-1": "hirara"})
         for w in (None, 30, 29, 28, 27, 26):
             self.assertEqual(self.feed(w, names={"pick-2": "belerick"}), [])
-
-    def test_names_outside_the_phase_ignored(self):
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        for _ in range(5):
-            self.assertEqual(self.feed(names={"pick-4": "hirara"}), [])
-
-    def test_stale_name_never_final(self):
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        self.pick({"pick-1": "hirara"})
-        for _ in range(5):
-            self.assertEqual(self.feed(names={"pick-2": "hirara", "pick-3": None}), [])
-        self.assertEqual(self.t.finals.get("pick-2"), None)
 
     def test_jump_without_progress_skips_phase(self):
         self.counts([6, 5, 30, 30, 29])
@@ -122,9 +128,7 @@ class TrackerTest(unittest.TestCase):
 
     def test_no_skip_after_early_finish(self):
         self.counts([6, 5])
-        self.lock_bans(1)
-        self.assertEqual(self.t.phase, 1)
-        self.counts([30, 30, 29])
+        self.lock({"ban-1": "masha"})  # ...then the next timer, 30, 29: the jump
         self.assertEqual(self.t.phase, 1)
 
     def test_misread_jumps_never_skip(self):
@@ -137,44 +141,22 @@ class TrackerTest(unittest.TestCase):
         self.counts([6, 5, None, None, 30, 30, 29])
         self.assertEqual(self.t.phase, 1)
 
-    def test_duplicate_hero_skipped(self):
-        for _ in range(3):
-            self.feed(ban_1="masha")
-        for _ in range(5):
-            self.assertEqual(self.feed(ban_1="masha", ban_2="masha"), [])
-        self.assertEqual(self.t.finals, {"ban-1": "masha"})
-
-    def test_new_draft_forgets(self):
-        self.lock_bans(1)
-        self.assertEqual(self.t.phase, 1)
-        self.t.feed(NO_BANS, {}, None, 10.0)
-        self.t.feed(NO_BANS, {}, None, 13.1)
-        self.assertEqual((self.t.finals, self.t.phase), ({}, 0))
-        self.now = 14.0
-        out = [self.feed(ban_1="masha") for _ in range(3)]
-        self.assertEqual(out[-1], [("ban-1", "masha")])
-
-    def test_unread_bans_skipped(self):
-        # bans=None: the draft countdown isn't on screen, so bans weren't read; no streak, no empty timer
-        for _ in range(2):
-            self.feed(ban_1="masha")
-        self.t.feed(None, {}, None, 1.0)
-        self.assertEqual(self.feed(ban_1="masha"), [("ban-1", "masha")])
-        self.t.feed(None, {}, None, 20.0)
-        self.assertEqual(self.t.finals, {"ban-1": "masha"})
-
     def test_draft_gone_forgets(self):
-        self.lock_bans(1)
-        self.t.feed(None, {}, None, 10.0)
-        self.t.feed(None, {}, None, 70.1)
-        self.assertEqual((self.t.finals, self.t.phase), ({}, 0))
+        self.start()
+        self.lock({"ban-1": "masha"})
+        self.t.feed({}, None, 10.0)
+        self.t.feed({}, None, 70.1)
+        self.assertEqual((self.t.finals, self.t.phase, self.t.game_phase()), ({}, 0, 0))
+        self.now = 71.0
+        for _ in range(8):
+            self.assertEqual(self.feed(names={"ban-1": "masha"}), [])  # waits for the next draft's timer
 
     def test_messages_resend(self):
-        self.lock_bans(1, 2, 3, 4, 5, 6)
-        self.pick({"pick-1": "hirara"})
-        self.assertIn(draft_message("pick-1", "hirara"), self.t.messages())
-        self.assertIn(draft_message("ban-1", "hero1"), self.t.messages())
-        self.assertEqual(draft_message("pick-1", "hirara"), {"type": "draft-read", "slot": "pick-1", "hero": "hirara"})
+        self.start()
+        self.lock({"ban-1": "masha"})
+        self.assertEqual(self.t.messages(), [draft_message("ban-1", "masha"), phase_message(2)])
+        self.assertEqual(phase_message(2), {"type": "draft-phase-read", "phase": 2})
+        self.assertEqual(draft_message("ban-1", "masha"), {"type": "draft-read", "slot": "ban-1", "hero": "masha"})
 
 
 class NameTest(unittest.TestCase):
@@ -191,20 +173,17 @@ class NameTest(unittest.TestCase):
         self.assertIsNone(hero_from_text("Lunox", 0.7, self.SLUGS))
 
     def test_banner_boxes(self):
-        self.assertEqual(banner_boxes((700, 525, 520, 70), 1920),
-                         {"name-left": (379, 525, 582, 70), "name-right": (959, 525, 582, 70)})
+        self.assertEqual(banner_boxes((480, 525, 960, 70), 1920),
+                         {"name-left": (163, 525, 803, 70), "name-right": (954, 525, 803, 70)})
 
 
 @unittest.skipUnless(HAVE_ICONS, "no hero icons (run fetch_icons.py)")
 class SamplesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import icon_match as im
         from ingame_stats_bot import crop, load_templates, read_text
         from player_stats import NameOCR
 
-        cls.heroes = im.IconMatcher(im.load_icons(os.path.join(ASSETS, "icons", "heroes")),
-                                    middle=im.PORTRAIT_MIDDLE, zooms=im.PORTRAIT_ZOOMS)
         cls.slugs = hero_slugs(os.path.join(ASSETS, "icons", "heroes"))
         cls.ocr = NameOCR()
         templates = load_templates()
@@ -217,15 +196,12 @@ class SamplesTest(unittest.TestCase):
         cls.frames = {k: cv2.imread(os.path.join(SAMPLES, k)) for k in cls.truth}
 
     def reader(self, k):
-        return DraftReader(lambda frame: self.boxes[k], self.heroes, self.slugs, self.ocr, self.read_countdown)
-
-    def test_bans_match_truth(self):
-        for k, t in self.truth.items():
-            self.assertEqual(read_bans(self.frames[k], self.boxes[k], self.heroes), t["bans"], k)
+        return DraftReader(lambda frame: self.boxes[k], self.slugs, self.ocr, self.read_countdown)
 
     def test_names_match_truth(self):
         for k, t in self.truth.items():
-            red = {"name-center": "pick-10" if k == "1.png" else "pick-1", "name-left": "pick-2", "name-right": "pick-3"}
+            # every banner in the samples is red but Hirara's (5.png)
+            red = {"name-center": "pick-1" if k == "5.png" else "pick-10", "name-left": "pick-2", "name-right": "pick-3"}
             slots = {red[region]: region for region in t["names"]}
             got = self.reader(k).read_names(self.frames[k], slots)
             self.assertEqual({slots[s]: v for s, v in got.items()}, t["names"], k)
@@ -236,33 +212,36 @@ class SamplesTest(unittest.TestCase):
                 c = self.crop(self.frames[k], self.boxes[k]["countdown"])
                 self.assertEqual(self.read_countdown(c), t["countdown"], k)
 
-    def test_reader_sends_steady_bans(self):
-        r = self.reader("2.png")
-        out = [r.feed(self.frames["2.png"], t) for t in (0.0, 0.1, 0.2, 0.3)]
-        want = [draft_message(s, h) for s, h in self.truth["2.png"]["bans"].items() if h]
-        self.assertCountEqual(out[2], want)
-        self.assertEqual(out[0] + out[1] + out[3], [])
-
-    def test_reader_sends_pick_names_in_order(self):
+    def test_reader_sends_names_and_phases(self):
         r = self.reader("5.png")
         r.tracker.finals.update({f"ban-{i}": f"hero{i}" for i in range(1, 7)})
-        r.tracker.phase = 6  # bans done: pick-1, centre banner (its countdown already seen)
-        out = [r.feed(self.frames["5.png"], t) for t in (0.0, 0.1, 0.2)]
-        self.assertEqual(out[2], [draft_message("pick-1", "hirara")])
-        self.assertEqual(r.tracker.pick_regions(), {"pick-2": "name-left", "pick-3": "name-right"})
+        r.tracker.phase, r.tracker.wait = 6, None  # bans done: pick-1, centre banner, its timer seen
+        out = [r.feed(self.frames["5.png"], t / 10) for t in range(6)]
+        self.assertEqual(out[0], [phase_message(7)])
+        self.assertEqual(out[1:5], [[]] * 4)
+        self.assertEqual(out[5], [draft_message("pick-1", "hirara"), phase_message(8)])
+        self.assertEqual(r.tracker.regions(), {"pick-2": "name-left", "pick-3": "name-right"})
         r.boxes = lambda frame: self.boxes["7.png"]
-        r.feed(self.frames["6.png"], 0.25)  # pick-2/3's countdown (28) shows: the new phase is read
-        out = [r.feed(self.frames["7.png"], t) for t in (0.3, 0.4, 0.5)]
-        self.assertEqual(out[2], [draft_message("pick-2", "belerick")])
+        r.feed(self.frames["6.png"], 0.65)  # pick-2/3's countdown (28) shows: the new phase is read
+        out = [r.feed(self.frames["7.png"], 0.7 + t / 10) for t in range(6)]
+        self.assertEqual(out[5], [draft_message("pick-2", "belerick")])
+
+    def test_bans_read_like_single_picks(self):
+        # a ban's banner sits where a single pick's does, in the banning team's colour
+        r = self.reader("5.png")
+        self.assertEqual(r.read_names(self.frames["5.png"], {"ban-1": "name-center"}), {"ban-1": "hirara"})
+        self.assertEqual(r.read_names(self.frames["5.png"], {"ban-2": "name-center"}), {"ban-2": None})
+        r = self.reader("1.png")
+        self.assertEqual(r.read_names(self.frames["1.png"], {"ban-7": "name-center"}), {"ban-7": "valentina"})
 
     def test_banner_colour(self):
         crop = lambda k, r: self.crop(self.frames[k], self.reader(k).name_boxes(self.frames[k])[r])
         self.assertTrue(banner_is_red(crop("6.png", "name-right")))   # Lunox, red
         self.assertTrue(banner_is_red(crop("7.png", "name-left")))    # Belerick, red
         self.assertTrue(banner_is_red(crop("1.png", "name-center")))  # Valentina, red
+        self.assertTrue(banner_is_red(crop("7.png", "name-center")))  # the wide centre box: Belerick's banner
         for r in ("name-center", "name-left", "name-right"):
             self.assertFalse(banner_is_red(crop("5.png", r)), r)      # Hirara, blue
-            self.assertFalse(banner_is_red(crop("2.png", r)), r)      # no banner
 
     def test_other_teams_banner_refused(self):
         # a reader one phase behind: game shows blue's pick-1 banner, reader expects red's pick-2/3; or the reverse

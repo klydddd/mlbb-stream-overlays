@@ -11,8 +11,13 @@
 //
 // The other controller (OBS dock + tablet) follows along: js/stateMirror.js saves the message
 // and re-dispatches it as a storage event, and adoptState() below picks it up.
-import { send } from "./websocketClient.js?v=2";
+//
+// The stats reader (backend/draft_reader.py) also moves it: {type: "draft-phase-read", phase} starts
+// that phase like NEXT PHASE, on the controller that runs OBS only (the tablet follows it), never back.
+import { send, onMessage } from "./websocketClient.js?v=2";
 import { toast } from "./toast.js";
+import { drivesObs } from "./obsWebsocket/obsClient.js?v=2";
+import { draftPhaseTarget } from "./draftReadCore.js?v=2";
 
 const startBtn = document.getElementById('startBtn');
 const resetPhaseBtn = document.getElementById('resetPhase');
@@ -235,13 +240,22 @@ document.getElementById("reset")?.addEventListener("click", () => {
 
 // Move to next phase (auto-starts the timer)
 nextPhaseBtn.addEventListener('click', () => {
-    cancelAutoAdvance();
-
     if (draftState.currentPhase >= FINAL_PHASE) {
+        cancelAutoAdvance();
         toast("DRAFT COMPLETED", "ok");
         return;
     }
-    startPhase(draftState.currentPhase + 1);
+    goToPhase(draftState.currentPhase + 1);
+});
+
+onMessage((msg) => {
+    const phase = drivesObs() && draftPhaseTarget(msg, draftState.currentPhase);
+    if (phase) goToPhase(phase);
+});
+
+function goToPhase(phase) {
+    cancelAutoAdvance();
+    startPhase(phase);
 
     // Entering the final phase: control.js relays this to the display, which
     // shows every player's photo as LOCKED IN for a few seconds
@@ -251,7 +265,7 @@ nextPhaseBtn.addEventListener('click', () => {
     }
 
     focusPhaseInput(draftState.currentPhase);
-});
+}
 
 // The other controller moved the draft on (its message, saved by js/stateMirror.js and
 // re-dispatched as a storage event), or another tab here did. Follow it without re-sending.

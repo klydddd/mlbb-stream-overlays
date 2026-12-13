@@ -1,17 +1,5 @@
 {
  "1.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": "nolan",
-   "ban-10": "zhuxin",
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": "lesley",
-   "ban-9": "paquito"
-  },
   "names": {
    "name-center": "valentina",
    "name-left": null,
@@ -19,18 +7,6 @@
   }
  },
  "2.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": null,
-   "ban-10": null,
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": null,
-   "ban-9": null
-  },
   "countdown": 23,
   "names": {
    "name-center": null,
@@ -39,18 +15,6 @@
   }
  },
  "3.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": "nolan",
-   "ban-10": null,
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": "lesley",
-   "ban-9": "paquito"
-  },
   "countdown": null,
   "names": {
    "name-center": null,
@@ -59,18 +23,6 @@
   }
  },
  "4.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": "nolan",
-   "ban-10": "zhuxin",
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": "lesley",
-   "ban-9": "paquito"
-  },
   "names": {
    "name-center": null,
    "name-left": null,
@@ -78,18 +30,6 @@
   }
  },
  "5.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": null,
-   "ban-10": null,
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": null,
-   "ban-9": null
-  },
   "names": {
    "name-center": "hirara",
    "name-left": null,
@@ -97,40 +37,16 @@
   }
  },
  "6.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": null,
-   "ban-10": null,
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": null,
-   "ban-9": null
-  },
   "names": {
-   "name-center": null,
+   "name-center": "lunox",
    "name-left": null,
    "name-right": "lunox"
   },
   "countdown": 28
  },
  "7.png": {
-  "bans": {
-   "ban-1": "esmeralda",
-   "ban-3": "carmilla",
-   "ban-5": "marcel",
-   "ban-8": null,
-   "ban-10": null,
-   "ban-2": "masha",
-   "ban-4": "kalea",
-   "ban-6": "freya",
-   "ban-7": null,
-   "ban-9": null
-  },
   "names": {
-   "name-center": null,
+   "name-center": "belerick",
    "name-left": "belerick",
    "name-right": null
   }

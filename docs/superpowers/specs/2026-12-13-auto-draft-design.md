@@ -86,3 +86,18 @@ Why: card art matching found 4/10 picks (skins), took ~0.16 s a card. The draft 
 - Calibration: bans, countdown, and the centre hero-name box; left/right are the centre box moved by
   0.151 of the frame width each way and 12% wider (measured on 1920x1200 frames).
 - Non-goals: the player-name line, pick-order swaps between players.
+
+## Revision 2026-12-14: bans by banner name, the bot drives the phase (user answers)
+
+- Bans are read like single picks: the centre banner names the banned hero once locked, in the team's colour.
+  Icon matching is removed (user: "names only"); a bot started mid-draft can't place itself and should be
+  started before the draft.
+- Order (user): B ban, R ban, B ban, R ban, B ban, R ban, B pick, 2 R picks, 2 B picks, R pick, R ban, B ban,
+  R ban, B ban, R pick, 2 B picks, R pick; phase 18 is the end. Same as `FIVE_BAN_PHASES`.
+- Follow the banner animation: a name is final once the same hero is read for 0.5 s and 3 reads (a sliding
+  banner shows growing partial names); a new phase is read only once its own timer shows (the old banner
+  slides out); nothing is read before the first countdown.
+- The bot drives the phase: each phase change sends `{type: "draft-phase-read", phase}` (1-18); the
+  controller that runs OBS starts that phase like NEXT PHASE, only forward (RESET DRAFT goes back to 0).
+- Name boxes are wider: centre 1/4-3/4 of the frame; left/right reach 0.415 W out from the centre line
+  (inside the flags) and meet at it.

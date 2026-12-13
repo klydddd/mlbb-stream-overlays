@@ -6,7 +6,7 @@
 import { onMessage } from "./websocketClient.js?v=2";
 import { drivesObs } from "./obsWebsocket/obsClient.js?v=2";
 import { heroes } from "./hero.js?v=5";
-import { draftReadTarget } from "./draftReadCore.js?v=1";
+import { draftReadTarget } from "./draftReadCore.js?v=2";
 
 onMessage((msg) => {
   if (msg?.type !== "draft-read" || !drivesObs()) return;

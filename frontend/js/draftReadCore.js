@@ -15,3 +15,10 @@ export function draftReadTarget(msg, heroes, boxValue) {
   if (!hero || String(boxValue(msg.slot) ?? "").trim()) return null;
   return { id: msg.slot, name: hero.name };
 }
+
+// {type: "draft-phase-read", phase: 1..18}: the game's draft phase -> the phase the controller's timer
+// should start, or null. Only forward (a resend or a stale read never moves it back; RESET DRAFT does).
+export function draftPhaseTarget(msg, current) {
+  const p = msg?.type === "draft-phase-read" ? msg.phase : null;
+  return Number.isInteger(p) && p >= 1 && p <= 18 && p > current ? p : null;
+}
