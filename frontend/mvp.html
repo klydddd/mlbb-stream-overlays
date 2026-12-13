@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/mvp.css?v=5">
+    <title>MVP</title>
+</head>
+
+<!-- MVP screen (OBS browser source, 1920x1080). Layers bottom to top: hero art (right edge), 2.png,
+     1.png (header + stats card), name/stats/items, player photo, 3.png. js/mvp.js. -->
+<body>
+    <div class="stage" id="stage">
+        <img class="layer hero" id="mvp-hero" alt="">
+        <img class="layer" src="Assets/mvp-screen/2.png" alt="">
+        <img class="layer" src="Assets/mvp-screen/1.png" alt="">
+
+        <div class="mvp-name" id="mvp-name"></div>
+        <div class="stat kda"><div class="stat-label">KDA</div><div class="stat-value" id="mvp-kda"></div></div>
+        <div class="stat gpm"><div class="stat-label">GPM</div><div class="stat-value" id="mvp-gpm"></div></div>
+        <div class="items" id="mvp-items"></div>
+
+        <img class="photo" id="mvp-photo" alt="">
+        <img class="layer" src="Assets/mvp-screen/3.png" alt="">
+    </div>
+
+    <script type="module" src="js/mvp.js?v=3"></script>
+</body>
+
+</html>

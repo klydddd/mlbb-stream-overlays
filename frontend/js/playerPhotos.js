@@ -7,15 +7,18 @@ import { send } from "./websocketClient.js?v=2";
 import { removeBackground, hasTransparency, isModelLoaded } from "./bgRemoval.js?v=3";
 import { toast } from "./toast.js";
 import { keepOnReset } from "./keepOnReset.js";
+import { keepFullPhoto } from "./photoStore.js?v=1";
 
 const channel = new BroadcastChannel("team_channel");
 
 // Photos are downscaled before saving so 10 of them fit in localStorage
 // (~5MB shared with logos) and stay light over the WebSocket. 600px is still sharp
 // on the 170px-wide cards and the draft pick slots, and keeps decoding cheap in OBS.
-const MAX_HEIGHT = 600;
-const MAX_WIDTH = 600;
+const MAX_SIZE = 600;
 const WEBP_QUALITY = 0.85;
+// The MVP screen shows the photo ~1010 px tall: a full-size copy (bgRemoval's 1600 px cap) goes to
+// IndexedDB (js/photoStore.js) for it.
+const FULL_SIZE = 1600;
 
 function readFile(file) {
   return new Promise((resolve, reject) => {
@@ -26,11 +29,11 @@ function readFile(file) {
   });
 }
 
-function downscale(dataUrl) {
+function downscale(dataUrl, max = MAX_SIZE) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, MAX_WIDTH / img.width, MAX_HEIGHT / img.height);
+      const scale = Math.min(1, max / img.width, max / img.height);
       const w = Math.round(img.width * scale);
       const h = Math.round(img.height * scale);
       const canvas = document.createElement("canvas");
@@ -93,7 +96,10 @@ async function processUpload(slot, file, label) {
       }
     }
 
-    setPlayerPhoto(slot, await downscale(data));
+    const small = await downscale(data);
+    setPlayerPhoto(slot, small);
+    keepFullPhoto(small, await downscale(data, FULL_SIZE))
+      .catch((err) => console.warn("Full-size photo not kept (the MVP screen uses the 600 px one):", err));
   } catch (err) {
     setBusy(label, false);
     setStatus(label, null);

@@ -239,8 +239,9 @@ class Source:
 
 
 BLANK_HELP = (
-    "The capture came back as one flat colour, so the screen isn't really being captured.\n"
-    "On macOS this means the app running this script has no Screen Recording permission:\n"
+    "The capture came back as one flat colour.\n"
+    "First check the window really shows the game (not a black screen, or a video paused at its end).\n"
+    "If it does, on macOS the app running this script has no Screen Recording permission:\n"
     "  System Settings > Privacy & Security > Screen Recording > turn on your terminal app\n"
     "  (Terminal, iTerm, or Visual Studio Code if you run it from VS Code), then quit and reopen that app.\n"
     "Or work from a saved screenshot with --image shot.png."
@@ -582,7 +583,7 @@ class DryRelay:
 
 
 def room_url(room):
-    base = os.environ.get("WS_URL", "ws://localhost:8080/ws").rstrip("/")
+    base = (os.environ.get("WS_URL") or "ws://localhost:8080/ws").rstrip("/")  # the launcher exports "" for this Mac
     if not room:
         room = input("Room code, or paste the whole controller URL (Enter for a random one): ").strip()
     found = re.search(r"[?&]room=([^&#\s]+)", room)  # a pasted URL: keep just the code

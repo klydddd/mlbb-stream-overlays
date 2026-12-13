@@ -530,12 +530,23 @@ body {
     border-bottom: 1px solid #33383d;
 }
 
-.ui-toolbar > button {
+.ui-toolbar > button,
+.ui-toolbar > a {
     height: 26px;
     padding: 0 10px;
     background: #2c3034;
     border: 1px solid #40464c;
     box-shadow: none;
+}
+
+/* MVP link (js/mvpRoster.js), drawn like the toolbar buttons */
+.ui-toolbar > a {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    border-radius: 4px;
 }
 
 .ui-spacer {

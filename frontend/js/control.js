@@ -1,7 +1,7 @@
 import { send, onMessage } from "./websocketClient.js?v=2";
 // Must be the same URL everywhere: a second URL (?v=12 here, ?v=13 in a <script> tag) made the
 // browser run playerPhotos.js twice, doubling every photo slider and every upload.
-import { refreshPhotoThumbs } from "./playerPhotos.js?v=14";
+import { refreshPhotoThumbs } from "./playerPhotos.js?v=15";
 import { heroIsTaken, rejectTakenHero } from "./draftGuard.js?v=2";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 

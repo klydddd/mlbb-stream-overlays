@@ -17,6 +17,7 @@ OVERLAYS = [
     ("gameDisplay.html", "In-game HUD on its own (only if it has its own OBS scene)"),
     ("waiting.html", "Waiting / break screen"),
     ("cams.html", "Caster cams screen (cams, sponsors, next match)"),
+    ("mvp.html", "MVP screen (set from the MVP controller below)"),
 ]
 
 
@@ -54,6 +55,9 @@ def main():
         print(f"  {label}:")
         print(f"    {base}{page}?room={room}")
         print()
+    print("  MVP controller (a normal browser tab, any device on this network; not an OBS source):")
+    print(f"    {base}mvp-controller.html?room={room}")
+    print()
     return 0
 
 

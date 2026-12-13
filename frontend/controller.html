@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/controller.css?v=27">
+    <link rel="stylesheet" href="css/controller.css?v=28">
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <title>Control Panel</title>
 </head>
@@ -24,6 +24,8 @@
         <span class="ui-spacer"></span>
         <!-- js/obsWebsocket/reloadSources.js -->
         <span class="obs-status" id="obs-status" aria-live="polite"></span>
+        <!-- js/mvpRoster.js: the MVP screen's own controller, in this room -->
+        <a id="mvp-link" target="_blank" title="Open the MVP screen controller (mvp-controller.html) in this room">MVP</a>
         <button type="button" id="obs-reload" title="Refresh every browser source in OBS (OBS WebSocket)">RELOAD OBS</button>
         <button type="button" id="obs-settings-toggle" title="OBS WebSocket address and password">OBS SETTINGS</button>
         <button type="button" id="panels-collapse-all">COLLAPSE ALL</button>
@@ -648,7 +650,7 @@
         </section>
     </div>
 
-    <script type="module" src="js/control.js?v=19"></script>
+    <script type="module" src="js/control.js?v=20"></script>
     <script type="module" src="js/swap.js?v=3"></script>
     <script type="module" src="js/showLogo.js?v=3"></script>
     <script type="module" src="js/clear.js?v=2"></script>
@@ -662,6 +664,7 @@
     <script type="module" src="js/obsWebsocket/camSources.js?v=4"></script>
     <script type="module" src="js/waitingController.js?v=4"></script>
     <script type="module" src="js/timer.js?v=3"></script>
+    <script type="module" src="js/mvpRoster.js?v=2"></script>
     <script type="module" src="js/obsWebsocket/showDisplay.js?v=2"></script>
     <script src="js/panels.js?v=6"></script>
     <script type="module" src="js/obsWebsocket/reloadSources.js?v=6"></script>

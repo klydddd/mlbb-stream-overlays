@@ -1,0 +1,193 @@
+/* MVP controller (mvp-controller.html): dark, big touch targets for a tablet, team colours as in the overlays. */
+:root {
+    --blue: #87b9f5;
+    --orange: #f5a92b;
+    --bg: #1a1d20;
+    --card: #2c3034;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+body {
+    min-height: 100vh;
+    padding: 16px;
+    background: var(--bg);
+    color: #fff;
+    font-family: "Anton", sans-serif;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+h1 {
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: 0.02em;
+}
+
+.status {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--orange);
+}
+
+#back {
+    padding: 10px 18px;
+    background: var(--card);
+    border: 1px solid #40464c;
+    border-radius: 6px;
+    color: #fff;
+    font: 18px "Anton", sans-serif;
+    cursor: pointer;
+}
+
+.note {
+    min-height: 1.4em;
+    margin: 8px 0 16px;
+    font: 15px/1.4 system-ui, sans-serif;
+    color: #b8c0c8;
+}
+
+.grid {
+    display: grid;
+    gap: 16px;
+}
+
+.grid.step-1 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.grid.step-2,
+.grid.step-3 {
+    grid-template-columns: repeat(5, 1fr);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 140px;
+    padding: 12px;
+    background: var(--card);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.card.blue {
+    border-bottom-color: var(--blue);
+}
+
+.card.red {
+    border-bottom-color: var(--orange);
+}
+
+.step-1 .card {
+    min-height: 40vh;
+    justify-content: center;
+}
+
+.step-1 .card .label {
+    font-size: 48px;
+}
+
+.step-1 .card.blue {
+    background: #2a4a72;
+}
+
+.step-1 .card.red {
+    background: #7a5420;
+}
+
+.card img {
+    width: 100%;
+    aspect-ratio: 240 / 390;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 6px;
+}
+
+.step-2 .card img {
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.card .label {
+    font-size: 24px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.card .sub {
+    font: 600 13px system-ui, sans-serif;
+    color: #b8c0c8;
+}
+
+.card.chosen {
+    border-color: #fff;
+}
+
+.card:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* screen 3: player photo zoom / move */
+.photo-view {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: var(--card);
+    border-radius: 10px;
+}
+
+.photo-view[hidden] {
+    display: none;
+}
+
+.photo-view h2 {
+    font-weight: 400;
+    font-size: 20px;
+}
+
+.pv-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.pv-row input {
+    width: 220px;
+    accent-color: var(--blue);
+}
+
+.pv-row output {
+    min-width: 48px;
+    font: 600 14px system-ui, sans-serif;
+    color: #b8c0c8;
+}
+
+.photo-view button {
+    padding: 8px 16px;
+    background: #40464c;
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    font: 16px "Anton", sans-serif;
+    cursor: pointer;
+}

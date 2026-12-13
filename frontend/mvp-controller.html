@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/fonts.css?v=2">
+    <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
+    <link rel="stylesheet" href="css/mvpController.css?v=2">
+    <title>MVP Controller</title>
+</head>
+
+<!-- MVP screen controller (any device, same ?room= as controller.html), js/mvpController.js.
+     1 team -> 2 player -> 3 hero; picking the hero sets mvp.html. -->
+<body>
+    <header class="bar">
+        <button type="button" id="back" hidden>&larr; BACK</button>
+        <h1 id="title">MVP</h1>
+        <span class="status" id="status" aria-live="polite"></span>
+    </header>
+    <p class="note" id="note"></p>
+    <main class="grid" id="grid"></main>
+    <!-- screen 3: the player photo's zoom / move on the MVP screen (js/mvpController.js) -->
+    <section class="photo-view" id="photo-view" hidden><h2>PLAYER PHOTO</h2></section>
+
+    <script type="module" src="js/mvpController.js?v=3"></script>
+</body>
+
+</html>
