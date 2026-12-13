@@ -5,18 +5,13 @@
 //   teams = { blue: { name, logo }, red: { name, logo } }
 // Each render returns false (and leaves `root` empty) when the row has no final snapshot.
 import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=6";
-import { heroIcon, itemIcon } from "./iconManifest.js?v=1";
+import { itemIcon } from "./iconManifest.js?v=1";
+import { heroPick } from "./heroPickArt.js?v=1";
 
 const SIDES = ["blue", "red"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const teamName = (teams, side) => esc((teams?.[side]?.name || "").trim() || side);
 const num = (v) => (typeof v === "number" ? v : "");
-
-// The wiki icon of the hero the post-match reader recognised (backend/icon_match.py), or null.
-// Only slugs listed in iconManifest.js become a URL: rows are untrusted.
-export function heroArt(p) {
-  return heroIcon(p?.hero);
-}
 
 // Each slot: the recognised item's wiki icon, else the HUD crop, else empty.
 function itemsHtml(items, names) {
@@ -27,10 +22,14 @@ function itemsHtml(items, names) {
 
 function playerHtml(p) {
   const kda = [p.k, p.d, p.a].every((v) => typeof v === "number") ? `${p.k}/${p.d}/${p.a}` : "";
-  const portrait = heroArt(p) ?? cropUrl(p.portrait);
-  const hero = `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
+  // a recognised hero: its draft art with the name; otherwise the HUD crop in a circle
+  const pick = heroPick(p.hero);
+  const portrait = cropUrl(p.portrait);
+  const hero = pick
+    ? `<img class="pg-hero-art" src="${pick.img}" alt=""><span class="pg-hero-name">${esc(pick.name)}</span>`
+    : `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
   return `<div class="pg-player">
-    <div class="pg-hero">${hero}</div>
+    <div class="pg-hero${pick ? " art" : ""}">${hero}</div>
     <div class="pg-kda"><div class="pg-label">KDA</div><div class="pg-kda-v">${kda}</div></div>
     <div class="pg-earned"><div class="pg-label">GOLD EARNED</div><div class="pg-gold-v">${formatGold(p.gold)}</div>
       ${p.share == null ? "" : `<div class="pg-share">${p.share}% OF TEAM GOLD</div>`}</div>

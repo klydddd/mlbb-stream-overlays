@@ -328,6 +328,31 @@ body {
 
 .pg-players.red .pg-hero { clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
 
+/* a recognised hero: draft art filling the block, name on a team-colour fade at the bottom */
+.pg-hero.art { position: relative; }
+.pg-hero.art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--team) 0, transparent 46%);
+}
+.pg-hero-name {
+    position: absolute;
+    left: 10px;
+    right: 26px;
+    bottom: 6px;
+    z-index: 1;
+    font-family: var(--display);
+    font-size: 24px;
+    line-height: 1;
+    color: #fff;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.pg-players.red .pg-hero-name { left: 26px; right: 10px; text-align: right; }
+
 .pg-hero-art {
     width: 100%;
     height: 100%;

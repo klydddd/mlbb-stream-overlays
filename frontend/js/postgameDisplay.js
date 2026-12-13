@@ -12,7 +12,7 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import * as api from "./heroStatsApi.js?v=5";
-import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=7";
+import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=8";
 import { MOCK_TIMELINE } from "./mockPostgame.js?v=1";
 import { withPreview } from "./postgamePreview.js?v=2";
 
