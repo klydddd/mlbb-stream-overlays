@@ -1,6 +1,16 @@
+import json
+import os
 import unittest
 
-from draft_reader import BAN_SLOTS, DraftTracker, draft_message, parse_countdown
+import cv2
+
+from draft_reader import (BAN_SLOTS, PICK_SLOTS, ArtMatcher, DraftReader, DraftTracker, art_slug, draft_message, load_art,
+                          parse_countdown, read_bans, read_picks)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SAMPLES = os.path.join(HERE, "..", "draft_samples")
+ASSETS = os.path.join(HERE, "..", "..", "frontend", "Assets")
+HAVE_ICONS = os.path.isdir(os.path.join(ASSETS, "icons", "heroes"))
 
 NO_BANS = {slot: None for slot in BAN_SLOTS.values()}
 
@@ -81,6 +91,22 @@ class TrackerTest(unittest.TestCase):
         out = [self.feed(ban_1="masha") for _ in range(3)]
         self.assertEqual(out[-1], [("ban-1", "masha")])
 
+    def test_unread_bans_skipped(self):
+        # bans=None: the draft countdown isn't on screen, so bans weren't read; no streak, no empty timer
+        for _ in range(2):
+            self.feed(ban_1="masha")
+        self.t.feed(None, None, 1.0, None)
+        self.assertEqual(self.feed(ban_1="masha"), [("ban-1", "masha")])
+        self.t.feed(None, None, 20.0, None)
+        self.assertEqual(self.t.finals, {"ban-1": "masha"})
+
+    def test_draft_gone_forgets(self):
+        for _ in range(3):
+            self.feed(ban_1="masha")
+        self.t.feed(None, None, 10.0, None)
+        self.t.feed(None, None, 70.1, None)
+        self.assertEqual(self.t.finals, {})
+
     def test_messages_resend(self):
         for _ in range(3):
             self.feed(ban_1="masha")
@@ -89,6 +115,53 @@ class TrackerTest(unittest.TestCase):
         self.feed(29, "C")
         self.assertCountEqual(self.t.messages(), [draft_message("ban-1", "masha"), draft_message("pick-1", "hirara")])
         self.assertEqual(draft_message("pick-1", "hirara"), {"type": "draft-read", "slot": "pick-1", "hero": "hirara"})
+
+
+@unittest.skipUnless(HAVE_ICONS, "no hero icons (run fetch_icons.py)")
+class SamplesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import icon_match as im
+        from ingame_stats_bot import crop, load_templates, read_text
+
+        cls.heroes = im.IconMatcher(im.load_icons(os.path.join(ASSETS, "icons", "heroes")),
+                                    middle=im.PORTRAIT_MIDDLE, zooms=im.PORTRAIT_ZOOMS)
+        cls.art = ArtMatcher(load_art(os.path.join(ASSETS, "HeroPick")))
+        templates = load_templates()
+        cls.read_countdown = staticmethod(lambda c: parse_countdown(read_text(c, "min", templates)[0]))
+        cls.crop = staticmethod(crop)
+        with open(os.path.join(SAMPLES, "config.json")) as f:
+            cls.boxes = {k: {n: tuple(b) for n, b in v.items()} for k, v in json.load(f).items()}
+        with open(os.path.join(SAMPLES, "truth.json")) as f:
+            cls.truth = json.load(f)
+        cls.frames = {k: cv2.imread(os.path.join(SAMPLES, k)) for k in cls.truth}
+
+    def test_bans_match_truth(self):
+        for k, t in self.truth.items():
+            self.assertEqual(read_bans(self.frames[k], self.boxes[k], self.heroes), t["bans"], k)
+
+    def test_picks_match_truth(self):
+        for k, t in self.truth.items():
+            got = read_picks(self.frames[k], self.boxes[k], self.art, list(PICK_SLOTS.values()))
+            self.assertEqual(got, t["picks"], k)
+
+    def test_countdown(self):
+        for k in ("2.png", "3.png"):
+            c = self.crop(self.frames[k], self.boxes[k]["countdown"])
+            self.assertEqual(self.read_countdown(c), self.truth[k]["countdown"], k)
+
+    def test_reader_sends_steady_bans(self):
+        r = DraftReader(lambda frame: self.boxes["2.png"], self.heroes, self.art, self.read_countdown)
+        out = [r.feed(self.frames["2.png"], t) for t in (0.0, 0.1, 0.2, 0.3)]
+        want = [draft_message(s, h) for s, h in self.truth["2.png"]["bans"].items() if h]
+        self.assertCountEqual(out[2], want)
+        self.assertEqual(out[0] + out[1] + out[3], [])
+
+    def test_art_slug(self):
+        for stem, slug in (("change", "chang-e"), ("x.borg", "x-borg"), ("yuzhong", "yu-zhong"), ("luo_yi", "luo-yi")):
+            self.assertEqual(art_slug(stem), slug)
+        icons = {f[:-4] for f in os.listdir(os.path.join(ASSETS, "icons", "heroes"))}
+        self.assertLessEqual(set(load_art(os.path.join(ASSETS, "HeroPick"))), icons)
 
 
 if __name__ == "__main__":
