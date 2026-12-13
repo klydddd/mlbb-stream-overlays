@@ -75,6 +75,14 @@ class ReadTest(unittest.TestCase):
         out = pc.read(image_id, drawn)
         self.assertEqual(len(out["regions"]), 70)
 
+    def test_box_dragged_off_the_top_left_reads_nothing(self):
+        # a box wholly above / left of the image must not wrap around into the image (negative slicing)
+        image_id, _, _ = pc.store(sample_bytes("6.png"))
+        drawn = pc.drawn_boxes(config()["6.png"])
+        drawn["left"]["item-1"] = [-500, -500, 60, 60]
+        out = pc.read(image_id, drawn)
+        self.assertEqual(out["read"]["left-1"]["items"][0], "?")
+
     def test_store_keeps_newest_four(self):
         data = sample_bytes("4.png")
         ids = [pc.store(data)[0] for _ in range(5)]

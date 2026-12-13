@@ -123,7 +123,7 @@ def _unit(imgs):
 
 def _crop(frame, box):
     x, y, w, h = box
-    return frame[max(0, y):y + h, max(0, x):x + w]
+    return frame[max(0, y):max(0, y + h), max(0, x):max(0, x + w)]  # wholly off the frame -> empty, not wrapped
 
 
 def around(frame, box, pad=SEARCH):
@@ -132,7 +132,7 @@ def around(frame, box, pad=SEARCH):
     px, py = round(w * pad), round(h * pad)
     x0, y0, x1, y1 = x - px, y - py, x + w + px, y + h + py
     fh, fw = frame.shape[:2]
-    img = frame[max(0, y0):min(fh, y1), max(0, x0):min(fw, x1)]
+    img = frame[max(0, y0):max(0, min(fh, y1)), max(0, x0):max(0, min(fw, x1))]
     if img.size == 0:
         return img
     return cv2.copyMakeBorder(img, max(0, -y0), max(0, y1 - fh), max(0, -x0), max(0, x1 - fw), cv2.BORDER_REPLICATE)
