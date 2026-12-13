@@ -16,7 +16,7 @@ Workflow (run from backend/):
   1. python ingame_stats_bot.py calibrate   drag a box around each number
   2. python ingame_stats_bot.py run         read and send (add --debug to watch it work)
 Optional: `templates` labels extra real examples if some digit keeps reading as "unsure".
-Optional: `calibrate-draft` boxes the draft screen's bans, pick cards and countdown; `run` then fills the
+Optional: `calibrate-draft` boxes the draft screen's bans, countdown and pick banner; `run` then fills the
 controller's draft boxes ({"type": "draft-read", "slot": "pick-4", "hero": "atlas"}, draft_reader.py).
 
 Every mode accepts --image <screenshot.png> to work from a saved screenshot instead
@@ -877,24 +877,26 @@ def cmd_calibrate_draft(args):
     if looks_blank(frame):
         sys.exit(BLANK_HELP)
     print(f"\nCapturing the {source.describe()} ({frame.shape[1]}x{frame.shape[0]}).")
-    print("Have the draft screen on screen with some bans and picks showing, and the countdown (00:23).")
+    print("Have the draft screen on screen, best with a single pick's banner in the middle ('Hirara / Ceau Fortis').")
     print("Each step: first drag around a part of the screen to zoom in, then box each thing and press Enter.")
     print("Bans: box the round icon tightly. Red bans count from the RIGHT (red ban 1 is the rightmost).")
-    print("Pick cards: box only the face (not the flag, spell icon or name). Only the 1st and 5th are boxed.\n")
+    print("Pick banner: box the hero-name line (the upper one), WIDE: from about 1/3 to 2/3 of the screen,")
+    print("since the name drifts sideways. The two-pick banners' boxes are worked out from it.")
+    print("Countdown: where the white 00:23 timer shows, under the '... Team Pick' title.\n")
 
     win = "Calibrate draft"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
     boxes = {}
     steps = [("blue", "ban", "the BLUE bans (top left)", "blue ban 1 (leftmost)", "blue ban 5 (rightmost)"),
-             ("red", "ban", "the RED bans (top right)", "red ban 1 (RIGHTMOST)", "red ban 5 (leftmost)"),
-             ("blue", "pick", "the BLUE pick cards (left column)", "blue pick 1 card: the face only", "blue pick 5 card: the same part"),
-             ("red", "pick", "the RED pick cards (right column)", "red pick 1 card: the face only", "red pick 5 card: the same part")]
+             ("red", "ban", "the RED bans (top right)", "red ban 1 (RIGHTMOST)", "red ban 5 (leftmost)")]
     for side, kind, where, first_prompt, last_prompt in steps:
         area = zoom_area(win, frame, f"Drag around {where}, then Enter")
         first = box_in_area(win, *area, first_prompt, [])
         last = box_in_area(win, *area, last_prompt, [first])
         for i, row in enumerate(grid_rows({"x": first}, last, "x"), 1):
             boxes[f"{side}-{kind}-{i}"] = row["x"]
+    area = zoom_area(win, frame, "Drag around the middle of the screen (the pick banner), then Enter")
+    boxes["name-center"] = box_in_area(win, *area, "pick banner: the hero-name line, wide (1/3 to 2/3 of the screen)", [])
     area = zoom_area(win, frame, "Drag around the countdown at the top middle (00:23), then Enter")
     boxes["countdown"] = box_in_area(win, *area, "countdown: the white digits, with room on both sides", [])
     cv2.destroyWindow(win)
@@ -919,19 +921,21 @@ def cmd_calibrate_draft(args):
     cv2.destroyWindow(win)
 
 
-def draft_reader_for(cfg, templates):
-    """DraftReader for cmd_run, with matchers built once (or None without draft_regions/icons/art)."""
+def draft_reader_for(cfg, templates, ocr=None):
+    """DraftReader for cmd_run, with the ban matcher built once (or None without draft_regions, the pick
+    banner box or the hero icons). `ocr` (player_stats.NameOCR) is shared with the player reader if there is one."""
     import draft_reader as dr
     import icon_match as im
+    from player_stats import NameOCR
 
-    assets = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets")
-    heroes_dir, art_dir = os.path.join(assets, "icons", "heroes"), os.path.join(assets, "HeroPick")
-    if not cfg.get("draft_regions") or not os.path.isdir(heroes_dir) or not os.path.isdir(art_dir):
+    heroes_dir = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets", "icons", "heroes")
+    regions = cfg.get("draft_regions") or {}
+    if "name-center" not in regions or not os.path.isdir(heroes_dir):
         return None
     heroes = im.IconMatcher(im.load_icons(heroes_dir), middle=im.PORTRAIT_MIDDLE, zooms=im.PORTRAIT_ZOOMS)
-    regions = {**cfg, "regions": cfg["draft_regions"]}
+    regions = {**cfg, "regions": regions}
     return dr.DraftReader(lambda frame: {n: r["box"] for n, r in scaled_regions(regions, frame).items()},
-                          heroes, dr.ArtMatcher(dr.load_art(art_dir)),
+                          heroes, dr.hero_slugs(heroes_dir), ocr or NameOCR(),
                           lambda c: dr.parse_countdown(read_text(c, "min", templates)[0]))
 
 
@@ -1304,9 +1308,11 @@ def cmd_run(args):
     postgame = postgame_reader(cfg, players.ocr) if recorder else None
     if postgame:
         print("Reading the post-match screen after each game.")
-    draft = draft_reader_for(cfg, templates)
+    draft = draft_reader_for(cfg, templates, players.ocr if players else None)
     if draft:
         print("Reading the draft screen.")
+    elif cfg.get("draft_regions"):
+        print("Not reading the draft: run calibrate-draft again (the pick banner box is new).")
 
     def on_connect():  # an overlay may have reloaded while we were offline
         resend.set()
@@ -1432,7 +1438,7 @@ def main():
     common(sub.add_parser("calibrate", help="mark the 8 number boxes"))
     common(sub.add_parser("calibrate-players", help="mark the clock and every player's gold, KDA, portrait and items"))
     common(sub.add_parser("calibrate-postgame", help="mark every hero portrait and item slot on the post-match table"))
-    common(sub.add_parser("calibrate-draft", help="mark the draft screen's ban icons, pick cards and countdown"))
+    common(sub.add_parser("calibrate-draft", help="mark the draft screen's ban icons, pick banner and countdown"))
     p = sub.add_parser("templates", help="label example characters")
     common(p)
     p.add_argument("--all", action="store_true", help="also ask about characters that already match")

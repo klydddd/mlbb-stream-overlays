@@ -253,8 +253,8 @@ calibrate_draft() {
     echo "     countdown at the top (00:23)."
     echo "  2. Each step: first drag around a part of the screen to zoom in, press Enter,"
     echo "     then drag a box around the thing it names, press Enter."
-    echo "  3. Red bans count from the RIGHT. On pick cards box only the face, not the flag,"
-    echo "     spell icon or name. Only the 1st and 5th of each row are boxed."
+    echo "  3. Red bans count from the RIGHT. For picks, box the hero-name line of the banner"
+    echo "     in the middle (\"Hirara\"), wide: the name drifts sideways."
     echo "  4. Only the controller with THIS CONTROLLER RUNS OBS ticked fills its boxes."
     echo
     if (cd "$BACKEND" && "$VPY" ingame_stats_bot.py calibrate-draft); then
