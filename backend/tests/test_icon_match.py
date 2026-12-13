@@ -124,6 +124,18 @@ class AssignRowsTest(unittest.TestCase):
         for i, j in enumerate(red_order):
             self.assertEqual(got[f"red-{i + 1}"]["hero"], self.LEFT[j])
 
+    def test_fewer_recognised_heroes_than_portraits(self):
+        # a chat bubble hid two left heroes: only 3 recognised, and they belong to red-4, red-5, red-2
+        post = self.post()
+        red = {f"red-{r}": self.LEFT[r - 1] for r in range(1, 6)}
+        for row, hero in zip((1, 2, 3, 4, 5), (red["red-4"], red["red-5"], red["red-2"], None, None)):
+            post[f"left-{row}"]["hero"] = hero
+        portraits = {k: self.portrait(h) for k, h in red.items()}
+        portraits.update({f"blue-{r}": self.portrait(self.RIGHT[r - 1]) for r in range(1, 6)})
+        got = assign_rows(post, portraits, self.heroes)
+        self.assertEqual({k: v["hero"] for k, v in got.items() if k.startswith("red")},
+                         {"red-4": red["red-4"], "red-5": red["red-5"], "red-2": red["red-2"]})
+
     def test_without_portraits(self):
         self.assertEqual(assign_rows(self.post(), {}, self.heroes), {})
         self.assertEqual(assign_rows(self.post(), {"blue-1": None}, self.heroes), {})

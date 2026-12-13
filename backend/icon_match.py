@@ -178,9 +178,14 @@ def _best_rows(scores, game_keys, post_keys):
     import itertools
 
     best = (-1.0, {})
-    n = min(len(game_keys), len(post_keys))
-    for perm in itertools.permutations(post_keys, n):
-        pairs = {g: (p, scores[g][p]) for g, p in zip(game_keys, perm)}
+    # permute the longer list, so any subset of it can pair (a hidden post-match hero leaves
+    # fewer post rows than game rows, and they need not be the first game rows)
+    if len(game_keys) >= len(post_keys):
+        options = (zip(perm, post_keys) for perm in itertools.permutations(game_keys, len(post_keys)))
+    else:
+        options = (zip(game_keys, perm) for perm in itertools.permutations(post_keys, len(game_keys)))
+    for option in options:
+        pairs = {g: (p, scores[g][p]) for g, p in option}
         total = sum(v for _, v in pairs.values())
         if total > best[0]:
             best = (total, pairs)
