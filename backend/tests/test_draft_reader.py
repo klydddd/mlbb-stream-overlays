@@ -22,6 +22,7 @@ def bans(**reads):
 
 class ParseTest(unittest.TestCase):
     def test_parse_countdown(self):
+        self.assertIsNone(parse_countdown("04.09"))  # the in-game clock under the same box: longer than any draft timer
         self.assertEqual(parse_countdown("00.23"), 23)
         self.assertEqual(parse_countdown("01.00"), 60)
         self.assertEqual(parse_countdown("7"), 7)
@@ -32,17 +33,25 @@ class ParseTest(unittest.TestCase):
 class TrackerTest(unittest.TestCase):
     def setUp(self):
         self.calls = []
+        self.reads = {}  # frame label -> {pick id: slug} the fake read_picks returns for it
 
-        def read_picks(before, slots):
-            self.calls.append(before)
-            return {"pick-1": "hirara"} if before in ("B", "d") else {"pick-1": "atlas"}
+        def read_picks(frame, slots):
+            self.calls.append(frame)
+            return {k: v for k, v in self.reads.get(frame, {}).items() if k in slots}
 
         self.t = DraftTracker(read_picks)
         self.now = 0.0
 
-    def feed(self, countdown=None, before=None, **reads):
+    def feed(self, countdown=None, frame=None, **reads):
         self.now += 0.125
-        return self.t.feed(bans(**reads), countdown, self.now, before)
+        return self.t.feed(bans(**reads), countdown, self.now, frame)
+
+    def run_counts(self, seq):
+        """Feed (countdown, frame) pairs; returns every final made."""
+        out = []
+        for n, f in seq:
+            out += self.feed(n, f)
+        return out
 
     def test_ban_final_after_steady_reads(self):
         self.assertEqual(self.feed(ban_1="masha"), [])
@@ -56,22 +65,56 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.feed(ban_1="masha"), [("ban-1", "masha")])
 
     def test_pick_final_on_confirmed_jump(self):
-        self.assertEqual(self.feed(12, "X"), [])
-        self.assertEqual(self.feed(11, "A"), [])
-        self.assertEqual(self.feed(30, "B"), [])
-        self.assertEqual(self.feed(29, "C"), [("pick-1", "hirara")])
+        self.reads = {"A": {"pick-1": "hirara"}}
+        self.assertEqual(self.run_counts([(12, "X"), (11, "A"), (30, "B"), (30, "C")]), [])
+        self.assertEqual(self.feed(29, "D"), [("pick-1", "hirara")])
+        self.assertEqual(set(self.calls), {"A"})
+
+    def test_jump_needs_tick_down(self):
+        self.reads = {f: {"pick-1": "hirara"} for f in "XABCD"}
+        self.assertEqual(self.run_counts([(12, "X"), (11, "A"), (30, "B"), (30, "C"), (30, "D")]), [])
+        self.assertEqual(self.calls, [])
 
     def test_single_misread_jump_ignored(self):
-        for n, f in ((23, "a"), (28, "b"), (22, "c"), (21, "d")):
-            self.assertEqual(self.feed(n, f), [])
+        self.reads = {f: {"pick-1": "hirara"} for f in "abcd"}
+        self.assertEqual(self.run_counts([(23, "a"), (28, "b"), (22, "c"), (21, "d")]), [])
         self.assertEqual(self.calls, [])
-        self.assertEqual(self.t.finals, {})
+
+    def test_downward_misread_ignored(self):
+        # one low misread must not become the baseline that makes the real value look like a jump
+        self.reads = {f: {"pick-6": "kalea"} for f in "abcdef"}
+        self.assertEqual(self.run_counts([(24, "a"), (23, "b"), (13, "c"), (22, "d"), (22, "e"), (21, "f")]), [])
+        self.assertEqual(self.calls, [])
+
+    def test_consistent_misread_ignored(self):
+        # a digit misread for a whole second (23 as 28) never ticks down to 27
+        self.reads = {f: {"pick-6": "kalea"} for f in "abcdef"}
+        self.assertEqual(self.run_counts([(25, "a"), (24, "b"), (28, "c"), (28, "d"), (28, "e"), (22, "f")]), [])
+        self.assertEqual(self.calls, [])
 
     def test_unreadable_frames_skipped(self):
-        for n, f in ((5, "a"), (None, "b"), (None, "c"), (30, "d")):
-            self.assertEqual(self.feed(n, f), [])
-        self.assertEqual(self.feed(29, "e"), [("pick-1", "hirara")])
-        self.assertEqual(self.calls, ["d"])
+        # red last seconds unreadable: picks must agree on the last old-phase frame (b) and the one before the jump (d)
+        self.reads = {"b": {"pick-1": "hirara"}, "d": {"pick-1": "hirara"}}
+        out = self.run_counts([(6, "a"), (5, "b"), (None, "c"), (None, "d"), (30, "e"), (30, "f"), (29, "g")])
+        self.assertEqual(out, [("pick-1", "hirara")])
+        self.assertEqual(set(self.calls), {"b", "d"})
+
+    def test_hover_after_jump_refused(self):
+        # the frame before the first readable new value may already show the next player's hover (pick-6)
+        self.reads = {"b": {"pick-1": "hirara"}, "d": {"pick-1": "hirara", "pick-6": "kalea"}}
+        out = self.run_counts([(6, "a"), (5, "b"), (None, "c"), (None, "d"), (30, "e"), (29, "f")])
+        self.assertEqual(out, [("pick-1", "hirara")])
+
+    def test_changed_lock_waits_for_next_jump(self):
+        # hovered atlas while readable, locked hirara in the unreadable seconds: frames disagree -> not final
+        self.reads = {"b": {"pick-1": "atlas"}, "d": {"pick-1": "hirara"}}
+        self.assertEqual(self.run_counts([(6, "a"), (5, "b"), (None, "c"), (None, "d"), (30, "e"), (29, "f")]), [])
+        self.reads = {"j": {"pick-1": "hirara"}}
+        out = self.run_counts([(4, "h"), (3, "j"), (None, "k"), (30, "m"), (29, "n")])
+        self.assertEqual(out, [])  # j (old phase) says hirara, k (before the jump) has no read
+        self.reads = {"j2": {"pick-1": "hirara"}, "k2": {"pick-1": "hirara"}}
+        out = self.run_counts([(4, "h2"), (3, "j2"), (None, "k2"), (30, "m2"), (29, "n2")])
+        self.assertEqual(out, [("pick-1", "hirara")])
 
     def test_duplicate_hero_skipped(self):
         for _ in range(3):
@@ -110,9 +153,8 @@ class TrackerTest(unittest.TestCase):
     def test_messages_resend(self):
         for _ in range(3):
             self.feed(ban_1="masha")
-        self.feed(12, "A")
-        self.feed(30, "B")
-        self.feed(29, "C")
+        self.reads = {"A": {"pick-1": "hirara"}}
+        self.run_counts([(12, "X"), (11, "A"), (30, "B"), (29, "C")])
         self.assertCountEqual(self.t.messages(), [draft_message("ban-1", "masha"), draft_message("pick-1", "hirara")])
         self.assertEqual(draft_message("pick-1", "hirara"), {"type": "draft-read", "slot": "pick-1", "hero": "hirara"})
 

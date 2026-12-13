@@ -6,7 +6,8 @@ draft screen and decides when each one is locked in, so the controller can fill 
 
 Bans never show a hover (an empty ban is a "?" icon): a ban is final once its read is steady.
 Picks show the hovered hero, so a pick is final only when the countdown at the top jumps back up
-(a new phase started), read from the frame before the jump.
+(a new phase started), and only where the last old-phase frame and the frame before the jump agree.
+A countdown value counts only once it is seen ticking down by one, so a misread digit never fakes a jump.
 
 Bans match the wiki hero icons (icon_match.IconMatcher, like post-match portraits). Pick cards are a
 wider cut of the hero art, so they match the draft art Assets/HeroPick/*.png at several sizes instead;
@@ -28,6 +29,7 @@ PICK_SLOTS = {**{f"blue-pick-{i}": f"pick-{n}" for i, n in enumerate((1, 4, 5, 8
 
 STEADY_READS = 3      # same ban read this many frames in a row -> final
 RESET_JUMP = 2        # s: the countdown going up by more than this is a new phase
+COUNTDOWN_MAX = 90    # s: longer than any draft timer; the in-game clock under the same box reads more
 EMPTY_SECONDS = 3.0   # every ban empty this long -> a new draft: forget what was sent
 GONE_SECONDS = 60.0   # no draft on screen this long (the game started) -> forget it too
 
@@ -40,11 +42,13 @@ ART_SLUGS = {"change": "chang-e", "x.borg": "x-borg", "yuzhong": "yu-zhong"}  # 
 
 
 def parse_countdown(text):
-    """'00.23' (the colon reads as '.') -> 23, '01.00' -> 60; None when no or too many digits."""
+    """'00.23' (the colon reads as '.') -> 23, '01.00' -> 60; None when no or too many digits, or
+    more than COUNTDOWN_MAX (e.g. the in-game clock)."""
     d = "".join(c for c in text or "" if c.isdigit())
     if not d or len(d) > 4:
         return None
-    return int(d[:-2] or 0) * 60 + int(d[-2:]) if len(d) > 2 else int(d)
+    v = int(d[:-2] or 0) * 60 + int(d[-2:]) if len(d) > 2 else int(d)
+    return v if v <= COUNTDOWN_MAX else None
 
 
 def art_slug(stem):
@@ -106,8 +110,8 @@ def draft_message(slot, slug):
 
 
 class DraftTracker:
-    """Turns per-frame reads into finals. read_picks(before, [pick ids]) -> {pick id: slug or None}
-    reads the frame the caller passed as `before` with the frame that started a countdown jump."""
+    """Turns per-frame reads into finals. read_picks(frame, [pick ids]) -> {pick id: slug or None}
+    reads one of the frames passed to feed() (kept only while needed)."""
 
     def __init__(self, read_picks):
         self.read_picks = read_picks
@@ -115,15 +119,17 @@ class DraftTracker:
         self.streaks = {}        # ban id -> (slug, reads in a row)
         self.empty_since = None
         self.unread_since = None
-        self.last = None         # last accepted countdown
-        self.pending = None      # (value, before) of a jump waiting for a second higher read
+        self.last = None         # last confirmed countdown (seen ticking down by one)
+        self.run = None          # (value, frame before its first read): the value being read now
+        self.base = None         # the last frame whose countdown fit the current phase (not a jump)
+        self.prev = None
 
     def _final(self, slot, slug, out):
         if slug and slot not in self.finals and slug not in self.finals.values():
             self.finals[slot] = slug
             out.append((slot, slug))
 
-    def feed(self, bans, countdown, now, before):
+    def feed(self, bans, countdown, now, frame):
         """bans: {ban id: slug or None}, or None when they weren't read (no draft on screen)."""
         out = []
         if bans is None:
@@ -134,7 +140,8 @@ class DraftTracker:
         else:
             self.unread_since = None
             self._bans(bans, now, out)
-        self._countdown(countdown, before, out)
+        self._countdown(countdown, frame, out)
+        self.prev = frame
         return out
 
     def _bans(self, bans, now, out):
@@ -154,19 +161,33 @@ class DraftTracker:
             if slug and n >= STEADY_READS:
                 self._final(slot, slug, out)
 
-    def _countdown(self, countdown, before, out):
-        if countdown is not None:
-            if self.last is not None and countdown > self.last + RESET_JUMP:
-                if self.pending is None:
-                    self.pending = (countdown, before)
-                else:
-                    held = self.pending[1]
-                    self.pending, self.last = None, countdown
-                    open_picks = [p for p in PICK_SLOTS.values() if p not in self.finals]
-                    for slot, slug in self.read_picks(held, open_picks).items():
-                        self._final(slot, slug, out)
-            else:
-                self.pending, self.last = None, countdown
+    def _countdown(self, w, frame, out):
+        if w is None:
+            return
+        if self.run and w == self.run[0] - 1:  # ticked down: the run's value was real
+            self._confirmed(*self.run, out)
+        if not self.run or w != self.run[0]:
+            self.run = (w, self.prev)
+        if self.last is None or w <= self.last + RESET_JUMP:
+            self.base = frame
+
+    def _confirmed(self, value, before, out):
+        if self.last is not None and value > self.last + RESET_JUMP:
+            self._lock_picks(before, out)
+        self.last = value
+
+    def _lock_picks(self, before, out):
+        # before: may already show the next phase's hover; base: may show an old hover. Final only where both agree.
+        if before is None or self.base is None:
+            return
+        seen = self.read_picks(before, [p for p in PICK_SLOTS.values() if p not in self.finals])
+        seen = {slot: slug for slot, slug in seen.items() if slug}
+        if not seen:
+            return
+        old = seen if self.base is before else self.read_picks(self.base, list(seen))
+        for slot, slug in seen.items():
+            if old.get(slot) == slug:
+                self._final(slot, slug, out)
 
     def messages(self):
         return [draft_message(slot, slug) for slot, slug in self.finals.items()]
@@ -179,15 +200,13 @@ class DraftReader:
     def __init__(self, boxes, heroes, art, read_countdown):
         self.boxes, self.heroes, self.art, self.read_countdown = boxes, heroes, art, read_countdown
         self.tracker = DraftTracker(lambda frame, slots: read_picks(frame, self.boxes(frame), self.art, slots))
-        self.prev = None
 
     def feed(self, frame, now):
         b = self.boxes(frame)
         count = self.read_countdown(_crop(frame, b["countdown"]))
         # bans cost ~0.2 s a frame: only read them while the draft countdown is on screen
         bans = read_bans(frame, b, self.heroes) if count is not None else None
-        new = self.tracker.feed(bans, count, now, self.prev)
-        self.prev = frame
+        new = self.tracker.feed(bans, count, now, frame)
         return [draft_message(slot, slug) for slot, slug in new]
 
     def messages(self):
