@@ -1,6 +1,9 @@
 # server.py - FastAPI WebSocket relay server with Private Rooms
 import os
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import sys
+from fastapi import Body, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from typing import List, Dict
@@ -53,6 +56,57 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
 @app.get("/api/health")
 async def health_check():
     return {"status": "running", "active_rooms": len(rooms)}
+
+# Post-match check page (frontend/postgame-check.html): the real reader on boxes the operator draws.
+# postgame_check loads OpenCV on first use, so the relay still starts without it. Sync routes run in a
+# thread, so a read never holds up the WebSocket relay.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+@app.get("/api/postgame/samples")
+def postgame_samples():
+    import postgame_check as pc
+    return {"samples": pc.samples()}
+
+
+@app.get("/api/postgame/samples/{name}/boxes")
+def postgame_sample_boxes(name: str):
+    import postgame_check as pc
+    boxes = pc.sample_boxes(name)
+    if boxes is None:
+        raise HTTPException(404, "unknown sample")
+    return boxes
+
+
+@app.get("/api/postgame/samples/{name}")
+def postgame_sample(name: str):
+    import postgame_check as pc
+    path = pc.sample_path(name)
+    if path is None:
+        raise HTTPException(404, "unknown sample")
+    return FileResponse(path)
+
+
+@app.post("/api/postgame/image")
+async def postgame_image(request: Request):
+    import postgame_check as pc
+    data = await request.body()
+    try:
+        image_id, width, height = await run_in_threadpool(pc.store, data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"id": image_id, "width": width, "height": height}
+
+
+@app.post("/api/postgame/read")
+def postgame_read(body: dict = Body(...)):
+    import postgame_check as pc
+    try:
+        return pc.read(str(body.get("id")), body.get("boxes"))
+    except KeyError:
+        raise HTTPException(409, "image expired: upload it again")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 # Mount the frontend directory to serve static files (HTML, JS, CSS, Assets)
 # This MUST be added AFTER other routes so it doesn't override them.
