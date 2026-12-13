@@ -1,0 +1,293 @@
+{
+ "1.png": {
+  "left-1": {
+   "hero": "martis",
+   "items": {
+    "1": "warrior-boots",
+    "2": "hunter-strike",
+    "3": "blade-of-despair",
+    "4": "brute-force-breastplate",
+    "5": "queen-s-wings",
+    "6": "immortality"
+   }
+  },
+  "left-2": {
+   "hero": "zilong",
+   "items": {
+    "1": "rapid-boots",
+    "2": "windtalker",
+    "3": "haas-claws",
+    "4": "dagger",
+    "5": "dagger",
+    "6": "javelin"
+   }
+  },
+  "left-3": {
+   "hero": "miya",
+   "items": {
+    "1": "swift-boots",
+    "2": "rose-gold-meteor",
+    "3": "corrosion-scythe",
+    "4": "demon-hunter-sword",
+    "5": "golden-staff",
+    "6": null
+   }
+  },
+  "left-4": {
+   "hero": "odette",
+   "items": {
+    "1": "arcane-boots",
+    "2": "genius-wand",
+    "3": "blood-wings",
+    "4": "mystery-codex",
+    "5": "mystery-codex",
+    "6": "mystery-codex"
+   }
+  },
+  "left-5": {
+   "hero": "estes",
+   "items": {
+    "1": "demon-shoes",
+    "2": "flask-of-the-oasis",
+    "3": "fleeting-time",
+    "4": "dreadnaught-armor",
+    "5": "vitality-crystal",
+    "6": null
+   }
+  },
+  "right-1": {
+   "hero": "silvanna",
+   "items": {
+    "1": "feather-of-heaven",
+    "2": "warrior-boots",
+    "3": "genius-wand",
+    "4": "concentrated-energy",
+    "5": "hero-s-ring",
+    "6": "vitality-crystal"
+   }
+  },
+  "right-2": {
+   "hero": "selena",
+   "items": {
+    "1": "arcane-boots",
+    "2": "genius-wand",
+    "3": "lightning-truncheon",
+    "4": "mystery-codex",
+    "5": "mystery-codex",
+    "6": null
+   }
+  },
+  "right-3": {
+   "hero": "carmilla",
+   "items": {
+    "1": "tough-boots",
+    "2": "fleeting-time",
+    "3": "dominance-ice",
+    "4": "magic-resist-cloak",
+    "5": "vitality-crystal",
+    "6": "vitality-crystal"
+   }
+  },
+  "right-4": {
+   "hero": "aamon",
+   "items": {
+    "1": "arcane-boots",
+    "2": "genius-wand",
+    "3": "starlium-scythe",
+    "4": "power-crystal",
+    "5": "mystery-codex",
+    "6": "book-of-sages"
+   }
+  },
+  "right-5": {
+   "hero": "miya",
+   "items": {
+    "1": "swift-boots",
+    "2": "haas-claws",
+    "3": "windtalker",
+    "4": "berserker-s-fury",
+    "5": "legion-sword",
+    "6": "legion-sword"
+   }
+  }
+ },
+ "2.png": {
+  "left-1": {
+   "items": {
+    "2": "blade-of-the-heptaseas",
+    "4": "sea-halberd",
+    "5": "malefic-roar",
+    "6": null
+   }
+  },
+  "left-2": {
+   "items": {
+    "5": "legion-sword",
+    "6": null
+   }
+  },
+  "left-3": {
+   "hero": "pharsa",
+   "items": {
+    "4": "genius-wand",
+    "5": "magic-wand",
+    "6": "mystery-codex"
+   }
+  },
+  "left-4": {
+   "items": {
+    "6": null
+   }
+  },
+  "left-5": {
+   "hero": "estes"
+  },
+  "right-1": {
+   "hero": "layla",
+   "items": {
+    "1": "swift-boots",
+    "2": "windtalker",
+    "3": "sea-halberd",
+    "4": "haas-claws",
+    "5": "berserker-s-fury",
+    "6": "legion-sword"
+   }
+  },
+  "right-2": {
+   "hero": "belerick"
+  },
+  "right-3": {
+   "items": {
+    "1": "tough-boots",
+    "3": "hunter-strike",
+    "5": "legion-sword",
+    "6": "legion-sword"
+   }
+  },
+  "right-4": {
+   "hero": "lunox",
+   "items": {
+    "1": "demon-shoes",
+    "2": "sky-piercer",
+    "3": "glowing-wand",
+    "4": "divine-glaive",
+    "5": "holy-crystal",
+    "6": "mystery-codex"
+   }
+  },
+  "right-5": {
+   "hero": "martis",
+   "items": {
+    "6": null
+   }
+  }
+ },
+ "3.png": {
+  "left-1": {
+   "hero": "pharsa",
+   "items": {
+    "1": "arcane-boots",
+    "2": "clock-of-destiny",
+    "3": "lightning-truncheon",
+    "4": "holy-crystal",
+    "5": "divine-glaive",
+    "6": "blood-wings"
+   }
+  },
+  "left-2": {
+   "hero": "karina",
+   "items": {
+    "1": "arcane-boots",
+    "2": "starlium-scythe",
+    "3": "holy-crystal",
+    "4": "blood-wings",
+    "6": "blood-wings"
+   }
+  },
+  "left-3": {
+   "hero": "belerick",
+   "items": {
+    "1": "tough-boots",
+    "2": "cursed-helmet",
+    "3": "blade-armor",
+    "4": "dominance-ice",
+    "5": "valkyrie-s-shield",
+    "6": "guardian-helmet"
+   }
+  },
+  "left-4": {
+   "hero": "lesley",
+   "items": {
+    "1": "swift-boots",
+    "2": "berserker-s-fury",
+    "3": "endless-battle",
+    "4": "blade-of-despair",
+    "5": "sea-halberd",
+    "6": "blade-of-despair"
+   }
+  },
+  "left-5": {
+   "hero": "alucard",
+   "items": {
+    "1": "warrior-boots",
+    "2": "blade-armor",
+    "3": "haas-claws",
+    "4": "rose-gold-meteor",
+    "5": "genius-wand",
+    "6": "valkyrie-s-shield"
+   }
+  },
+  "right-1": {
+   "hero": "zhask",
+   "items": {
+    "1": "demon-shoes",
+    "2": "feather-of-heaven",
+    "3": "genius-wand",
+    "4": "windtalker",
+    "5": "holy-crystal",
+    "6": "divine-glaive"
+   }
+  },
+  "right-2": {
+   "hero": "saber",
+   "items": {
+    "1": "magic-shoes",
+    "2": "hunter-strike",
+    "3": "haas-claws",
+    "4": "malefic-roar",
+    "5": "blade-of-despair",
+    "6": "great-dragon-spear"
+   }
+  },
+  "right-3": {
+   "items": {
+    "1": "demon-shoes",
+    "2": "berserker-s-fury",
+    "3": "windtalker",
+    "4": "haas-claws",
+    "5": "blade-of-despair",
+    "6": "immortality"
+   }
+  },
+  "right-4": {
+   "hero": "fredrinn",
+   "items": {
+    "2": "dominance-ice",
+    "3": "valkyrie-s-shield",
+    "4": "immortality",
+    "5": "thunder-belt",
+    "6": "silence-robe"
+   }
+  },
+  "right-5": {
+   "items": {
+    "1": "arcane-boots",
+    "2": "clock-of-destiny",
+    "3": "lightning-truncheon",
+    "4": "divine-glaive",
+    "5": "blood-wings",
+    "6": "holy-crystal"
+   }
+  }
+ }
+}
