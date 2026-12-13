@@ -5,7 +5,9 @@ const KEYS = new Set(["blue", "red"].flatMap((s) => [1, 2, 3, 4, 5].map((r) => `
 const slot = (v) => v === null || typeof v === "string";
 
 export function withPreview(row, players) {
-  if (!row?.final || !players || typeof players !== "object") return row;
+  if (!players || typeof players !== "object") return row;
+  // no recorded game (or no final snapshot yet): the preview alone, gold / K/D/A blank
+  if (!row?.final) row = { ...(row || {}), final: { players: {}, teams: { blue: {}, red: {} } } };
   const merged = { ...(row.final.players || {}) };
   for (const [key, p] of Object.entries(players)) {
     if (!KEYS.has(key) || !p || typeof p !== "object") continue;

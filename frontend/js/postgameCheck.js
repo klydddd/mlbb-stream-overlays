@@ -1,6 +1,8 @@
 // Post-match check page: draw the boxes calibrate-postgame asks for on a screenshot and see what the real
 // reader (backend/postgame_check.py via the relay's /api/postgame routes) makes of them. Check only.
 import { heroIcon, itemIcon } from "./iconManifest.js?v=1";
+import { send } from "./websocketClient.js?v=2";
+import * as api from "./heroStatsApi.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const HALVES = ["left", "right"];
@@ -95,6 +97,7 @@ function renderStep() {
         el.append(e);
     }
     $("pc-undo").disabled = !history.length;
+    $("pc-send-btn").disabled = !file || !!step || busy || !result;
     $("pc-clear").disabled = !STEPS.some(([h, p]) => drawn[h][p]);
 }
 
@@ -383,6 +386,68 @@ $("pc-clear").addEventListener("click", () => {
 
 $("pc-zoom").addEventListener("change", applyZoom);
 new ResizeObserver(() => $("pc-zoom").value === "fit" && applyZoom()).observe(stage);
+
+// ---------- preview on the summary page (postgame.html, same room): nothing is saved ----------
+const room = new URLSearchParams(location.search).get("room"); // websocketClient made one if missing
+const channel = new BroadcastChannel("team_channel");
+$("pc-room").replaceChildren("Room ", Object.assign(document.createElement("b"), { textContent: room || "?" }));
+
+function sendPreview(players, gameId) {
+    const msg = { type: "postgame-preview", players, gameId: gameId || null, at: Date.now() };
+    channel.postMessage(msg);
+    return send(msg);
+}
+
+function sent(text, ok) {
+    $("pc-sent").textContent = text;
+    $("pc-sent").classList.toggle("ok", ok);
+}
+
+// the read in the table's order: left half -> blue rows (right -> blue with Swap sides)
+function tableOrder(read) {
+    const [blue, red] = $("pc-swap").checked ? ["right", "left"] : ["left", "right"];
+    const out = {};
+    for (let r = 1; r <= 5; r++) {
+        for (const [side, half] of [["blue", blue], ["red", red]]) {
+            const v = read[`${half}-${r}`];
+            out[`${side}-${r}`] = { hero: v.hero, itemNames: v.items };
+        }
+    }
+    return out;
+}
+
+$("pc-send-btn").addEventListener("click", async () => {
+    if (!result || nextStep()) return;
+    const read = result.read;
+    let players = {}, game = null, why = "no recorded game";
+    try {
+        const id = await api.getActiveTournamentId();
+        game = id ? await api.latestTimeline(id) : null;
+        const portraits = Object.fromEntries(Object.entries(game?.final?.players || {}).map(([k, p]) => [k, p?.portrait]));
+        if (Object.keys(portraits).length) {
+            const res = await fetch("/api/postgame/pair", {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read, portraits }),
+            });
+            if (!res.ok) throw new Error(await detail(res));
+            players = (await res.json()).players || {};
+            why = "nothing paired with the latest game";
+        }
+    } catch (e) {
+        why = "the recorded game couldn't be loaded";
+        console.warn("[postgame-check] pairing", e);
+    }
+    const paired = Object.keys(players).length;
+    if (!paired) players = tableOrder(read);
+    const relay = sendPreview(players, paired ? game?.id : null);
+    sent(paired ? `Sent: ${paired} rows paired with the latest recorded game.`
+        : `Sent in table order (${why}).`, true);
+    if (!relay) sent(`${$("pc-sent").textContent} Relay not connected: only summary tabs in this browser got it.`, false);
+});
+
+$("pc-unsend").addEventListener("click", () => {
+    sendPreview(null);
+    sent("Preview cleared: the summary shows the saved game again.", true);
+});
 
 (async () => {
     try {

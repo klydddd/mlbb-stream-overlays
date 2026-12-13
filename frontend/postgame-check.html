@@ -7,7 +7,7 @@
     <link rel="icon" href="Assets/favico/favicon_io/android-chrome-512x512.png">
     <link rel="stylesheet" href="css/fonts.css?v=2">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/postgameCheck.css?v=1">
+    <link rel="stylesheet" href="css/postgameCheck.css?v=2">
     <title>Post-match check</title>
 </head>
 
@@ -31,6 +31,14 @@
             <option value="3">300%</option>
         </select>
         <div class="pc-score" id="pc-score">No read yet</div>
+        <div class="pc-send">
+            <span class="pc-room" id="pc-room"></span>
+            <label class="pc-swap" title="Only used when the read can't be paired with the recorded game">
+                <input type="checkbox" id="pc-swap"> Swap sides</label>
+            <button id="pc-send-btn" class="pc-btn" disabled>Send to summary</button>
+            <button id="pc-unsend" class="pc-btn">Clear preview</button>
+            <span class="pc-sent" id="pc-sent">Preview only: nothing is saved.</span>
+        </div>
     </header>
 
     <div class="pc-step" id="pc-step">Open a post-match screenshot or pick a sample.</div>
@@ -49,7 +57,7 @@
         </aside>
     </main>
 
-    <script type="module" src="js/postgameCheck.js?v=1"></script>
+    <script type="module" src="js/postgameCheck.js?v=2"></script>
 </body>
 
 </html>

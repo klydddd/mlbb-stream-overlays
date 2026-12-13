@@ -47,10 +47,19 @@ test("a null hero (not sure) is previewed as unsure", () => {
   assert.equal(out.final.players["blue-1"].hero, null);
 });
 
-test("no row, no final or no preview: unchanged", () => {
-  assert.equal(withPreview(null, { "blue-1": { hero: "masha", itemNames: items } }), null);
+test("no recorded game: the preview alone, numbers blank", () => {
+  for (const empty of [null, { id: "g2" }]) {
+    const out = withPreview(empty, { "blue-1": { hero: "masha", itemNames: items } });
+    assert.equal(out.final.players["blue-1"].hero, "masha");
+    assert.equal(out.final.players["blue-1"].gold, undefined);
+    assert.deepEqual(out.final.teams, { blue: {}, red: {} });
+  }
+});
+
+test("no preview: unchanged", () => {
+  assert.equal(withPreview(null, null), null);
   const noFinal = { id: "g2" };
-  assert.equal(withPreview(noFinal, { "blue-1": { hero: "masha", itemNames: items } }), noFinal);
+  assert.equal(withPreview(noFinal, null), noFinal);
   const r = row();
   assert.equal(withPreview(r, null), r);
   assert.equal(withPreview(r, "junk"), r);

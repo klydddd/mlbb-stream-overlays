@@ -15,6 +15,13 @@ body { background: #1b1f27; color: #e5e7eb; font: 15px/1.45 Roboto, Arial, sans-
 .pc-score { margin-left: auto; font: 400 22px "Anton", sans-serif; letter-spacing: .5px; color: #9ca3af; }
 .pc-score b { font-weight: 400; color: #7be495; }
 .pc-score.bad b { color: #ff9a3c; }
+.pc-send { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pc-room { font-weight: 700; color: #9ca3af; }
+.pc-room b { color: #a0d2ff; }
+.pc-swap { display: flex; align-items: center; gap: 6px; font-weight: 700; min-height: 40px; cursor: pointer; }
+.pc-swap input { width: 18px; height: 18px; }
+.pc-sent { color: #9ca3af; font-size: 14px; }
+.pc-sent.ok { color: #7be495; }
 
 .pc-step { padding: 8px 20px; background: #232936; font-weight: 700; color: #a0d2ff; }
 .pc-step.done { color: #7be495; }
