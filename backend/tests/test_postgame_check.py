@@ -90,5 +90,38 @@ class ReadTest(unittest.TestCase):
             pc.read(ids[0], pc.drawn_boxes(config()["4.png"]))
 
 
+
+class PairTest(unittest.TestCase):
+    def test_pair_with_crops_of_the_same_screenshot(self):
+        import base64
+        import cv2
+        regions = config()["6.png"]
+        image_id, _, _ = pc.store(sample_bytes("6.png"))
+        read = pc.read(image_id, pc.drawn_boxes(regions))["read"]
+        frame = cv2.imread(os.path.join(SAMPLES, "6.png"))
+
+        def url(key):
+            x, y, w, h = regions[f"{key}-portrait"]
+            ok, png = cv2.imencode(".png", frame[y:y + h, x:x + w])
+            return "data:image/png;base64," + base64.b64encode(png.tobytes()).decode()
+        portraits = {f"{side}-{r}": url(f"{half}-{r}") for side, half in (("blue", "left"), ("red", "right")) for r in range(1, 6)}
+        players = pc.pair(read, portraits)
+        self.assertEqual(len(players), 10)
+        for side, half in (("blue", "left"), ("red", "right")):
+            for r in range(1, 6):
+                self.assertEqual(players[f"{side}-{r}"]["hero"], read[f"{half}-{r}"]["hero"])
+                self.assertEqual(players[f"{side}-{r}"]["itemNames"], read[f"{half}-{r}"]["items"])
+
+    def test_pair_skips_bad_portraits(self):
+        image_id, _, _ = pc.store(sample_bytes("6.png"))
+        read = pc.read(image_id, pc.drawn_boxes(config()["6.png"]))["read"]
+        self.assertEqual(pc.pair(read, {"blue-1": "nope", "red-2": 5}), {})
+
+    def test_pair_rejects_bad_read(self):
+        for bad in ({"left-1": 3}, None, {"left-1": {"hero": "x", "items": [1, 2]}}):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                pc.pair(bad, {})
+
+
 if __name__ == "__main__":
     unittest.main()

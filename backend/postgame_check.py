@@ -120,3 +120,28 @@ def read(image_id, drawn):
     result = im.read_frame(frame, regions, heroes, items)
     answered = sum((v["hero"] is not None) + sum(i != im.UNKNOWN for i in v["items"]) for v in result.values())
     return {"regions": regions, "read": result, "score": {"answered": answered, "slots": 7 * len(result)}}
+
+
+def _read_shape(read):
+    # the check page's read: {"left-1": {"hero": slug|None, "items": [slug | None | "?"] * 6}, ...}
+    ok_slot = lambda v: v is None or isinstance(v, str)
+    keys = [f"{h}-{r}" for h in HALVES for r in range(1, 6)]
+    if not isinstance(read, dict) or not all(
+            isinstance(read.get(k), dict) and ok_slot(read[k].get("hero")) and isinstance(read[k].get("items"), list)
+            and len(read[k]["items"]) == 6 and all(ok_slot(i) for i in read[k]["items"]) for k in keys):
+        raise ValueError("read must be the 10 rows the check page got back")
+    return {k: {"hero": read[k]["hero"], "items": list(read[k]["items"])} for k in keys}
+
+
+def pair(read, portraits):
+    """Pair a check-page read with a recorded game's rows like the bot (icon_match.assign_rows):
+    portraits {"blue-1": data URL} -> {"blue-3": {"hero", "itemNames"}}. Bad portraits are skipped."""
+    import icon_match as im
+
+    post = _read_shape(read)
+    crops = {}
+    for key, url in (portraits or {}).items() if isinstance(portraits, dict) else ():
+        if key in {f"{s}-{r}" for s in ("blue", "red") for r in range(1, 6)}:
+            crops[key] = im.crop_from_data_url(url)
+    heroes, _ = _get_matchers()
+    return im.assign_rows(post, crops, heroes)

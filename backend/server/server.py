@@ -108,6 +108,16 @@ def postgame_read(body: dict = Body(...)):
     except ValueError as e:
         raise HTTPException(400, str(e))
 
+
+@app.post("/api/postgame/pair")
+def postgame_pair(body: dict = Body(...)):
+    """A check-page read paired with a recorded game's rows (the bot's assign_rows), for the summary preview."""
+    import postgame_check as pc
+    try:
+        return {"players": pc.pair(body.get("read"), body.get("portraits"))}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
 # Mount the frontend directory to serve static files (HTML, JS, CSS, Assets)
 # This MUST be added AFTER other routes so it doesn't override them.
 frontend_path = os.path.join(os.path.dirname(__file__), "..", "..", "frontend")
