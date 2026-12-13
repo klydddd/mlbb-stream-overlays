@@ -808,6 +808,94 @@ def cmd_calibrate_players(args):
     cv2.destroyWindow(win)
 
 
+def cmd_calibrate_postgame(args):
+    from icon_match import HALVES
+    from player_stats import ITEM_SLOTS, grid_rows
+
+    cfg = load_config()
+    window = args.window or cfg.get("window") or (None if args.image else pick_window())
+    source = Source(args.image, window)
+    frame = source.grab()
+    if frame is None:
+        sys.exit(f"Could not capture the {source.describe()}.")
+    if looks_blank(frame):
+        sys.exit(BLANK_HELP)
+    print(f"\nCapturing the {source.describe()} ({frame.shape[1]}x{frame.shape[0]}).")
+    print("Have the post-match table (after VICTORY / DEFEAT, all 10 players) on screen before you start.")
+    print("Each step: first drag around one half of the table to zoom in, then box each thing and press Enter.")
+    print("Box each round hero portrait and item slot tightly. Only row 1 and row 5 are boxed.\n")
+
+    win = "Calibrate post-match"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    boxes = {}
+    for half in HALVES:
+        area = zoom_area(win, frame, f"Drag around the {half.upper()} half of the post-match table, then Enter")
+        first = {}
+        for part in ["portrait"] + [f"item-{i}" for i in range(1, ITEM_SLOTS + 1)]:
+            first[part] = box_in_area(win, *area, f"{half} row 1 {part}", list(first.values()))
+        last = box_in_area(win, *area, f"{half} row 5 (last row) portrait", list(first.values()))
+        for r, row in enumerate(grid_rows(first, last, "portrait"), 1):
+            boxes.update({f"{half}-{r}-{part}": b for part, b in row.items()})
+    cv2.destroyWindow(win)
+
+    # one frame_size for every region set: store these boxes in the top bar's calibration pixels
+    fw, fh = cfg.setdefault("frame_size", [frame.shape[1], frame.shape[0]])
+    sx, sy = fw / frame.shape[1], fh / frame.shape[0]
+    cfg.setdefault("window", window)
+    cfg["postgame_regions"] = {name: {"box": [round(x * sx), round(y * sy), max(1, round(w * sx)), max(1, round(h * sy))]}
+                               for name, (x, y, w, h) in boxes.items()}
+    save_config(cfg)
+    print(f"Saved {len(boxes)} post-match boxes.")
+
+    view = frame.copy()
+    for x, y, w, h in boxes.values():
+        cv2.rectangle(view, (x, y), (x + w, y + h), (255, 200, 0), 1)
+    win = "All post-match boxes (any key to close)"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    fit_window(win, view.shape[1], view.shape[0])
+    cv2.imshow(win, view)
+    cv2.waitKey(0)
+    cv2.destroyWindow(win)
+
+
+def postgame_reader(cfg):
+    """PostgameReader for cmd_run, with matchers built once (or None without postgame_regions/icons)."""
+    import icon_match as im
+
+    icons = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets", "icons")
+    if not cfg.get("postgame_regions") or not os.path.isdir(os.path.join(icons, "heroes")):
+        return None
+    heroes = im.IconMatcher(im.load_icons(os.path.join(icons, "heroes")))
+    items = im.IconMatcher(im.load_icons(os.path.join(icons, "items")))
+
+    def regions(frame):
+        return {n: r["box"] for n, r in scaled_regions({**cfg, "regions": cfg["postgame_regions"]}, frame).items()}
+
+    def check(frame):
+        reg = regions(frame)
+        found = sum(1 for h in im.HALVES for r in range(1, 6) if heroes.match(crop(frame, reg[f"{h}-{r}-portrait"]))[0])
+        return found >= im.SCREEN_MIN_HEROES
+
+    reader = im.PostgameReader(check, lambda frame: im.read_frame(frame, regions(frame), heroes, items))
+    reader.heroes, reader.regions = heroes, regions
+    return reader
+
+
+def attach_postgame(recorder, reader, result):
+    """Pair the post-match read with the recorded game's rows and add it to the game (game_recorder)."""
+    from icon_match import assign_rows, crop_from_data_url
+
+    if recorder.game is not None:  # not ended yet: pair with the live crops, attached at the end
+        urls = {k[:-len("-portrait")]: v for k, v in recorder.last_crops.items() if k.endswith("-portrait")}
+    else:
+        urls = recorder.last_final_portraits()
+    by_row = assign_rows(result, {k: crop_from_data_url(u) for k, u in urls.items()}, reader.heroes)
+    outcome = recorder.attach_postgame(by_row) if by_row else "not paired"
+    heroes = sum(1 for v in by_row.values() if v.get("hero"))
+    items = sum(1 for v in by_row.values() for i in v.get("itemNames", []) if i not in (None, "?"))
+    print(f"{time.strftime('%H:%M:%S')}  Post-match screen read: {heroes} heroes, {items} items ({outcome})")
+
+
 # ============================================================
 # Mode: templates
 # ============================================================
@@ -1116,7 +1204,8 @@ def cmd_run(args):
             from supabase_client import Uploader, active_tournament_id
 
             os.makedirs(args.log_dir, exist_ok=True)
-            uploader = Uploader(args.log_dir)
+            # a finished game (or its post-match icons) is in Supabase: postgame.html reloads it
+            uploader = Uploader(args.log_dir, on_sent=lambda row: relay.send({"type": "tournament-stats-changed"}))
             active = {"id": None}
 
             def poll_tournament():  # off the read loop: Supabase can take seconds, or be down
@@ -1130,6 +1219,9 @@ def cmd_run(args):
                 print(f"Uploaded {sent} game(s) recorded earlier.")
         recorder = GameRecorder(args.log_dir, uploader, tournament_fn)
         print(f"Recording games to {args.log_dir}" + ("" if uploader else " (not uploading: --dry-run)"))
+    postgame = postgame_reader(cfg) if recorder else None
+    if postgame:
+        print("Reading the post-match screen after each game.")
     def on_connect():  # an overlay may have reloaded while we were offline
         resend.set()
         if players:
@@ -1175,6 +1267,10 @@ def cmd_run(args):
                 elif event == "ended":
                     m, sec = divmod(recorder.last_clock or 0, 60)
                     print(f"{time.strftime('%H:%M:%S')}  Game ended ({m:02d}:{sec:02d})")
+                if postgame:
+                    result = postgame.feed(frame, clock, time.time())
+                    if result is not None:
+                        attach_postgame(recorder, postgame, result)
 
             now = time.time()
             if players:
@@ -1191,6 +1287,8 @@ def cmd_run(args):
                     shown_regions = {**regions, **players.number_regions}
                     shown_trackers = {**trackers, **players.debug_values()}
                     icons = [r["box"] for n, r in players.regions.items() if n in players.crops]
+                    if postgame and players.clock_read is None:
+                        icons += list(postgame.regions(frame).values())
                 cv2.imshow("In-game stats reader", draw_debug(frame, shown_regions, reads, shown_trackers, icons))
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
@@ -1235,6 +1333,7 @@ def main():
 
     common(sub.add_parser("calibrate", help="mark the 8 number boxes"))
     common(sub.add_parser("calibrate-players", help="mark the clock and every player's gold, KDA, portrait and items"))
+    common(sub.add_parser("calibrate-postgame", help="mark every hero portrait and item slot on the post-match table"))
     p = sub.add_parser("templates", help="label example characters")
     common(p)
     p.add_argument("--all", action="store_true", help="also ask about characters that already match")
@@ -1248,7 +1347,7 @@ def main():
                    help="where each game's JSON/CSV timeline is written (default backend/game_logs)")
 
     args = parser.parse_args()
-    {"calibrate": cmd_calibrate, "calibrate-players": cmd_calibrate_players,
+    {"calibrate": cmd_calibrate, "calibrate-players": cmd_calibrate_players, "calibrate-postgame": cmd_calibrate_postgame,
      "templates": cmd_templates, "run": cmd_run}[args.mode](args)
 
 

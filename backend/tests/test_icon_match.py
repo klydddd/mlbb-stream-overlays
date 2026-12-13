@@ -5,7 +5,7 @@ import unittest
 import cv2
 import numpy as np
 
-from icon_match import HALVES, IconMatcher, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
+from icon_match import HALVES, IconMatcher, PostgameReader, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
 from player_stats import icon_crop, to_data_url
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -127,6 +127,51 @@ class AssignRowsTest(unittest.TestCase):
     def test_without_portraits(self):
         self.assertEqual(assign_rows(self.post(), {}, self.heroes), {})
         self.assertEqual(assign_rows(self.post(), {"blue-1": None}, self.heroes), {})
+
+
+class PostgameReaderTest(unittest.TestCase):
+    def setUp(self):
+        self.up = True
+        self.reads = 0
+
+        def read(_frame):
+            self.reads += 1
+            return blank_read("a" if self.up else None, ["x"] + [None] * 5)
+        self.pg = PostgameReader(check=lambda _f: self.up, read=read)
+
+    def run_for(self, start, seconds, clock=None, step=0.25):
+        out, t = [], start
+        while t < start + seconds:
+            r = self.pg.feed(None, clock, t)
+            if r is not None:
+                out.append((t, r))
+            t += step
+        return out
+
+    def test_reads_twenty_seconds_then_returns_once(self):
+        got = self.run_for(0, 40)
+        self.assertEqual(len(got), 1)
+        t, res = got[0]
+        self.assertGreaterEqual(t, 20)
+        self.assertLess(t, 22)
+        self.assertEqual(res["left-1"], {"hero": "a", "items": ["x"] + [None] * 5})
+        self.assertLessEqual(self.reads, 22)  # at most one full read a second
+
+    def test_idle_while_a_clock_is_read(self):
+        self.assertEqual(self.run_for(0, 30, clock=300), [])
+        self.assertEqual(self.reads, 0)
+
+    def test_screen_gone_early_returns_what_it_read(self):
+        self.run_for(0, 4)
+        self.up = False
+        got = self.run_for(4, 10)
+        self.assertEqual(len(got), 1)
+        self.assertLess(got[0][0], 8)
+
+    def test_new_game_rearms(self):
+        self.assertEqual(len(self.run_for(0, 25)), 1)
+        self.run_for(25, 2, clock=10)
+        self.assertEqual(len(self.run_for(27, 25)), 1)
 
 
 if __name__ == "__main__":

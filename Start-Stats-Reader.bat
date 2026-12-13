@@ -67,7 +67,8 @@ echo   2  Start reading stats
 echo   3  Start reading stats with a preview window - to check it works
 echo   4  Start the overlay server and show the OBS links  (no stats reader)
 echo   5  Set up the player boxes  - for the gold board, item check and post-game
-echo   6  Quit
+echo   6  Set up the post-match boxes  - sharp hero and item icons on the post-game summary
+echo   7  Quit
 echo.
 set "CHOICE="
 set /p "CHOICE=  Type a number and press Enter: "
@@ -76,7 +77,34 @@ if "%CHOICE%"=="2" goto :run
 if "%CHOICE%"=="3" goto :run_debug
 if "%CHOICE%"=="4" goto :serve_only
 if "%CHOICE%"=="5" goto :calibrate_players
-if "%CHOICE%"=="6" exit /b 0
+if "%CHOICE%"=="6" goto :calibrate_postgame
+if "%CHOICE%"=="7" exit /b 0
+goto :menu
+
+:calibrate_postgame
+cls
+echo.
+echo  SET UP THE POST-MATCH BOXES  (sharp icons on the post-game summary)
+echo  ---------------------------------------------------------------------
+echo  1. Have the post-match table on screen: the list of all 10 players with
+echo     their items, after VICTORY / DEFEAT.
+echo  2. The same window as "Set up the boxes" is used ^(or pick it from the list^).
+echo  3. Each step: first drag around one half of the table to zoom in, press Enter,
+echo     then drag a tight box around each round portrait or item it names, press Enter.
+echo  4. Only row 1 and row 5 are boxed; rows 2 to 4 are filled in between them.
+echo.
+pushd "%BACKEND%"
+"%VPY%" ingame_stats_bot.py calibrate-postgame
+set "RESULT=%ERRORLEVEL%"
+popd
+echo.
+if "%RESULT%"=="0" (
+    echo  Post-match boxes saved. The reader now reads that screen after each game.
+) else (
+    echo  Setup did not finish. Read the message above, then try again.
+)
+echo.
+pause
 goto :menu
 
 :calibrate_players

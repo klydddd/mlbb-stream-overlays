@@ -216,3 +216,60 @@ def assign_rows(post, portraits, heroes):
         for g, p in good.items():
             out[g] = {"hero": post[p]["hero"], "itemNames": list(post[p]["items"])}
     return out
+
+
+# ---------- when to read ----------
+
+READ_S = 20       # seconds of post-match reads voted over (chat bubbles fade in a few)
+READ_EVERY = 1.0  # a full read takes ~1 s at 1334 px: at most one a second
+CHECK_EVERY = 2.0 # while no clock: a portraits-only check for the post-match table
+GONE_S = 3        # the table gone this long ends the read early (with at least MIN_READS)
+MIN_READS = 3
+
+
+class PostgameReader:
+    """Watches frames with no game clock for the post-match table, reads it for READ_S and
+    returns the Voter result once; idle again until a clock is seen (the next game).
+    check(frame) -> bool (table on screen?), read(frame) -> read_frame() result."""
+
+    def __init__(self, check, read):
+        self.check, self.read = check, read
+        self._idle()
+        self.done = False
+
+    def _idle(self):
+        self.voter = None
+        self.start = self.last_up = self.last_read = None
+        self.last_check = float("-inf")
+        self.reads = 0
+
+    def feed(self, frame, clock, now):
+        if clock is not None:
+            self._idle()
+            self.done = False
+            return None
+        if self.done:
+            return None
+        if self.voter is None:
+            if now - self.last_check < CHECK_EVERY:
+                return None
+            self.last_check = now
+            if not self.check(frame):
+                return None
+            self.voter, self.start, self.last_up, self.last_read = Voter(), now, now, float("-inf")
+        if now - self.last_read >= READ_EVERY:
+            self.last_read = now
+            r = self.read(frame)
+            if screen_up(r):
+                self.voter.feed(r)
+                self.reads += 1
+                self.last_up = now
+        if now - self.start >= READ_S or now - self.last_up >= GONE_S:
+            if self.reads < MIN_READS:
+                self._idle()
+                return None
+            result = self.voter.result()
+            self._idle()
+            self.done = True
+            return result
+        return None
