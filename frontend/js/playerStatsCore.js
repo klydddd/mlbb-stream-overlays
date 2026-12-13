@@ -83,6 +83,10 @@ const pct = (part, whole) => (typeof part === "number" && typeof whole === "numb
   ? Math.round((part / whole) * 100) : null);
 
 // What the post-game summary shows, or null when the game has no final snapshot.
+// Post-match reader names (backend/icon_match.py): slugs, null = empty slot, "?" = not recognised.
+const str = (v) => (typeof v === "string" ? v : null);
+const sixNames = (v) => (Array.isArray(v) && v.length === 6 ? v.map(str) : Array(6).fill(null));
+
 export function summaryModel(row) {
   const final = row?.final;
   if (!final) return null;
@@ -93,7 +97,8 @@ export function summaryModel(row) {
       const p = final.players?.[`${side}-${r}`] || {};
       const gold = p.gold ?? null;
       return { gold, k: p.k ?? null, d: p.d ?? null, a: p.a ?? null, portrait: p.portrait ?? null,
-        items: p.items || Array(6).fill(null), share: pct(gold, teams[side].gold) };
+        items: p.items || Array(6).fill(null), share: pct(gold, teams[side].gold),
+        hero: str(p.hero), itemNames: sixNames(p.itemNames) };
     });
   }
   const blueShare = pct(teams.blue.gold, (teams.blue.gold ?? NaN) + (teams.red.gold ?? NaN));

@@ -3,7 +3,7 @@
 // Data: `ingame-players` + `ingame-stats` (team gold) from backend/ingame_stats_bot.py, WebSocket
 // only, never stored. Shown for 10 s by the controller's ITEM CHECK button
 // ({type: "ingame-event", event: "item-check"}). Slides and clip-path wipes only, no opacity.
-import { mergePlayers, formatGold, cropUrl } from "./playerStatsCore.js?v=5";
+import { mergePlayers, formatGold, cropUrl } from "./playerStatsCore.js?v=6";
 import { anim } from "./gameDisplayAnim.js?v=7";
 
 const SHOW_MS = 10000;

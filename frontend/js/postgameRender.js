@@ -4,36 +4,37 @@
 // css/postgame.css. Positions are on a 1920x1080 stage. Pure DOM, no network, no storage.
 //   teams = { blue: { name, logo }, red: { name, logo } }
 // Each render returns false (and leaves `root` empty) when the row has no final snapshot.
-import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=5";
+import { summaryModel, finalLead, goldLines, linePath, objectiveRows, formatGold, formatClock, cropUrl } from "./playerStatsCore.js?v=6";
+import { heroIcon, itemIcon } from "./iconManifest.js?v=1";
 
 const SIDES = ["blue", "red"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const teamName = (teams, side) => esc((teams?.[side]?.name || "").trim() || side);
 const num = (v) => (typeof v === "number" ? v : "");
 
-// Deferred: the row -> hero mapping (hero art in the summary's hero block). Until then: null.
-export function heroArt(_row) {
-  return null;
+// The wiki icon of the hero the post-match reader recognised (backend/icon_match.py), or null.
+// Only slugs listed in iconManifest.js become a URL: rows are untrusted.
+export function heroArt(p) {
+  return heroIcon(p?.hero);
 }
 
-function itemsHtml(items) {
+// Each slot: the recognised item's wiki icon, else the HUD crop, else empty.
+function itemsHtml(items, names) {
   return (items || []).slice(0, 6).concat(Array(6).fill(null)).slice(0, 6)
-    .map(cropUrl).map((url) => (url ? `<i class="filled" style="background-image:url('${url}')"></i>` : "<i></i>")).join("");
+    .map((crop, i) => itemIcon(names?.[i]) ?? cropUrl(crop))
+    .map((url) => (url ? `<i class="filled" style="background-image:url('${url}')"></i>` : "<i></i>")).join("");
 }
 
 function playerHtml(p) {
   const kda = [p.k, p.d, p.a].every((v) => typeof v === "number") ? `${p.k}/${p.d}/${p.a}` : "";
-  const art = heroArt(p);
-  const portrait = cropUrl(p.portrait);
-  const hero = art
-    ? `<img class="pg-hero-art" src="${esc(art)}" alt="">`
-    : `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
+  const portrait = heroArt(p) ?? cropUrl(p.portrait);
+  const hero = `<span class="pg-portrait"${portrait ? ` style="background-image:url('${portrait}')"` : ""}></span>`;
   return `<div class="pg-player">
     <div class="pg-hero">${hero}</div>
     <div class="pg-kda"><div class="pg-label">KDA</div><div class="pg-kda-v">${kda}</div></div>
     <div class="pg-earned"><div class="pg-label">GOLD EARNED</div><div class="pg-gold-v">${formatGold(p.gold)}</div>
       ${p.share == null ? "" : `<div class="pg-share">${p.share}% OF TEAM GOLD</div>`}</div>
-    <div class="pg-items">${itemsHtml(p.items)}</div>
+    <div class="pg-items">${itemsHtml(p.items, p.itemNames)}</div>
   </div>`;
 }
 

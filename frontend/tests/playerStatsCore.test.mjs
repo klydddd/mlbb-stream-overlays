@@ -116,3 +116,22 @@ test("MOCK_TIMELINE is valid for both post-game summary and gold timeline", asyn
   assert.ok(objectiveRows(MOCK_TIMELINE.events, "red").length > 0);
   assert.deepEqual(finalLead(MOCK_TIMELINE.final.teams), { side: "red", diff: 6500 });
 });
+
+test("summaryModel passes recognised hero and item names through", () => {
+  const names = ["boots", null, "?", "malefic-gun", null, null];
+  const m = summaryModel({ final: { teams: {}, players: { "blue-1": { hero: "miya", itemNames: names } } } });
+  assert.equal(m.players.blue[0].hero, "miya");
+  assert.deepEqual(m.players.blue[0].itemNames, names);
+  assert.equal(m.players.blue[1].hero, null); // old rows: nothing recognised
+  assert.deepEqual(m.players.blue[1].itemNames, Array(6).fill(null));
+});
+
+test("summaryModel drops malformed hero and item names", () => {  // Review Focus 4
+  const players = { "blue-1": { hero: 7, itemNames: "x" }, "blue-2": { itemNames: ["a", "b", "c"] },
+    "blue-3": { itemNames: ["a", 1, {}, null, "e", "f"] } };
+  const m = summaryModel({ final: { teams: {}, players } });
+  assert.equal(m.players.blue[0].hero, null);
+  assert.deepEqual(m.players.blue[0].itemNames, Array(6).fill(null));
+  assert.deepEqual(m.players.blue[1].itemNames, Array(6).fill(null));
+  assert.deepEqual(m.players.blue[2].itemNames, ["a", null, null, null, "e", "f"]);
+});
