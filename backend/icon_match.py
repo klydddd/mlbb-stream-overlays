@@ -146,3 +146,73 @@ class Voter:
                       "items": [top(self.items[(key, n)]) if (key, n) in self.items else UNKNOWN
                                 for n in range(ITEM_SLOTS)]}
                 for key in sorted(keys)}
+
+
+# ---------- pairing the post-match table with the recorded game ----------
+# The table's left/right halves and row order need not match the in-game panel rows. Each
+# in-game final portrait (a HUD crop in the recorded row) is matched against the wiki icons
+# of the 10 recognised post-match heroes: the halves go to the sides they match best, and
+# rows within a side pair one-to-one.
+
+PAIR_MIN_SCORE = 0.4     # a HUD portrait vs the wiki icon of its hero; lower and the row keeps its crops
+PAIR_MIN_ROWS = 3        # fewer confident pairs on a side and nothing is attached for it
+
+
+def crop_from_data_url(url):
+    """A crop as the bot stores it (player_stats.to_data_url) -> BGR image, or None."""
+    import base64
+    import binascii
+
+    if not isinstance(url, str) or not url.startswith("data:image/") or ";base64," not in url:
+        return None
+    try:
+        data = base64.b64decode(url.split(",", 1)[1], validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    return img if img is not None and img.size else None
+
+
+def _best_rows(scores, game_keys, post_keys):
+    """Best one-to-one game row -> post row assignment: (total, {game key: (post key, score)})."""
+    import itertools
+
+    best = (-1.0, {})
+    n = min(len(game_keys), len(post_keys))
+    for perm in itertools.permutations(post_keys, n):
+        pairs = {g: (p, scores[g][p]) for g, p in zip(game_keys, perm)}
+        total = sum(v for _, v in pairs.values())
+        if total > best[0]:
+            best = (total, pairs)
+    return best
+
+
+def assign_rows(post, portraits, heroes):
+    """post: Voter result keyed "left-1".."right-5"; portraits: {"blue-1": BGR or None} from the
+    recorded game. -> {"blue-3": {"hero", "itemNames"}} for every confidently paired row."""
+    cands = {half: [f"{half}-{r}" for r in range(1, ROWS + 1) if post.get(f"{half}-{r}", {}).get("hero")]
+             for half in HALVES}
+    slugs = [post[k]["hero"] for half in HALVES for k in cands[half]]
+    game = {side: [f"{side}-{r}" for r in range(1, ROWS + 1) if portraits.get(f"{side}-{r}") is not None]
+            for side in ("blue", "red")}
+    if not slugs or not (game["blue"] or game["red"]):
+        return {}
+    scores = {}
+    for keys in game.values():
+        for g in keys:
+            s = heroes.scores(portraits[g], only=slugs)
+            scores[g] = {p: s[post[p]["hero"]] for half in HALVES for p in cands[half]}
+    options = []
+    for blue_half, red_half in (("left", "right"), ("right", "left")):
+        tb, pb = _best_rows(scores, game["blue"], cands[blue_half])
+        tr, pr = _best_rows(scores, game["red"], cands[red_half])
+        options.append((tb + tr, {"blue": pb, "red": pr}))
+    _, chosen = max(options, key=lambda o: o[0])
+    out = {}
+    for side, pairs in chosen.items():
+        good = {g: p for g, (p, v) in pairs.items() if v >= PAIR_MIN_SCORE}
+        if len(good) < PAIR_MIN_ROWS:
+            continue
+        for g, p in good.items():
+            out[g] = {"hero": post[p]["hero"], "itemNames": list(post[p]["items"])}
+    return out

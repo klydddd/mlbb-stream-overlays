@@ -5,7 +5,8 @@ import unittest
 import cv2
 import numpy as np
 
-from icon_match import HALVES, IconMatcher, Voter, load_icons, read_frame, screen_up
+from icon_match import HALVES, IconMatcher, Voter, assign_rows, crop_from_data_url, load_icons, read_frame, screen_up
+from player_stats import icon_crop, to_data_url
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(HERE, "..", "postgame_samples")
@@ -79,6 +80,53 @@ class FrameTest(unittest.TestCase):
         for name, regions in self.config.items():
             frame = cv2.imread(os.path.join(SAMPLES, name))
             self.assertTrue(screen_up(read_frame(frame, regions, self.heroes, self.items)), name)
+
+
+class DataUrlTest(unittest.TestCase):
+    def test_bad_input_is_none(self):
+        for bad in (None, "", "data:image/webp;base64,!!!", "https://x/y.png", 5):
+            self.assertIsNone(crop_from_data_url(bad))
+
+    def test_round_trip(self):
+        img = crop_from_data_url(to_data_url(icon_crop(np.full((30, 30, 3), 200, np.uint8))))
+        self.assertEqual(img.shape[2], 3)
+
+
+@unittest.skipUnless(HAVE_ICONS, "no frontend/Assets/icons (run fetch_icons.py)")
+class AssignRowsTest(unittest.TestCase):
+    LEFT = ["martis", "zilong", "miya", "odette", "estes"]
+    RIGHT = ["silvanna", "selena", "carmilla", "aamon", "lunox"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.icons = load_icons(os.path.join(ICONS, "heroes"))
+        cls.heroes = IconMatcher(cls.icons)
+
+    def post(self):
+        out = {}
+        for half, names in (("left", self.LEFT), ("right", self.RIGHT)):
+            for r, hero in enumerate(names, 1):
+                out[f"{half}-{r}"] = {"hero": hero, "items": [f"{hero}-item", None, "?", None, None, None]}
+        return out
+
+    def portrait(self, hero):  # like an in-game HUD crop: 48 px round WebP, decoded
+        return crop_from_data_url(to_data_url(icon_crop(cv2.resize(self.icons[hero], (34, 34)))))
+
+    def test_swapped_sides_and_rows(self):
+        # in-game blue is the post-match RIGHT half, in another row order
+        blue_order, red_order = [2, 0, 4, 1, 3], [4, 3, 2, 1, 0]
+        portraits = {f"blue-{i + 1}": self.portrait(self.RIGHT[j]) for i, j in enumerate(blue_order)}
+        portraits.update({f"red-{i + 1}": self.portrait(self.LEFT[j]) for i, j in enumerate(red_order)})
+        got = assign_rows(self.post(), portraits, self.heroes)
+        self.assertEqual(got["blue-1"], {"hero": "carmilla", "itemNames": ["carmilla-item", None, "?", None, None, None]})
+        for i, j in enumerate(blue_order):
+            self.assertEqual(got[f"blue-{i + 1}"]["hero"], self.RIGHT[j])
+        for i, j in enumerate(red_order):
+            self.assertEqual(got[f"red-{i + 1}"]["hero"], self.LEFT[j])
+
+    def test_without_portraits(self):
+        self.assertEqual(assign_rows(self.post(), {}, self.heroes), {})
+        self.assertEqual(assign_rows(self.post(), {"blue-1": None}, self.heroes), {})
 
 
 if __name__ == "__main__":
