@@ -14,6 +14,7 @@ export function mountGoldBoard(el, { onShow } = {}) {
   const rowEls = new Map(); // row key -> element, kept so FLIP can move it
   let state = {};
   const totals = { blue: {}, red: {} };
+  const logos = { blue: null, red: null };
   let shown = false;
   let timer = null;
   let slide = null;
@@ -35,6 +36,11 @@ export function mountGoldBoard(el, { onShow } = {}) {
     for (const side of ["blue", "red"]) {
       const name = (localStorage.getItem(`${side}-team-name`) || "").trim() || side;
       el.querySelector(`.gb-total[data-side="${side}"]`).textContent = `${name} ${formatGold(totals[side].gold)}`.trim();
+      const logo = logos[side] ?? (localStorage.getItem(`logo-${side}`) || "");
+      const img = el.querySelector(`.gb-logo[data-side="${side}"]`);
+      if (logo) img.src = logo;
+      else img.removeAttribute("src");
+      img.hidden = !logo;
     }
   }
 
@@ -102,5 +108,11 @@ export function mountGoldBoard(el, { onShow } = {}) {
     if (shown) renderFooter();
   }
 
-  return { update, setTotals, show, hide };
+  function setLogo(side, data) {
+    if (side !== "blue" && side !== "red") return;
+    logos[side] = data || "";
+    if (shown) renderFooter();
+  }
+
+  return { update, setTotals, setLogo, show, hide };
 }

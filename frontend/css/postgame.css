@@ -624,13 +624,11 @@ body {
 .pg-obj-ic {
     width: 24px;
     height: 24px;
-    fill: none;
-    stroke-width: 2.2;
-    stroke-linejoin: round;
+    fill: currentColor;
 }
 
-.pg-obj-ic.tower { stroke: var(--ink); }
-.pg-obj-ic.lord { stroke: var(--purple); }
+.pg-obj-ic.tower { color: var(--ink); }
+.pg-obj-ic.lord { color: var(--purple); }
 
 .pg-lead {
     position: absolute;

@@ -11,7 +11,8 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import * as api from "./heroStatsApi.js?v=5";
-import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=5";
+import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=6";
+import { MOCK_TIMELINE } from "./mockPostgame.js?v=1";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
@@ -35,6 +36,9 @@ let view = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "summary";
 let row = null;
 let race = DEFAULT_RACE;
 const ls = (k) => localStorage.getItem(k);
+const params = new URLSearchParams(location.search);
+const FORCE_MOCK = params.get("mock") === "1";
+const DEMO_ROOM = params.get("room") === "demo";
 
 function storedTeams() {
   return Object.fromEntries(SIDES.map((s) => [s, { name: (ls(`${s}-team-name`) || "").trim(), logo: ls(`logo-${s}`) }]));
@@ -84,12 +88,17 @@ function showView() {
 }
 
 async function load() {
-  try {
-    const id = await api.getActiveTournamentId();
-    const next = id ? await api.latestTimeline(id) : null;
-    row = next;
-  } catch (e) {
-    console.warn("[postgame] can't load the game timeline", e); // keep what's shown
+  if (FORCE_MOCK) {
+    row = MOCK_TIMELINE;
+  } else {
+    try {
+      const id = await api.getActiveTournamentId();
+      const next = id ? await api.latestTimeline(id) : null;
+      row = next || (DEMO_ROOM ? MOCK_TIMELINE : null);
+    } catch (e) {
+      console.warn("[postgame] can't load the game timeline", e); // keep what's shown
+      if (!row && DEMO_ROOM) row = MOCK_TIMELINE;
+    }
   }
   renderHeader();
   renderData();

@@ -304,7 +304,7 @@ def name_data_url(img_bgr):
 # already one line), ~3 ms a read. Names don't change during a game, so a name is read only until
 # NAME_AGREE confident reads agree; until then the overlays fall back to the name picture.
 
-NAME_MIN_SCORE = 0.7   # recogniser confidence; "vi1l" read as "vill" scored 0.54
+NAME_MIN_SCORE = 0.7   # recogniser confidence
 NAME_AGREE = 3
 
 
@@ -313,6 +313,21 @@ def ocr_input(pic_bgra):
     a = pic_bgra[:, :, 3:4].astype(np.float32) / 255
     img = (pic_bgra[:, :, :3].astype(np.float32) * a).astype(np.uint8)
     return cv2.copyMakeBorder(img, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+
+
+def _ctc_decode(preds, characters):
+    """Greedy CTC decode -> (text, mean character confidence).
+    Averages only the decoded characters (RapidOCR 1.2's CTCLabelDecode appends a 1e-50
+    placeholder that pulls short names down by len/(len+1))."""
+    idx = preds[0].argmax(axis=1)
+    prob = preds[0].max(axis=1)
+    chars, confs = [], []
+    for t, (i, p) in enumerate(zip(idx, prob)):
+        if i == 0 or (t > 0 and idx[t - 1] == i):
+            continue
+        chars.append(characters[int(i)])
+        confs.append(float(p))
+    return "".join(chars), (sum(confs) / len(confs) if confs else 0.0)
 
 
 class NameTracker:
@@ -357,5 +372,12 @@ class NameOCR:
                 self.available = False
         if not self.available:
             return None, 0.0
-        (text, score), = self._engine.text_recognizer([ocr_input(pic_bgra)])[0]
-        return text, float(score)
+        img = ocr_input(pic_bgra)
+        rec = self._engine.text_recognizer
+        # Pad narrow single names to the recogniser's native width (0.0-padded in resize_norm_img)
+        # so short names like "vi1l" aren't squished to a handful of CTC timesteps.
+        _, rec_h, rec_w = rec.rec_image_shape
+        max_wh = max(img.shape[1] / img.shape[0], rec_w / rec_h)
+        norm = rec.resize_norm_img(img, max_wh)[np.newaxis, :].astype(np.float32)
+        preds = rec.session(norm)[0]
+        return _ctc_decode(preds, rec.postprocess_op.character)

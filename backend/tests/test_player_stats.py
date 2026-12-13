@@ -277,10 +277,26 @@ class NamePictureTest(unittest.TestCase):
         self.assertIsNone(name_picture(np.full((22, 120, 3), (150, 90, 30), np.uint8)))
 
 
-from player_stats import NameTracker, NAME_AGREE, NAME_MIN_SCORE, ocr_input
+from player_stats import NameTracker, NAME_AGREE, NAME_MIN_SCORE, _ctc_decode, ocr_input
 
 
 class NameTextTest(unittest.TestCase):
+    def test_ctc_decode_averages_only_decoded_characters(self):
+        chars = ["blank", "a", "b"]
+        preds = np.zeros((1, 5, 3), np.float32)
+        preds[0, 0, 0] = 0.99  # blank
+        preds[0, 1, 1] = 0.90  # 'a'
+        preds[0, 2, 1] = 0.80  # duplicate 'a' (skipped)
+        preds[0, 3, 2] = 0.80  # 'b'
+        preds[0, 4, 0] = 0.99  # blank
+        text, score = _ctc_decode(preds, chars)
+        self.assertEqual(text, "ab")
+        self.assertAlmostEqual(score, 0.85, places=6)
+
+        blank_only = np.zeros((1, 3, 3), np.float32)
+        blank_only[:, :, 0] = 1.0
+        self.assertEqual(_ctc_decode(blank_only, chars), ("", 0.0))
+
     def test_name_needs_agreeing_confident_reads(self):
         t = NameTracker()
         for _ in range(NAME_AGREE - 1):
@@ -311,7 +327,7 @@ class NameTextTest(unittest.TestCase):
 
 
 class SampleNamesTest(unittest.TestCase):
-    """Names read as text on the real frame: never a wrong name, and at most one left unread."""
+    """Names read as text on the real frame: all 10 names match truth."""
 
     @unittest.skipUnless(os.path.exists(os.path.join(SAMPLES, "truth.json")), "no ingame_samples/truth.json yet (Task 0)")
     def test_sample_names(self):
@@ -341,7 +357,7 @@ class SampleNamesTest(unittest.TestCase):
                     if t.value is not None:
                         read += 1
                         self.assertEqual(t.value, true_name)
-            self.assertGreaterEqual(read, 9)
+            self.assertEqual(read, 10)
 
 
 class ReaderNamesTest(unittest.TestCase):
@@ -364,7 +380,7 @@ class ReaderNamesTest(unittest.TestCase):
         for _ in range(max(NAME_AGREE, PAIR_AGREE)):
             reader.read(frame, templates, {}, {})
         names = {k: v.get("name") for k, v in reader.values().items()}
-        # panel rows (bottom panel order); vi1l is left unread (its best read is unsure)
-        self.assertEqual(names, {"blue-1": "Tsue", "blue-2": "Andru1", "blue-3": "Dutch van der Linde", "blue-4": None,
+        # panel rows (bottom panel order)
+        self.assertEqual(names, {"blue-1": "Tsue", "blue-2": "Andru1", "blue-3": "Dutch van der Linde", "blue-4": "vi1l",
                                  "blue-5": "AO Aerol", "red-1": "UNCLE SHI", "red-2": "medisina", "red-3": "Icke.",
                                  "red-4": "ceau", "red-5": "UNCLE EOS"})

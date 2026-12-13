@@ -97,3 +97,22 @@ test("mergePlayers keeps each player's name (text) and name picture; leaderboard
   assert.equal(s["red-2"].name, "medisina"); // only strings count as names
   assert.equal(s["red-2"].namePic, null);
 });
+
+test("MOCK_TIMELINE is valid for both post-game summary and gold timeline", async () => {
+  const { MOCK_TIMELINE } = await import("../js/mockPostgame.js");
+  const { cropUrl } = await import("../js/playerStatsCore.js");
+  const m = summaryModel(MOCK_TIMELINE);
+  assert.ok(m);
+  assert.equal(m.players.blue.length, 5);
+  assert.equal(m.players.red.length, 5);
+  for (const side of ["blue", "red"]) {
+    const sumGold = m.players[side].reduce((a, p) => a + p.gold, 0);
+    assert.equal(sumGold, m.teams[side].gold);
+    for (const p of m.players[side]) assert.ok(cropUrl(p.portrait));
+  }
+  const lines = goldLines(MOCK_TIMELINE.samples);
+  assert.ok(lines.blue.length >= 10 && lines.red.length >= 10);
+  assert.ok(objectiveRows(MOCK_TIMELINE.events, "blue").length > 0);
+  assert.ok(objectiveRows(MOCK_TIMELINE.events, "red").length > 0);
+  assert.deepEqual(finalLead(MOCK_TIMELINE.final.teams), { side: "red", diff: 6500 });
+});

@@ -6,7 +6,7 @@ import { followSwitch } from "./overlayChain.js?v=4";
 import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
-import { mountGoldBoard } from "./goldBoard.js?v=6";
+import { mountGoldBoard } from "./goldBoard.js?v=7";
 import { mountItemCheck } from "./itemCheck.js?v=11";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
@@ -299,6 +299,7 @@ function setLogo(side, data) {
   if (data) img.src = data;
   else img.removeAttribute("src");
   img.hidden = !data;
+  goldBoard.setLogo(side, data);
 }
 
 function resetAll() {

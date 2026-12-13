@@ -60,8 +60,8 @@ export function renderSummary(root, row, teams) {
 // ---------- gold timeline ----------
 
 const PLOT = { x: 60, y: 40, w: 960, h: 520 }; // inside the SVG's 1040x600 viewBox
-const TOWER_SVG = '<svg viewBox="0 0 24 24" class="pg-obj-ic tower" aria-hidden="true"><path d="M6 21h12M8 21V9h8v12M7 9V4h2v2h2V4h2v2h2V4h2v5"/></svg>';
-const LORD_SVG = '<svg viewBox="0 0 24 24" class="pg-obj-ic lord" aria-hidden="true"><path d="M3 18h18L19 7l-4 4-3-7-3 7-4-4z"/></svg>';
+const TOWER_SVG = '<svg viewBox="0 0 24 24" class="pg-obj-ic tower" aria-hidden="true"><path fill="currentColor" d="M5 2h3v2.5h2.2V2h3.6v2.5H16V2h3v6l-2.3 2.2.9 8.3H6.4l.9-8.3L5 8V2zm-.5 18h15v2.5h-15V20z"/></svg>';
+const LORD_SVG = '<svg viewBox="0 0 24 24" class="pg-obj-ic lord" aria-hidden="true"><path fill="currentColor" d="M3 3l3.6 3L9 2.5l3 3.3 3-3.3L17.4 6 21 3v7.5c0 4.8-3.4 8.9-8 10.4V13.6c0-2.5 2-4.6 4.5-5.1-2.3-.2-4.4 1-5.5 2.9-1.1-1.9-3.2-3.1-5.5-2.9 2.5.5 4.5 2.6 4.5 5.1v7.3c-4.6-1.5-8-5.6-8-10.4V3z"/></svg>';
 
 function graphSvg(row) {
   const lines = goldLines(row.samples);
