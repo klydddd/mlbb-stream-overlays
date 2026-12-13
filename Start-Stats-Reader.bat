@@ -69,7 +69,8 @@ echo   4  Start the overlay server and show the OBS links  (no stats reader)
 echo   5  Set up the player boxes  - for the gold board, item check and post-game
 echo   6  Set up the post-match boxes  - sharp hero and item icons on the post-game summary
 echo   7  Test the post-match boxes on a screenshot  - check page, nothing is saved
-echo   8  Quit
+echo   8  Set up the draft boxes  - auto-fill picks and bans from the draft screen
+echo   9  Quit
 echo.
 set "CHOICE="
 set /p "CHOICE=  Type a number and press Enter: "
@@ -80,7 +81,8 @@ if "%CHOICE%"=="4" goto :serve_only
 if "%CHOICE%"=="5" goto :calibrate_players
 if "%CHOICE%"=="6" goto :calibrate_postgame
 if "%CHOICE%"=="7" goto :test_postgame_boxes
-if "%CHOICE%"=="8" exit /b 0
+if "%CHOICE%"=="8" goto :calibrate_draft
+if "%CHOICE%"=="9" exit /b 0
 goto :menu
 
 rem The post-match check page: draw the post-match boxes on a screenshot and see what the reader
@@ -124,6 +126,33 @@ echo  4. Send to summary shows the read on the post-game summary in that room ^(
 echo     Clear preview puts it back.
 echo  Leave the overlay server window open while you test.
 :test_postgame_boxes_end
+echo.
+pause
+goto :menu
+
+:calibrate_draft
+cls
+echo.
+echo  SET UP THE DRAFT BOXES  (picks and bans fill in on the controller by themselves)
+echo  ------------------------------------------------------------------------------
+echo  1. Have the draft screen on screen with some bans and picks showing and the
+echo     countdown at the top ^(00:23^).
+echo  2. Each step: first drag around a part of the screen to zoom in, press Enter,
+echo     then drag a box around the thing it names, press Enter.
+echo  3. Red bans count from the RIGHT. On pick cards box only the face, not the flag,
+echo     spell icon or name. Only the 1st and 5th of each row are boxed.
+echo  4. Only the controller with THIS CONTROLLER RUNS OBS ticked fills its boxes.
+echo.
+pushd "%BACKEND%"
+"%VPY%" ingame_stats_bot.py calibrate-draft
+set "RESULT=%ERRORLEVEL%"
+popd
+echo.
+if "%RESULT%"=="0" (
+    echo  Draft boxes saved. Start reading stats to fill the draft during the next game.
+) else (
+    echo  Setup did not finish. Read the message above, then try again.
+)
 echo.
 pause
 goto :menu

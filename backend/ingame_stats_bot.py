@@ -16,6 +16,8 @@ Workflow (run from backend/):
   1. python ingame_stats_bot.py calibrate   drag a box around each number
   2. python ingame_stats_bot.py run         read and send (add --debug to watch it work)
 Optional: `templates` labels extra real examples if some digit keeps reading as "unsure".
+Optional: `calibrate-draft` boxes the draft screen's bans, pick cards and countdown; `run` then fills the
+controller's draft boxes ({"type": "draft-read", "slot": "pick-4", "hero": "atlas"}, draft_reader.py).
 
 Every mode accepts --image <screenshot.png> to work from a saved screenshot instead
 of a live window, which is handy for setting things up away from the stream PC.
@@ -863,6 +865,76 @@ def cmd_calibrate_postgame(args):
     cv2.destroyWindow(win)
 
 
+def cmd_calibrate_draft(args):
+    from player_stats import grid_rows
+
+    cfg = load_config()
+    window = args.window or cfg.get("window") or (None if args.image else pick_window())
+    source = Source(args.image, window)
+    frame = source.grab()
+    if frame is None:
+        sys.exit(f"Could not capture the {source.describe()}.")
+    if looks_blank(frame):
+        sys.exit(BLANK_HELP)
+    print(f"\nCapturing the {source.describe()} ({frame.shape[1]}x{frame.shape[0]}).")
+    print("Have the draft screen on screen with some bans and picks showing, and the countdown (00:23).")
+    print("Each step: first drag around a part of the screen to zoom in, then box each thing and press Enter.")
+    print("Bans: box the round icon tightly. Red bans count from the RIGHT (red ban 1 is the rightmost).")
+    print("Pick cards: box only the face (not the flag, spell icon or name). Only the 1st and 5th are boxed.\n")
+
+    win = "Calibrate draft"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    boxes = {}
+    steps = [("blue", "ban", "the BLUE bans (top left)", "blue ban 1 (leftmost)", "blue ban 5 (rightmost)"),
+             ("red", "ban", "the RED bans (top right)", "red ban 1 (RIGHTMOST)", "red ban 5 (leftmost)"),
+             ("blue", "pick", "the BLUE pick cards (left column)", "blue pick 1 card: the face only", "blue pick 5 card: the same part"),
+             ("red", "pick", "the RED pick cards (right column)", "red pick 1 card: the face only", "red pick 5 card: the same part")]
+    for side, kind, where, first_prompt, last_prompt in steps:
+        area = zoom_area(win, frame, f"Drag around {where}, then Enter")
+        first = box_in_area(win, *area, first_prompt, [])
+        last = box_in_area(win, *area, last_prompt, [first])
+        for i, row in enumerate(grid_rows({"x": first}, last, "x"), 1):
+            boxes[f"{side}-{kind}-{i}"] = row["x"]
+    area = zoom_area(win, frame, "Drag around the countdown at the top middle (00:23), then Enter")
+    boxes["countdown"] = box_in_area(win, *area, "countdown: the white digits, with room on both sides", [])
+    cv2.destroyWindow(win)
+
+    # one frame_size for every region set: store these boxes in the top bar's calibration pixels
+    fw, fh = cfg.setdefault("frame_size", [frame.shape[1], frame.shape[0]])
+    sx, sy = fw / frame.shape[1], fh / frame.shape[0]
+    cfg.setdefault("window", window)
+    cfg["draft_regions"] = {name: {"box": [round(x * sx), round(y * sy), max(1, round(w * sx)), max(1, round(h * sy))]}
+                            for name, (x, y, w, h) in boxes.items()}
+    save_config(cfg)
+    print(f"Saved {len(boxes)} draft boxes.")
+
+    view = frame.copy()
+    for x, y, w, h in boxes.values():
+        cv2.rectangle(view, (x, y), (x + w, y + h), (255, 200, 0), 1)
+    win = "All draft boxes (any key to close)"
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    fit_window(win, view.shape[1], view.shape[0])
+    cv2.imshow(win, view)
+    cv2.waitKey(0)
+    cv2.destroyWindow(win)
+
+
+def draft_reader_for(cfg, templates):
+    """DraftReader for cmd_run, with matchers built once (or None without draft_regions/icons/art)."""
+    import draft_reader as dr
+    import icon_match as im
+
+    assets = os.path.join(SCRIPT_DIR, "..", "frontend", "Assets")
+    heroes_dir, art_dir = os.path.join(assets, "icons", "heroes"), os.path.join(assets, "HeroPick")
+    if not cfg.get("draft_regions") or not os.path.isdir(heroes_dir) or not os.path.isdir(art_dir):
+        return None
+    heroes = im.IconMatcher(im.load_icons(heroes_dir), middle=im.PORTRAIT_MIDDLE, zooms=im.PORTRAIT_ZOOMS)
+    regions = {**cfg, "regions": cfg["draft_regions"]}
+    return dr.DraftReader(lambda frame: {n: r["box"] for n, r in scaled_regions(regions, frame).items()},
+                          heroes, dr.ArtMatcher(dr.load_art(art_dir)),
+                          lambda c: dr.parse_countdown(read_text(c, "min", templates)[0]))
+
+
 def postgame_reader(cfg, ocr=None):
     """PostgameReader for cmd_run, with matchers built once (or None without postgame_regions/icons).
     `ocr` (player_stats.NameOCR) reads the optional name/KDA/gold/duration boxes."""
@@ -1192,8 +1264,8 @@ class PlayerReader:
 
 def cmd_run(args):
     cfg = load_config()
-    if not cfg.get("regions"):
-        sys.exit("Run calibrate first.")
+    if not cfg.get("regions") and not cfg.get("draft_regions"):
+        sys.exit("Run calibrate or calibrate-draft first.")
     templates = load_templates()
     missing = [l for l in "0123456789" if l not in templates]
     if missing:
@@ -1201,7 +1273,7 @@ def cmd_run(args):
 
     source = Source(args.image, args.window or cfg.get("window"))
     relay = DryRelay() if args.dry_run else Relay(room_url(args.room))
-    trackers = {name: Tracker(name.split("-")[1]) for name in cfg["regions"]}
+    trackers = {name: Tracker(name.split("-")[1]) for name in cfg.get("regions", {})}
     last_sent = 0.0
     resend = threading.Event()
     players = PlayerReader(cfg, args) if cfg.get("player_regions") else None
@@ -1232,10 +1304,17 @@ def cmd_run(args):
     postgame = postgame_reader(cfg, players.ocr) if recorder else None
     if postgame:
         print("Reading the post-match screen after each game.")
+    draft = draft_reader_for(cfg, templates)
+    if draft:
+        print("Reading the draft screen.")
+
     def on_connect():  # an overlay may have reloaded while we were offline
         resend.set()
         if players:
             players.resend.set()
+        if draft:
+            for m in draft.messages():
+                relay.send(m)
     relay.on_connect = on_connect
 
     print(f"\nReading the {source.describe()} at {args.fps} fps. Ctrl+C to stop.")
@@ -1282,6 +1361,11 @@ def cmd_run(args):
                     if result is not None:
                         attach_postgame(recorder, postgame, result)
 
+            if draft and (not players or players.clock_read is None):  # no in-game clock: maybe the draft
+                for m in draft.feed(frame, time.time()):
+                    relay.send(m)
+                    print(f"{time.strftime('%H:%M:%S')}  draft: {m['slot']} = {m['hero']}")
+
             now = time.time()
             if players:
                 players.send(relay, now)
@@ -1299,6 +1383,8 @@ def cmd_run(args):
                     icons = [r["box"] for n, r in players.regions.items() if n in players.crops]
                     if postgame and players.clock_read is None:
                         icons += list(postgame.regions(frame).values())
+                if draft:
+                    icons = list(icons) + list(draft.boxes(frame).values())
                 cv2.imshow("In-game stats reader", draw_debug(frame, shown_regions, reads, shown_trackers, icons))
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
@@ -1318,6 +1404,8 @@ def cmd_run(args):
                     print(json.dumps(snapshot(trackers), indent=2))
                     if players:
                         print(json.dumps(players.message(full=True), indent=2))
+                    if draft:
+                        print(json.dumps(draft.messages(), indent=2))
                     break
             time.sleep(max(0.0, interval - (time.time() - started)))
     except KeyboardInterrupt:
@@ -1344,6 +1432,7 @@ def main():
     common(sub.add_parser("calibrate", help="mark the 8 number boxes"))
     common(sub.add_parser("calibrate-players", help="mark the clock and every player's gold, KDA, portrait and items"))
     common(sub.add_parser("calibrate-postgame", help="mark every hero portrait and item slot on the post-match table"))
+    common(sub.add_parser("calibrate-draft", help="mark the draft screen's ban icons, pick cards and countdown"))
     p = sub.add_parser("templates", help="label example characters")
     common(p)
     p.add_argument("--all", action="store_true", help="also ask about characters that already match")
@@ -1358,7 +1447,7 @@ def main():
 
     args = parser.parse_args()
     {"calibrate": cmd_calibrate, "calibrate-players": cmd_calibrate_players, "calibrate-postgame": cmd_calibrate_postgame,
-     "templates": cmd_templates, "run": cmd_run}[args.mode](args)
+     "calibrate-draft": cmd_calibrate_draft, "templates": cmd_templates, "run": cmd_run}[args.mode](args)
 
 
 if __name__ == "__main__":

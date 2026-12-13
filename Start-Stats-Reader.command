@@ -244,6 +244,29 @@ calibrate_players() {
     pause
 }
 
+calibrate_draft() {
+    clear
+    echo
+    echo "  SET UP THE DRAFT BOXES  (picks and bans fill in on the controller by themselves)"
+    echo "  ------------------------------------------------------------------------------"
+    echo "  1. Have the draft screen on screen with some bans and picks showing and the"
+    echo "     countdown at the top (00:23)."
+    echo "  2. Each step: first drag around a part of the screen to zoom in, press Enter,"
+    echo "     then drag a box around the thing it names, press Enter."
+    echo "  3. Red bans count from the RIGHT. On pick cards box only the face, not the flag,"
+    echo "     spell icon or name. Only the 1st and 5th of each row are boxed."
+    echo "  4. Only the controller with THIS CONTROLLER RUNS OBS ticked fills its boxes."
+    echo
+    if (cd "$BACKEND" && "$VPY" ingame_stats_bot.py calibrate-draft); then
+        echo
+        echo "  Draft boxes saved. Start reading stats to fill the draft during the next game."
+    else
+        echo
+        echo "  Setup did not finish. Read the message above, then try again."
+    fi
+    pause
+}
+
 calibrate_postgame() {
     clear
     echo
@@ -404,7 +427,8 @@ while true; do
     echo "   6  Set up the player boxes  - for the gold board, item check and post-game"
     echo "   7  Set up the post-match boxes  - sharp hero and item icons on the post-game summary"
     echo "   8  Test the post-match boxes on a screenshot  - check page, nothing is saved"
-    echo "   9  Quit"
+    echo "   9  Set up the draft boxes  - auto-fill picks and bans from the draft screen"
+    echo "  10  Quit"
     echo
     read -r -p "  Type a number and press Enter: " CHOICE || exit 0   # input closed
     case "$CHOICE" in
@@ -416,6 +440,7 @@ while true; do
         6) calibrate_players ;;
         7) calibrate_postgame ;;
         8) test_postgame_boxes ;;
-        9) exit 0 ;;
+        9) calibrate_draft ;;
+        10) exit 0 ;;
     esac
 done
