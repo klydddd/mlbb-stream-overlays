@@ -12,17 +12,10 @@
    "ban-7": "lesley",
    "ban-9": "paquito"
   },
-  "picks": {
-   "pick-1": "hirara",
-   "pick-2": null,
-   "pick-3": "lunox",
-   "pick-4": "atlas",
-   "pick-5": "selena",
-   "pick-6": null,
-   "pick-7": null,
-   "pick-8": null,
-   "pick-9": null,
-   "pick-10": null
+  "names": {
+   "name-center": "valentina",
+   "name-left": null,
+   "name-right": null
   }
  },
  "2.png": {
@@ -38,19 +31,12 @@
    "ban-7": null,
    "ban-9": null
   },
-  "picks": {
-   "pick-1": "hirara",
-   "pick-2": null,
-   "pick-3": "lunox",
-   "pick-4": "atlas",
-   "pick-5": "selena",
-   "pick-6": null,
-   "pick-7": null,
-   "pick-8": null,
-   "pick-9": null,
-   "pick-10": null
-  },
-  "countdown": 23
+  "countdown": 23,
+  "names": {
+   "name-center": null,
+   "name-left": null,
+   "name-right": null
+  }
  },
  "3.png": {
   "bans": {
@@ -65,18 +51,88 @@
    "ban-7": "lesley",
    "ban-9": "paquito"
   },
-  "picks": {
-   "pick-1": "hirara",
-   "pick-2": null,
-   "pick-3": "lunox",
-   "pick-4": "atlas",
-   "pick-5": "selena",
-   "pick-6": null,
-   "pick-7": null,
-   "pick-8": null,
-   "pick-9": null,
-   "pick-10": null
+  "countdown": null,
+  "names": {
+   "name-center": null,
+   "name-left": null,
+   "name-right": null
+  }
+ },
+ "4.png": {
+  "bans": {
+   "ban-1": "esmeralda",
+   "ban-3": "carmilla",
+   "ban-5": "marcel",
+   "ban-8": "nolan",
+   "ban-10": "zhuxin",
+   "ban-2": "masha",
+   "ban-4": "kalea",
+   "ban-6": "freya",
+   "ban-7": "lesley",
+   "ban-9": "paquito"
   },
-  "countdown": null
+  "names": {
+   "name-center": null,
+   "name-left": null,
+   "name-right": null
+  }
+ },
+ "5.png": {
+  "bans": {
+   "ban-1": "esmeralda",
+   "ban-3": "carmilla",
+   "ban-5": "marcel",
+   "ban-8": null,
+   "ban-10": null,
+   "ban-2": "masha",
+   "ban-4": "kalea",
+   "ban-6": "freya",
+   "ban-7": null,
+   "ban-9": null
+  },
+  "names": {
+   "name-center": "hirara",
+   "name-left": null,
+   "name-right": null
+  }
+ },
+ "6.png": {
+  "bans": {
+   "ban-1": "esmeralda",
+   "ban-3": "carmilla",
+   "ban-5": "marcel",
+   "ban-8": null,
+   "ban-10": null,
+   "ban-2": "masha",
+   "ban-4": "kalea",
+   "ban-6": "freya",
+   "ban-7": null,
+   "ban-9": null
+  },
+  "names": {
+   "name-center": null,
+   "name-left": null,
+   "name-right": "lunox"
+  },
+  "countdown": 28
+ },
+ "7.png": {
+  "bans": {
+   "ban-1": "esmeralda",
+   "ban-3": "carmilla",
+   "ban-5": "marcel",
+   "ban-8": null,
+   "ban-10": null,
+   "ban-2": "masha",
+   "ban-4": "kalea",
+   "ban-6": "freya",
+   "ban-7": null,
+   "ban-9": null
+  },
+  "names": {
+   "name-center": null,
+   "name-left": "belerick",
+   "name-right": null
+  }
  }
 }

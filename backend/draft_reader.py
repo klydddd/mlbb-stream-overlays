@@ -4,17 +4,17 @@ draft screen and decides when each one is locked in, so the controller can fill 
 ({type: "draft-read", slot, hero}). No capture or WebSocket code here, so it can be tested on its own
 (tests/test_draft_reader.py, frames in draft_samples/).
 
-Bans never show a hover (an empty ban is a "?" icon): a ban is final once its read is steady.
-Picks show the hovered hero, so a pick is final only when the countdown at the top jumps back up
-(a new phase started), and only where the last old-phase frame and the frame before the jump agree.
-A countdown value counts only once it is seen ticking down by one, so a misread digit never fakes a jump.
-
-Bans match the wiki hero icons (icon_match.IconMatcher, like post-match portraits). Pick cards are a
-wider cut of the hero art, so they match the draft art Assets/HeroPick/*.png at several sizes instead;
-a skin doesn't match and reads as nothing (cards show the default art until after the draft).
+Bans match the wiki hero icons (icon_match.IconMatcher, like post-match portraits); an empty ban
+("?" or a padlock) never shows a hover, so a ban is final once its read is steady.
+Picks are read as text off the banner in the middle ("Hirara / Ceau Fortis"), which names a hero only
+once it is locked in, so skins don't matter. The reader follows the controller's draft order (PHASES):
+one pick shows one banner in the centre, two picks show two, left for the first slot, right for the second.
+A countdown jump (a value seen ticking down by one, so a misread digit never fakes one) with nothing read
+since the previous jump skips the phase, so a missed read never stalls the order.
 """
 
 import os
+from difflib import SequenceMatcher
 
 import cv2
 
@@ -23,22 +23,17 @@ from icon_match import SEARCH, around
 # region name -> controller id. Red bans count from the RIGHT (red-ban-1 is the rightmost icon).
 BAN_SLOTS = {**{f"blue-ban-{i}": f"ban-{n}" for i, n in enumerate((1, 3, 5, 8, 10), 1)},
              **{f"red-ban-{i}": f"ban-{n}" for i, n in enumerate((2, 4, 6, 7, 9), 1)}}
-# picks top to bottom
-PICK_SLOTS = {**{f"blue-pick-{i}": f"pick-{n}" for i, n in enumerate((1, 4, 5, 8, 9), 1)},
-              **{f"red-pick-{i}": f"pick-{n}" for i, n in enumerate((2, 3, 6, 7, 10), 1)}}
-
-STEADY_READS = 3      # same ban read this many frames in a row -> final
+STEADY_READS = 3      # same ban / pick name read this many frames in a row -> final
 RESET_JUMP = 2        # s: the countdown going up by more than this is a new phase
 COUNTDOWN_MAX = 90    # s: longer than any draft timer; the in-game clock under the same box reads more
 EMPTY_SECONDS = 3.0   # every ban empty this long -> a new draft: forget what was sent
 GONE_SECONDS = 60.0   # no draft on screen this long (the game started) -> forget it too
 
 BAN_MIN_SCORE = 0.8   # real bans 0.89+; an empty "?" ban scores ~0.60 as Gloo
-PICK_MIN_SCORE = 0.7  # default-art cards 0.76-0.90; skins <= 0.66
-PICK_MIN_LEAD = 0.1   # ...over the runner-up: default art >= 0.14, skins <= 0.04
-ART_TEMPLATE = (26, 24)           # px (w, h): the card's face box is compared at this size
-ART_WIDTHS = range(28, 66, 4)     # px: each art is tried at these widths (box = 40-93% of the art's width)
-ART_SLUGS = {"change": "chang-e", "x.borg": "x-borg", "yuzhong": "yu-zhong"}  # HeroPick file -> icon slug
+NAME_MIN_SCORE = 0.8  # recogniser confidence for a banner name
+NAME_MIN_RATIO = 0.85 # letters-only similarity to a hero's slug ("BelerickX" 0.94; cut-off "Hira" 0.8)
+BANNER_SHIFT = 0.151  # of the frame width: the two-pick banners sit this far left / right of the centre one
+BANNER_WIDEN = 1.12   # ...and are this much wider
 
 
 def parse_countdown(text):
@@ -51,38 +46,29 @@ def parse_countdown(text):
     return v if v <= COUNTDOWN_MAX else None
 
 
-def art_slug(stem):
-    """HeroPick file name (no .png) -> the wiki icon slug that js/heroPickArt.js takes."""
-    return ART_SLUGS.get(stem, stem.replace("_", "-"))
+def hero_slugs(folder):
+    """The wiki icon slugs (frontend/Assets/icons/heroes, from fetch_icons.py): every name the reader can send."""
+    return sorted(f[:-4] for f in os.listdir(folder) if f.endswith(".png"))
 
 
-def load_art(folder):
-    """{icon slug: BGR draft art} from Assets/HeroPick."""
-    out = {}
-    for f in sorted(os.listdir(folder)):
-        img = cv2.imread(os.path.join(folder, f)) if f.endswith(".png") else None
-        if img is not None:
-            out[art_slug(f[:-4])] = img
-    return out
+def _letters(text):
+    return "".join(c for c in (text or "").lower() if "a" <= c <= "z")
 
 
-class ArtMatcher:
-    def __init__(self, arts):
-        self.sized = {s: [cv2.resize(img, (w, round(img.shape[0] * w / img.shape[1])), interpolation=cv2.INTER_AREA)
-                          for w in ART_WIDTHS] for s, img in arts.items()}
+def hero_from_text(text, score, slugs):
+    """A banner's hero-name read -> the closest slug, or None when unsure, too short or not close enough."""
+    got = _letters(text)
+    if score < NAME_MIN_SCORE or len(got) < 3:
+        return None
+    best = max(slugs, key=lambda s: SequenceMatcher(None, got, _letters(s)).ratio(), default=None)
+    return best if best and SequenceMatcher(None, got, _letters(best)).ratio() >= NAME_MIN_RATIO else None
 
-    def match(self, crop_bgr):
-        """(slug or None, best score): None unless it is strong and clearly ahead of the runner-up."""
-        if crop_bgr is None or crop_bgr.size == 0:
-            return None, 0.0
-        t = cv2.resize(crop_bgr, ART_TEMPLATE, interpolation=cv2.INTER_AREA)
-        scores = sorted(((max(float(cv2.matchTemplate(a, t, cv2.TM_CCOEFF_NORMED).max()) for a in sized), s)
-                         for s, sized in self.sized.items()), reverse=True)
-        if not scores:
-            return None, 0.0
-        best, slug = scores[0]
-        second = scores[1][0] if len(scores) > 1 else -1.0
-        return (slug if best >= PICK_MIN_SCORE and best - second >= PICK_MIN_LEAD else None), best
+
+def banner_boxes(center, frame_w):
+    """The two-pick banners' name boxes, from the centre one (same height, moved and widened)."""
+    x, y, w, h = center
+    cx, shift, w2 = x + w / 2, round(BANNER_SHIFT * frame_w), round(w * BANNER_WIDEN)
+    return {"name-left": (round(cx - shift - w2 / 2), y, w2, h), "name-right": (round(cx + shift - w2 / 2), y, w2, h)}
 
 
 def _crop(frame, box):
@@ -99,60 +85,48 @@ def read_bans(frame, boxes, heroes):
     return out
 
 
-def read_picks(frame, boxes, art, slots):
-    """{pick id: icon slug or None} for the given pick ids only (each card costs ~0.16 s)."""
-    region = {v: k for k, v in PICK_SLOTS.items()}
-    return {slot: art.match(_crop(frame, boxes[region[slot]]))[0] for slot in slots}
-
-
 def draft_message(slot, slug):
     return {"type": "draft-read", "slot": slot, "hero": slug}
 
 
-class DraftTracker:
-    """Turns per-frame reads into finals. read_picks(frame, [pick ids]) -> {pick id: slug or None}
-    reads one of the frames passed to feed() (kept only while needed)."""
+# the controller's draft order (frontend/js/draftPhaseCore.js FIVE_BAN_PHASES, phases 1-17)
+PHASES = [[f"ban-{i}"] for i in range(1, 7)] + [["pick-1"], ["pick-2", "pick-3"], ["pick-4", "pick-5"], ["pick-6"]] \
+    + [[f"ban-{i}"] for i in range(7, 11)] + [["pick-7"], ["pick-8", "pick-9"], ["pick-10"]]
 
-    def __init__(self, read_picks):
-        self.read_picks = read_picks
+
+class DraftTracker:
+    """Turns per-frame reads into finals, following PHASES. Bans: any ban slot, steady icon reads.
+    Picks: only the current phase's slots, steady banner name reads (the banner names a hero only once
+    it is locked in). A phase ends when its slots are final; a confirmed countdown jump with no progress
+    since the previous jump skips it (a missed read: the operator types that slot)."""
+
+    def __init__(self):
         self.finals = {}
-        self.streaks = {}        # ban id -> (slug, reads in a row)
+        self.streaks = {}        # slot -> (slug, reads in a row)
+        self.phase = 0           # index into PHASES
+        self.jump_phase = 0      # self.phase at the last countdown jump
         self.empty_since = None
         self.unread_since = None
         self.last = None         # last confirmed countdown (seen ticking down by one)
-        self.run = None          # (value, frame before its first read): the value being read now
-        self.base = None         # the last frame whose countdown fit the current phase (not a jump)
-        self.prev = None
+        self.run = None          # value being read now
+
+    def _forget(self):
+        self.finals, self.streaks, self.phase, self.jump_phase = {}, {}, 0, 0
+
+    def pick_regions(self):
+        """{pick id: name box} for the current phase: centre for one pick, left/right for two."""
+        slots = PHASES[self.phase] if self.phase < len(PHASES) else []
+        if not slots or not slots[0].startswith("pick"):
+            return {}
+        return {slots[0]: "name-center"} if len(slots) == 1 else dict(zip(slots, ("name-left", "name-right")))
 
     def _final(self, slot, slug, out):
         if slug and slot not in self.finals and slug not in self.finals.values():
             self.finals[slot] = slug
             out.append((slot, slug))
 
-    def feed(self, bans, countdown, now, frame):
-        """bans: {ban id: slug or None}, or None when they weren't read (no draft on screen)."""
-        out = []
-        if bans is None:
-            if self.unread_since is None:
-                self.unread_since = now
-            elif now - self.unread_since >= GONE_SECONDS:
-                self.finals, self.streaks = {}, {}
-        else:
-            self.unread_since = None
-            self._bans(bans, now, out)
-        self._countdown(countdown, frame, out)
-        self.prev = frame
-        return out
-
-    def _bans(self, bans, now, out):
-        if any(bans.values()):
-            self.empty_since = None
-        elif self.empty_since is None:
-            self.empty_since = now
-        elif now - self.empty_since >= EMPTY_SECONDS and (self.finals or self.streaks):
-            self.finals, self.streaks = {}, {}
-
-        for slot, slug in bans.items():
+    def _steady(self, reads, out):
+        for slot, slug in reads.items():
             if slot in self.finals:
                 continue
             prev, n = self.streaks.get(slot, (None, 0))
@@ -161,33 +135,44 @@ class DraftTracker:
             if slug and n >= STEADY_READS:
                 self._final(slot, slug, out)
 
-    def _countdown(self, w, frame, out):
+    def feed(self, bans, names, countdown, now):
+        """bans: {ban id: slug or None}, or None when they weren't read (no draft on screen).
+        names: {pick id: slug or None} read from pick_regions()'s boxes."""
+        out = []
+        if bans is None:
+            if self.unread_since is None:
+                self.unread_since = now
+            elif now - self.unread_since >= GONE_SECONDS:
+                self._forget()
+        else:
+            self.unread_since = None
+            if any(bans.values()):
+                self.empty_since = None
+            elif self.empty_since is None:
+                self.empty_since = now
+            elif now - self.empty_since >= EMPTY_SECONDS and (self.finals or self.phase):
+                self._forget()
+            self._steady(bans, out)
+        self._steady({s: v for s, v in names.items() if s in self.pick_regions()}, out)
+        self._advance()
+        self._countdown(countdown)
+        return out
+
+    def _advance(self):
+        while self.phase < len(PHASES) and all(s in self.finals for s in PHASES[self.phase]):
+            self.phase += 1
+
+    def _countdown(self, w):
         if w is None:
             return
-        if self.run and w == self.run[0] - 1:  # ticked down: the run's value was real
-            self._confirmed(*self.run, out)
-        if not self.run or w != self.run[0]:
-            self.run = (w, self.prev)
-        if self.last is None or w <= self.last + RESET_JUMP:
-            self.base = frame
-
-    def _confirmed(self, value, before, out):
-        if self.last is not None and value > self.last + RESET_JUMP:
-            self._lock_picks(before, out)
-        self.last = value
-
-    def _lock_picks(self, before, out):
-        # before: may already show the next phase's hover; base: may show an old hover. Final only where both agree.
-        if before is None or self.base is None:
-            return
-        seen = self.read_picks(before, [p for p in PICK_SLOTS.values() if p not in self.finals])
-        seen = {slot: slug for slot, slug in seen.items() if slug}
-        if not seen:
-            return
-        old = seen if self.base is before else self.read_picks(self.base, list(seen))
-        for slot, slug in seen.items():
-            if old.get(slot) == slug:
-                self._final(slot, slug, out)
+        if self.run is not None and w == self.run - 1:  # ticked down: the run's value was real
+            if self.last is not None and self.run > self.last + RESET_JUMP:  # a new phase started
+                if self.phase == self.jump_phase and self.phase < len(PHASES):
+                    self.phase += 1  # nothing was read in the phase that just ended
+                    self._advance()
+                self.jump_phase = self.phase
+            self.last = self.run
+        self.run = w
 
     def messages(self):
         return [draft_message(slot, slug) for slot, slug in self.finals.items()]
@@ -195,19 +180,32 @@ class DraftTracker:
 
 class DraftReader:
     """Frames in, new draft-read messages out. boxes(frame) -> {region name: (x, y, w, h)} with the
-    BAN_SLOTS and PICK_SLOTS names and "countdown"; read_countdown(crop) -> seconds or None."""
+    BAN_SLOTS names, "countdown" and "name-center"; ocr: player_stats.NameOCR; read_countdown(crop) -> s or None."""
 
-    def __init__(self, boxes, heroes, art, read_countdown):
-        self.boxes, self.heroes, self.art, self.read_countdown = boxes, heroes, art, read_countdown
-        self.tracker = DraftTracker(lambda frame, slots: read_picks(frame, self.boxes(frame), self.art, slots))
+    def __init__(self, boxes, heroes, slugs, ocr, read_countdown):
+        self.boxes, self.heroes, self.slugs, self.ocr, self.read_countdown = boxes, heroes, slugs, ocr, read_countdown
+        self.tracker = DraftTracker()
+
+    def read_names(self, frame, regions):
+        """{name box: slug or None} for the given name boxes ("name-center", "name-left", "name-right")."""
+        b = self.boxes(frame)
+        b = {**b, **banner_boxes(b["name-center"], frame.shape[1])}
+        out = {}
+        for region in regions:
+            crop = _crop(frame, b[region])
+            text, score = self.ocr.read(cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)) if crop.size else (None, 0.0)
+            out[region] = hero_from_text(text, score, self.slugs)
+        return out
 
     def feed(self, frame, now):
         b = self.boxes(frame)
         count = self.read_countdown(_crop(frame, b["countdown"]))
         # bans cost ~0.2 s a frame: only read them while the draft countdown is on screen
         bans = read_bans(frame, b, self.heroes) if count is not None else None
-        new = self.tracker.feed(bans, count, now, frame)
-        return [draft_message(slot, slug) for slot, slug in new]
+        regions = self.tracker.pick_regions()  # this phase's banners only: ~7 ms each
+        read = self.read_names(frame, regions.values()) if regions else {}
+        names = {slot: read[region] for slot, region in regions.items()}
+        return [draft_message(slot, slug) for slot, slug in self.tracker.feed(bans, names, count, now)]
 
     def messages(self):
         return self.tracker.messages()
