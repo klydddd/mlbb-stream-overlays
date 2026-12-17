@@ -13,14 +13,7 @@
 // The choice goes on <body data-sponsor-style>, and CSS hides the version not in use.
 // That part only runs when the page has #top-area (display.html).
 import { onMessage } from "./websocketClient.js?v=2";
-
-function readGroups() {
-  try {
-    return JSON.parse(localStorage.getItem("sponsors") || "{}") || {};
-  } catch (e) {
-    return {};
-  }
-}
+import { readSponsors as readGroups, EVENT_LOGO_DARK } from "./sponsorDefaults.js";
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -30,7 +23,8 @@ export function mountSponsorStrip(strip, { onChange } = {}) {
   function setGroups(groups) {
     let any = false;
     strip.querySelectorAll(".sponsor-group").forEach((group) => {
-      const logos = Array.isArray(groups?.[group.dataset.group]) ? groups[group.dataset.group] : [];
+      const key = group.dataset.group;
+      const logos = key === "event" ? [EVENT_LOGO_DARK] : Array.isArray(groups?.[key]) ? groups[key] : [];
       const box = group.querySelector(".sponsor-group-logos");
       box.innerHTML = "";
       logos.forEach((src) => {

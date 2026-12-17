@@ -17,7 +17,8 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
-import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
+import { mountSponsorStrip } from "./sponsorStrip.js?v=5";
+import { EVENT_LOGO } from "./sponsorDefaults.js";
 import { applyGrain } from "./grain.js";
 
 const $ = (id) => document.getElementById(id);
@@ -197,6 +198,7 @@ function setMatches(list) {
 // ---------- Event logo ----------
 
 function setLogo(src) {
+  src ||= EVENT_LOGO; // while WAITING > SCREEN TEXT has no uploaded logo
   const img = $("event-logo");
   img.hidden = !src;
   if (src) img.src = src;

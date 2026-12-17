@@ -1,6 +1,5 @@
 // photoFraming.js — places a player's photo (cut-out) in a card: auto head alignment, zoom and
-// pan from the controller's player photo settings. Shared by heroes-display.html
-// (js/heroesDisplay.js) and the camera layout of display.html (js/draftPlayerPhotos.js).
+// pan from the controller's player photo settings. Used by heroes-display.html (js/heroesDisplay.js).
 // framePhoto and createPhotoSettings are pure (tests/photoFraming.test.mjs).
 
 // Reads the cut-out's transparency to find the head: its top, width and centre.

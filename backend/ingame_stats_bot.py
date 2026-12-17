@@ -83,6 +83,7 @@ LIMITS = {
 }
 
 DEFAULT_FPS = 4
+DRAFT_FPS = 8  # while a draft countdown shows: a quick pick's banner holds ~1 s
 HEARTBEAT_SECONDS = 5      # resend everything so a reloaded overlay catches up
 
 
@@ -1357,10 +1358,12 @@ def cmd_run(args):
                     if result is not None:
                         attach_postgame(recorder, postgame, result)
 
+            drafting = False
             if draft and (not players or players.clock_read is None):  # no in-game clock: maybe the draft
                 for m in draft.feed(frame, time.time()):
                     relay.send(m)
                     print(f"{time.strftime('%H:%M:%S')}  draft: " + (f"{m['slot']} = {m['hero']}" if 'slot' in m else f"phase {m['phase']}"))
+                drafting = draft.tracker.counting(time.time())
 
             now = time.time()
             if players:
@@ -1403,7 +1406,7 @@ def cmd_run(args):
                     if draft:
                         print(json.dumps(draft.messages(), indent=2))
                     break
-            time.sleep(max(0.0, interval - (time.time() - started)))
+            time.sleep(max(0.0, (1.0 / args.draft_fps if drafting else interval) - (time.time() - started)))
     except KeyboardInterrupt:
         pass
     if recorder:
@@ -1436,6 +1439,7 @@ def main():
     common(p)
     p.add_argument("--room", help="room code from the controller URL")
     p.add_argument("--fps", type=float, default=DEFAULT_FPS, help=f"reads per second (default {DEFAULT_FPS})")
+    p.add_argument("--draft-fps", type=float, default=DRAFT_FPS, help=f"reads per second while a draft countdown shows (default {DRAFT_FPS})")
     p.add_argument("--debug", action="store_true", help="show a window with every box and its reading")
     p.add_argument("--dry-run", action="store_true", help="print messages instead of sending them")
     p.add_argument("--log-dir", default=os.path.join(SCRIPT_DIR, "game_logs"),

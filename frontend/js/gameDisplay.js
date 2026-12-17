@@ -3,7 +3,7 @@
 // and the WebSocket room. Control side lives in js/ingame.js + js/control.js.
 import { onMessage } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=4";
-import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
+import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=6";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import { mountStateMirror } from "./stateMirror.js?v=4";
 import { mountGoldBoard } from "./goldBoard.js?v=9";

@@ -15,7 +15,7 @@ import { mountStateMirror } from "./stateMirror.js?v=4";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
-import { mountSponsorStrip } from "./sponsorStrip.js?v=3";
+import { mountSponsorStrip } from "./sponsorStrip.js?v=5";
 import { followSwitch } from "./overlayChain.js?v=4";
 import { applyGrain } from "./grain.js";
 

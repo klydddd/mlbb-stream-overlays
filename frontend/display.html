@@ -10,7 +10,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Anton&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/display.css?v=40">
+    <link rel="stylesheet" href="css/display.css?v=41">
     <link id="themeStyelesheet" rel="stylesheet" href="css/default.css?v=3">
     <link rel="stylesheet" href="css/casterCams.css?v=8">
     <link rel="stylesheet" href="css/heroStats.css?v=7">
@@ -36,12 +36,17 @@
          (js/casterCamsDisplay.js). The controller picks the strip or the center slideshow. -->
     <div class="top-area" id="top-area">
     <div class="top-sponsors" id="top-sponsors" hidden>
-        <div class="sponsor-group" data-group="partner" hidden>
-            <span class="sponsor-group-label">IN PARTNERSHIP WITH</span>
-            <div class="sponsor-group-logos"></div>
-        </div>
         <div class="sponsor-group" data-group="presented" hidden>
             <span class="sponsor-group-label">PRESENTED BY</span>
+            <div class="sponsor-group-logos"></div>
+        </div>
+        <!-- event logo (js/sponsorDefaults.js EVENT_LOGO_DARK), between the presenter and the partners -->
+        <div class="sponsor-group" data-group="event" hidden>
+            <span class="sponsor-group-label">&nbsp;</span>
+            <div class="sponsor-group-logos"></div>
+        </div>
+        <div class="sponsor-group" data-group="partner" hidden>
+            <span class="sponsor-group-label">IN PARTNERSHIP WITH</span>
             <div class="sponsor-group-logos"></div>
         </div>
         <div class="sponsor-group" data-group="sponsored" hidden>
@@ -272,11 +277,11 @@
     <script type="module" src="js/heroStatsDisplay.js?v=8"></script>
     <script type="module" src="js/casterCamsDisplay.js?v=8"></script>
     <script type="module">
-        import { mountSponsorSlideshow } from "./js/sponsorSlideshow.js?v=4";
+        import { mountSponsorSlideshow } from "./js/sponsorSlideshow.js?v=6";
         mountSponsorSlideshow(document.getElementById("center-sponsors"));
     </script>
-    <script type="module" src="js/sponsorStrip.js?v=3"></script>
-    <script type="module" src="js/draftPlayerPhotos.js?v=9"></script>
+    <script type="module" src="js/sponsorStrip.js?v=5"></script>
+    <script type="module" src="js/draftPlayerPhotos.js?v=10"></script>
     <script type="module" src="js/showLogo.js?v=3"></script>
     <script type="module" src="js/displayTimer.js?v=3"></script>
     <script type="module" src="js/activePick.js?v=6"></script>

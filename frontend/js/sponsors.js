@@ -9,6 +9,7 @@
 // Answers { type: "cams-request" } (sent by cams.html on connect) with the current logos.
 import { onMessage, send } from "./websocketClient.js?v=2";
 import { keepOnReset } from "./keepOnReset.js";
+import { readSponsors } from "./sponsorDefaults.js";
 
 const channel = new BroadcastChannel("team_channel");
 
@@ -20,12 +21,9 @@ const MAX_W = 740;
 const MAX_H = 120;
 
 function load() {
-  let data = {};
-  try {
-    data = JSON.parse(localStorage.getItem("sponsors") || "{}") || {};
-  } catch (e) { /* ignore */ }
+  const data = readSponsors();
   const out = {};
-  SPONSOR_GROUPS.forEach((g) => { out[g] = Array.isArray(data[g]) ? data[g] : []; });
+  SPONSOR_GROUPS.forEach((g) => { out[g] = Array.isArray(data[g]) ? [...data[g]] : []; });
   return out;
 }
 

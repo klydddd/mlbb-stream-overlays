@@ -1204,10 +1204,17 @@ p {
    bottom with a small overshoot, then a sheen sweeps across; when the turn moves on it drops
    back down. Transform only, no opacity (OBS greys half-transparent pixels). */
 [data-layout="camera"] .cam-photo > img.draft-player-photo {
-    position: absolute; /* sized and placed in px by js/draftPlayerPhotos.js */
+    /* placed like the classic card's photo (.pick-section-background ... img.draft-player-photo) */
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     display: block;
     max-width: none;
-    scale: none;
+    object-fit: cover;
+    object-position: 50% 10%;
+    scale: var(--draft-photo-zoom, 1);
+    transform-origin: 50% 10%;
     filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.35));
     translate: 0 105%;
     transition: translate 0.35s cubic-bezier(0.55, 0, 0.75, 0.2);

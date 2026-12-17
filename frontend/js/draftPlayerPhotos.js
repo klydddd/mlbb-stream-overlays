@@ -4,7 +4,7 @@
 // foreground covers it once the hero locks in.
 // Camera layout (js/draftLayout.js): the photo moves into a frame in front of the hero art
 // (.cam-photo in the front .player-pick), shown only while the slot is picking, and is
-// placed with the heroes screen's head alignment, zoom and pan (js/photoFraming.js).
+// placed like the classic card (css: cover, anchored near the top, DRAFT PHOTO ZOOM).
 //
 // Photos come from the controller's player photos (js/playerPhotos.js):
 //   localStorage "player-photo-N"  +  message { type: "player-photo", slot, data }
@@ -13,14 +13,12 @@
 
 import { onMessage } from "./websocketClient.js?v=2";
 import { phaseVisual } from "./draftPhaseCore.js";
-import { measureHead, framePhoto, createPhotoSettings } from "./photoFraming.js?v=1";
 import { onDraftLayout } from "./draftLayout.js?v=2";
 
 const PICK_TO_PLAYER = { 1: 1, 4: 2, 5: 3, 8: 4, 9: 5, 10: 6, 7: 7, 6: 8, 3: 9, 2: 10 };
 
 const photos = {}; // player slot -> <img>
-const slots = {};  // player slot -> { card (behind), frame (.cam-photo, in front), head }
-const settings = createPhotoSettings();
+const slots = {};  // player slot -> { card (behind), frame (.cam-photo, in front) }
 let camera = false;
 
 for (const [pick, player] of Object.entries(PICK_TO_PLAYER)) {
@@ -30,59 +28,34 @@ for (const [pick, player] of Object.entries(PICK_TO_PLAYER)) {
   const img = document.createElement("img");
   img.className = "draft-player-photo";
   img.alt = "";
-  img.onload = () => {
-    slots[player].head = measureHead(img);
-    placePhoto(player);
-  };
   container.appendChild(img);
   const frame = document.createElement("div");
   frame.className = "cam-photo"; // shown by css while the slot is .slot-active
   front.appendChild(frame);
   photos[player] = img;
-  slots[player] = { card: container, frame, head: null };
+  slots[player] = { card: container, frame };
 }
 
-// Camera layout: into the front frame, sized in px (photo region = bottom 64% of the card).
-// Classic: back into the card behind the hero (under the active-slot glow), css-sized.
+// Camera layout: into the front frame. Classic: back into the card behind the hero (under the
+// active-slot glow). Both are sized by css, the same way.
 function placePhoto(player) {
   const img = photos[player];
-  const { card, frame, head } = slots[player];
-  if (!camera) {
-    if (img.parentElement !== card) card.insertBefore(img, card.querySelector(":scope > .pick-fx-glow"));
-    img.removeAttribute("style");
-    return;
+  const { card, frame } = slots[player];
+  if (camera) {
+    if (img.parentElement !== frame) frame.appendChild(img);
+  } else if (img.parentElement !== card) {
+    card.insertBefore(img, card.querySelector(":scope > .pick-fx-glow"));
   }
-  if (img.parentElement !== frame) frame.appendChild(img);
-  if (!img.naturalWidth || !frame.clientWidth) return;
-  const { autoAlign, z, pan, panX } = settings.forSlot(player);
-  const box = framePhoto({
-    W: frame.clientWidth,
-    FH: frame.clientHeight,
-    RH: frame.parentElement.clientHeight * 0.64,
-    w: img.naturalWidth,
-    h: img.naturalHeight,
-    head: autoAlign ? head : null,
-    z, pan, panX,
-  });
-  img.style.width = `${box.width.toFixed(1)}px`;
-  img.style.height = `${box.height.toFixed(1)}px`;
-  img.style.left = `${box.left.toFixed(1)}px`;
-  img.style.top = `${box.top.toFixed(1)}px`;
 }
-
-const placeAll = () => Object.keys(photos).forEach(placePhoto);
-window.addEventListener("resize", placeAll);
 
 onDraftLayout((layout) => {
   camera = layout === "camera";
-  // after the layout's css has applied, so the frames have their size
-  requestAnimationFrame(placeAll);
+  Object.keys(photos).forEach(placePhoto);
 });
 
 function setPhoto(slot, data) {
   const img = photos[slot];
   if (!img) return;
-  slots[slot].head = null;
   if (data) img.src = data;
   else img.removeAttribute("src");
   slots[slot].card.classList.toggle("has-player-photo", !!data);
@@ -101,7 +74,6 @@ function setZoom(value) {
 
 function handleMessage(msg) {
   if (!msg || typeof msg !== "object") return;
-  if (settings.message(msg)) placeAll();
   if (msg.type === "player-photo") setPhoto(Number(msg.slot), msg.data);
   else if (msg.type === "draft-photo-zoom") setZoom(msg.value);
   else if (msg.type === "clear-player-photos" || msg.type === "reset") clearPhotos();
@@ -115,7 +87,6 @@ function readStorage(key) {
   }
 }
 
-settings.load(readStorage);
 for (let i = 1; i <= 10; i++) setPhoto(i, readStorage(`player-photo-${i}`));
 setZoom(readStorage("draft-photo-zoom") ?? 100);
 
@@ -126,10 +97,8 @@ window.addEventListener("storage", (e) => {
   if (e.key === null) { // localStorage.clear()
     clearPhotos();
     setZoom(100);
-    settings.message({ type: "reset" });
     return;
   }
-  if (settings.storage(e.key, e.newValue)) return placeAll();
   if (e.key === "draft-photo-zoom") return setZoom(e.newValue ?? 100);
   if (e.key.startsWith("player-photo-")) setPhoto(parseInt(e.key.split("-")[2], 10), e.newValue);
 });

@@ -9,7 +9,7 @@
 import { onMessage, onOpen, send } from "./websocketClient.js?v=2";
 import { followSwitch } from "./overlayChain.js?v=4";
 import { mountStateMirror } from "./stateMirror.js?v=4";
-import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=4";
+import { mountSponsorSlideshow } from "./sponsorSlideshow.js?v=6";
 import { watchSeriesRace, DEFAULT_RACE } from "./seriesRace.js?v=3";
 import * as api from "./heroStatsApi.js?v=5";
 import { renderSummary, renderTimeline, drawLines } from "./postgameRender.js?v=9";

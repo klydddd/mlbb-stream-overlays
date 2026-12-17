@@ -11,10 +11,13 @@
 // Markup expected inside the root element (root starts hidden):
 //   <div class="sponsor-slide"><span class="sponsor-label"></span><div class="sponsor-logos"></div></div>  x2
 import { onMessage } from "./websocketClient.js?v=2";
+import { readSponsors, EVENT_LOGO_DARK } from "./sponsorDefaults.js";
 
+// slide order; "event" is the event logo alone, with no label
 const LABELS = {
-  partner: "IN PARTNERSHIP WITH",
   presented: "PRESENTED BY",
+  event: "",
+  partner: "IN PARTNERSHIP WITH",
   sponsored: "SPONSORED BY",
   monitor: "OFFICIAL MONITOR",
 };
@@ -51,7 +54,7 @@ export function mountSponsorSlideshow(root) {
   function set(groups, interval) {
     list = [];
     Object.keys(LABELS).forEach((g) => {
-      const srcs = Array.isArray(groups?.[g]) ? groups[g] : [];
+      const srcs = g === "event" ? [EVENT_LOGO_DARK] : Array.isArray(groups?.[g]) ? groups[g] : [];
       if (!srcs.length) return;
       if (srcs.length <= SIDE_BY_SIDE) list.push({ label: LABELS[g], srcs });
       else srcs.forEach((src) => list.push({ label: LABELS[g], srcs: [src] }));
@@ -76,11 +79,7 @@ export function mountSponsorSlideshow(root) {
   }
 
   function loadFromStorage() {
-    let groups = {};
-    try {
-      groups = JSON.parse(localStorage.getItem("sponsors") || "{}") || {};
-    } catch (e) { /* ignore */ }
-    set(groups, localStorage.getItem("sponsor-interval"));
+    set(readSponsors(), localStorage.getItem("sponsor-interval"));
   }
 
   function handleMessage(data) {

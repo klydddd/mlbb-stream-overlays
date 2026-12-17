@@ -21,12 +21,17 @@
         <!-- Sponsor strip across the top (js/sponsorStrip.js), same logos as the other overlays.
              While it has logos, .stage gets .has-strip and the lineup below shrinks to fit under it. -->
         <div class="hd-sponsor-strip" id="hd-sponsors" hidden>
-            <div class="sponsor-group" data-group="partner" hidden>
-                <span class="sponsor-group-label">IN PARTNERSHIP WITH</span>
-                <div class="sponsor-group-logos"></div>
-            </div>
             <div class="sponsor-group" data-group="presented" hidden>
                 <span class="sponsor-group-label">PRESENTED BY</span>
+                <div class="sponsor-group-logos"></div>
+            </div>
+            <!-- event logo (js/sponsorDefaults.js EVENT_LOGO_DARK), between the presenter and the partners -->
+            <div class="sponsor-group" data-group="event" hidden>
+                <span class="sponsor-group-label">&nbsp;</span>
+                <div class="sponsor-group-logos"></div>
+            </div>
+            <div class="sponsor-group" data-group="partner" hidden>
+                <span class="sponsor-group-label">IN PARTNERSHIP WITH</span>
                 <div class="sponsor-group-logos"></div>
             </div>
             <div class="sponsor-group" data-group="sponsored" hidden>
@@ -90,7 +95,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/heroesDisplay.js?v=50"></script>
+    <script type="module" src="js/heroesDisplay.js?v=52"></script>
 </body>
 
 </html>

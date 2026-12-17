@@ -76,6 +76,21 @@ class TrackerTest(unittest.TestCase):
             self.assertEqual(self.feed(names={"ban-1": "masha"}), [])  # 0.375 s
         self.assertEqual(self.feed(names={"ban-1": "masha"}), [("ban-1", "masha")])
 
+    def test_counting(self):
+        self.start()
+        self.assertTrue(self.t.counting(self.now))
+        self.t.feed({}, None, self.now)  # countdown gone (the game loads)
+        self.assertTrue(self.t.counting(self.now + 2.9))
+        self.assertFalse(self.t.counting(self.now + 3.0))
+
+    def test_short_banner_at_a_slow_frame_rate(self):
+        # a quick double pick's banner reads ~1.1 s (Selena in the test video); a busy PC reads 2 frames a second
+        self.start()
+        self.now += 0.375
+        self.assertEqual(self.t.feed({"ban-1": "selena"}, None, self.now), [])
+        self.now += 0.5
+        self.assertEqual(self.t.feed({"ban-1": "selena"}, None, self.now), [("ban-1", "selena")])
+
     def test_sliding_name_not_final(self):
         # a banner sliding in reads "Val", "Valen" (-> vale), then "Valentina"
         self.start()
@@ -84,9 +99,16 @@ class TrackerTest(unittest.TestCase):
             out += self.feed(names={"ban-1": slug})
         self.assertEqual(out, [("ban-1", "valentina")])
 
-    def test_flicker_restarts(self):
+    def test_unsure_read_keeps_the_streak(self):
+        # "Kagura", "Kagura", "Kagurak" (unsure), "Kagura"... in the test video at 4 fps
         self.start()
-        for r in ("masha", "masha", None, "masha", "masha", "masha", "masha"):
+        for r in ("masha", None, None, "masha"):  # 0.375 s from the first read
+            self.assertEqual(self.feed(names={"ban-1": r}), [])
+        self.assertEqual(self.feed(names={"ban-1": "masha"}), [("ban-1", "masha")])
+
+    def test_another_hero_restarts(self):
+        self.start()
+        for r in ("masha", "masha", "lunox", "masha", "masha", "masha", "masha"):
             self.assertEqual(self.feed(names={"ban-1": r}), [])
         self.assertEqual(self.feed(names={"ban-1": "masha"}), [("ban-1", "masha")])
 
@@ -170,7 +192,12 @@ class NameTest(unittest.TestCase):
     def test_partial_or_unsure_reads_are_nothing(self):
         for text in ("Hira", "Lu", "ra", "", None, "ckx"):
             self.assertIsNone(hero_from_text(text, 0.95, self.SLUGS), text)
-        self.assertIsNone(hero_from_text("Lunox", 0.7, self.SLUGS))
+        self.assertIsNone(hero_from_text("Lunox", 0.65, self.SLUGS))
+        self.assertIsNone(hero_from_text("Valer", 0.73, self.SLUGS))  # a centred "Valentina" cut by the left box
+
+    def test_exact_name_at_lower_confidence(self):
+        self.assertEqual(hero_from_text("Kagura", 0.76, ["kagura", "lunox"]), "kagura")  # hero art behind the name
+        self.assertEqual(hero_from_text("Yi Sun-shin", 0.72, self.SLUGS), "yi-sun-shin")
 
     def test_banner_boxes(self):
         self.assertEqual(banner_boxes((480, 525, 960, 70), 1920),

@@ -18,13 +18,15 @@ from difflib import SequenceMatcher
 
 import cv2
 
-STEADY_READS = 3      # same name read this many frames in a row...
+STEADY_READS = 2      # same name read this many frames in a row (a quick pick's banner holds ~1 s: 2 reads at 2 fps)...
 STEADY_SECONDS = 0.5  # ...over at least this long -> final (a sliding banner's partial name doesn't last)
 RESET_JUMP = 2        # s: the countdown going up by more than this is a new phase
 COUNTDOWN_MAX = 90    # s: longer than any draft timer; the in-game clock under the same box reads more
 GONE_SECONDS = 60.0   # no draft countdown this long (the game started) -> forget the draft
+COUNTING_SECONDS = 3.0  # a draft countdown read this recently: the draft is on screen (the bot reads faster)
 
-NAME_MIN_SCORE = 0.8  # recogniser confidence for a banner name
+NAME_MIN_SCORE = 0.8  # recogniser confidence for a banner name that is close to a hero's...
+NAME_EXACT_SCORE = 0.7  # ...and for one that is exactly a hero's (the art behind it: "Kagura" reads 0.76-0.98; a cut "Valer" 0.73 isn't)
 NAME_MIN_RATIO = 0.85 # letters-only similarity to a hero's slug ("BelerickX" 0.94; cut-off "Hira" 0.8)
 BANNER_REACH = 0.415  # of the frame width: the two-pick boxes reach this far out from the centre line (inside the flags)
 BANNER_OVERLAP = 0.003  # ...and this far past it
@@ -58,8 +60,11 @@ def _letters(text):
 def hero_from_text(text, score, slugs):
     """A banner's hero-name read -> the closest slug, or None when unsure, too short or not close enough."""
     got = _letters(text)
-    if score < NAME_MIN_SCORE or len(got) < 3:
+    if score < NAME_EXACT_SCORE or len(got) < 3:
         return None
+    exact = next((s for s in slugs if _letters(s) == got), None)
+    if exact or score < NAME_MIN_SCORE:
+        return exact
     best = max(slugs, key=lambda s: SequenceMatcher(None, got, _letters(s)).ratio(), default=None)
     return best if best and SequenceMatcher(None, got, _letters(best)).ratio() >= NAME_MIN_RATIO else None
 
@@ -109,6 +114,10 @@ class DraftTracker:
         self.finals, self.streaks, self.phase, self.jump_phase = {}, {}, 0, 0
         self.wait = True         # countdown at the last phase change (True: none yet), until the new phase's timer shows
 
+    def counting(self, now):
+        """A draft countdown was read in the last COUNTING_SECONDS."""
+        return self.unread_since is None or now - self.unread_since < COUNTING_SECONDS
+
     def game_phase(self):
         """The controller's phase number: 1-17 while drafting, 18 once done, 0 before the draft's first timer."""
         return 0 if self.wait is True and not self.phase else self.phase + 1
@@ -120,10 +129,10 @@ class DraftTracker:
 
     def _steady(self, reads, now, out):
         for slot, slug in reads.items():
-            if slot in self.finals:
+            if slot in self.finals or not slug:  # an unsure read says nothing: only another hero restarts the streak
                 continue
             prev, n, since = self.streaks.get(slot, (None, 0, now))
-            prev, n, since = (slug, n + 1, since) if slug and slug == prev else (slug, 1, now)
+            prev, n, since = (slug, n + 1, since) if slug == prev else (slug, 1, now)
             self.streaks[slot] = (prev, n, since)
             if slug and n >= STEADY_READS and now - since >= STEADY_SECONDS and slug not in self.finals.values():
                 self.finals[slot] = slug
