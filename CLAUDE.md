@@ -34,7 +34,7 @@ python -m unittest discover -s tests -t .            # bot tests (player_stats, 
 # relay runs in the background and stops when the window closes; Terminal needs Screen Recording permission).
 # Both launchers ask for the controller URL, print the OBS browser-source links for that room (backend/obs_links.py),
 # then pass it to the bot as --room. Menu option 4 starts the relay and prints the links without the reader
-# (no box calibration needed). Menu option 5 (.bat) / 6 (.command) runs calibrate-players, 6 / 7 runs calibrate-postgame, 7 / 8 starts the relay on this PC (even with a broadcast PC set), asks for the controller address and opens postgame-check.html in its room (`obs_links.py --check`), 8 / 9 runs calibrate-draft.
+# (no box calibration needed). Menu option 5 saves the broadcast PC's relay address (WS_URL, kept in the venv folder's ws-url.txt; the .bat parses it with `obs_links.py --relay`), 6 runs calibrate-players, 7 runs calibrate-postgame, 8 starts the relay on this PC (even with a broadcast PC set), asks for the controller address and opens postgame-check.html in its room (`obs_links.py --check`), 9 runs calibrate-draft.
 ```
 
 For frontend-only work, open `http://localhost:8080/controller.html` and `http://localhost:8080/display.html` with the same `?room=<code>` query string.

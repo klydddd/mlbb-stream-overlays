@@ -3,7 +3,8 @@
 Used by Start-Stats-Reader.bat / Start-Stats-Reader.command:
     python obs_links.py "http://localhost:8080/controller.html?room=abc123"
     python obs_links.py --check "<controller URL>"   # only the post-match check page's address, for that room
-Exits 1 (with a message) when the URL has no ?room= code.
+    python obs_links.py --relay 192.168.1.50         # only that broadcast PC's WS_URL (the .bat's choice 5)
+Exits 1 (with a message) when the URL has no ?room= code, or the --relay address isn't one.
 """
 
 import os
@@ -21,8 +22,24 @@ OVERLAYS = [
 ]
 
 
+def relay_url(addr):
+    """WS_URL for an IP, host:port, pasted http:// address or ws:// URL; None when it isn't an address."""
+    addr = re.sub(r"\s", "", addr)
+    if re.match(r"wss?://", addr):
+        url = addr.rstrip("/")
+    else:
+        host = re.split(r"[/?#]", re.sub(r"^[a-zA-Z]+://", "", addr))[0]
+        url = f"ws://{host if ':' in host else host + ':8080'}/ws"
+    # only address characters: the .bat echoes this, and & or | there would run as a command
+    return url if re.fullmatch(r"wss?://[\w.-]+(:\d+)?(/[\w./-]*)?", url) else None
+
+
 def main():
     args = sys.argv[1:]
+    if args and args[0] == "--relay":
+        url = relay_url(" ".join(args[1:]))
+        print(url or "  That is not an address. Type the broadcast PC's IP address, e.g. 192.168.1.50")
+        return 0 if url else 1
     check = bool(args) and args[0] == "--check"
     url = (args[1 if check else 0] if len(args) > (1 if check else 0) else "").strip().strip('"')
     found = re.search(r"[?&]room=([^&#\s]+)", url)

@@ -15,6 +15,10 @@ rem Bump this when the package list below changes, so old installs update themse
 set "SETUP_VERSION=2"
 set "PACKAGES=opencv-python numpy mss pygetwindow pywin32 websocket-client fastapi uvicorn[standard] rapidocr-onnxruntime"
 set "PYTHONUTF8=1"
+set "BOXES_FILE=%BACKEND%\ingame_stats_config.json"
+rem The broadcast PC's relay (set with menu choice 5), kept per PC in the gitignored venv folder.
+set "WS_FILE=%VENV%\ws-url.txt"
+if not defined WS_URL if exist "%WS_FILE%" set /p WS_URL=<"%WS_FILE%"
 
 if not exist "%BACKEND%\ingame_stats_bot.py" (
     echo.
@@ -56,21 +60,25 @@ echo  =========================================
 echo     MLBB STATS READER
 echo  =========================================
 echo.
-if exist "%VENV%\calibrated.txt" (
-    echo   Boxes are set up on this PC.
-) else (
+call :has_boxes
+if errorlevel 1 (
     echo   FIRST TIME? Choose 1 first to mark where the numbers are.
+) else (
+    echo   Have that window open with a match on screen, then choose 2.
 )
+if defined WS_URL echo   Stats go to: %WS_URL%
+if not defined WS_URL echo   Stats go to: the overlay server on this PC
 echo.
 echo   1  Set up the boxes  - first time, or if the stream layout changed
 echo   2  Start reading stats
 echo   3  Start reading stats with a preview window - to check it works
 echo   4  Start the overlay server and show the OBS links  (no stats reader)
-echo   5  Set up the player boxes  - for the gold board, item check and post-game
-echo   6  Set up the post-match boxes  - sharp hero and item icons on the post-game summary
-echo   7  Test the post-match boxes on a screenshot  - check page, nothing is saved
-echo   8  Set up the draft boxes  - auto-fill picks and bans from the draft screen
-echo   9  Quit
+echo   5  Set the broadcast PC address  - when OBS runs on another PC
+echo   6  Set up the player boxes  - for the gold board, item check and post-game
+echo   7  Set up the post-match boxes  - sharp hero and item icons on the post-game summary
+echo   8  Test the post-match boxes on a screenshot  - check page, nothing is saved
+echo   9  Set up the draft boxes  - auto-fill picks and bans from the draft screen
+echo  10  Quit
 echo.
 set "CHOICE="
 set /p "CHOICE=  Type a number and press Enter: "
@@ -78,15 +86,64 @@ if "%CHOICE%"=="1" goto :calibrate
 if "%CHOICE%"=="2" goto :run
 if "%CHOICE%"=="3" goto :run_debug
 if "%CHOICE%"=="4" goto :serve_only
-if "%CHOICE%"=="5" goto :calibrate_players
-if "%CHOICE%"=="6" goto :calibrate_postgame
-if "%CHOICE%"=="7" goto :test_postgame_boxes
-if "%CHOICE%"=="8" goto :calibrate_draft
-if "%CHOICE%"=="9" exit /b 0
+if "%CHOICE%"=="5" goto :set_relay
+if "%CHOICE%"=="6" goto :calibrate_players
+if "%CHOICE%"=="7" goto :calibrate_postgame
+if "%CHOICE%"=="8" goto :test_postgame_boxes
+if "%CHOICE%"=="9" goto :calibrate_draft
+if "%CHOICE%"=="10" exit /b 0
+goto :menu
+
+rem Ask for the broadcast PC's address and save it as WS_URL. No WS_URL = the server on this PC.
+:set_relay
+cls
+echo.
+echo  BROADCAST PC ADDRESS
+echo  --------------------
+echo  Use this when OBS runs on another PC. On that PC, double-click
+echo  Start-Stats-Reader.bat and choose 4 (starts the overlay server).
+echo  Then type that PC's IP address here, e.g. 192.168.1.50
+echo  (on that PC: open Command Prompt, run ipconfig, look for IPv4 Address).
+echo  A full address like ws://192.168.1.50:8080/ws works too.
+echo.
+if defined WS_URL echo  Now: %WS_URL%
+if not defined WS_URL echo  Now: this PC (no broadcast PC set)
+echo  Press Enter to keep it, or type LOCAL to send to this PC again.
+echo.
+set "ADDR="
+set /p "ADDR=  Broadcast PC address: "
+if not defined ADDR goto :menu
+set "ADDR=%ADDR:"=%"
+set "ADDR=%ADDR: =%"
+if /i "%ADDR%"=="LOCAL" goto :set_relay_local
+"%VPY%" "%BACKEND%\obs_links.py" --relay "%ADDR%" > "%VENV%\ws-new.txt"
+if errorlevel 1 (
+    type "%VENV%\ws-new.txt"
+    goto :set_relay_end
+)
+move /y "%VENV%\ws-new.txt" "%WS_FILE%" >nul
+set /p WS_URL=<"%WS_FILE%"
+echo.
+"%VPY%" -c "import sys, urllib.request; urllib.request.urlopen(sys.argv[1].removesuffix('/ws').replace('ws', 'http', 1) + '/api/health', timeout=3)" "%WS_URL%" >nul 2>&1
+if errorlevel 1 (
+    echo  Saved, but nothing answered at %WS_URL%
+    echo  Check that the overlay server runs on the broadcast PC ^(choice 4 there^),
+    echo  that both PCs are on the same network, and that its firewall allows port 8080.
+) else (
+    echo  Saved. The overlay server on the broadcast PC answered.
+)
+goto :set_relay_end
+:set_relay_local
+set "WS_URL="
+if exist "%WS_FILE%" del "%WS_FILE%"
+echo  Stats go to the overlay server on this PC again.
+:set_relay_end
+echo.
+pause
 goto :menu
 
 rem The post-match check page: draw the post-match boxes on a screenshot and see what the reader
-rem makes of them. Uses the server on this PC even when WS_URL points elsewhere; saves nothing.
+rem makes of them. Uses the server on this PC even when a broadcast PC is set; saves nothing.
 :test_postgame_boxes
 cls
 echo.
@@ -184,7 +241,8 @@ pause
 goto :menu
 
 :calibrate_players
-if not exist "%VENV%\calibrated.txt" (
+call :has_boxes >nul
+if errorlevel 1 (
     echo.
     echo  The top bar boxes are not set up yet. Choose 1 first.
     echo.
@@ -232,8 +290,9 @@ pushd "%BACKEND%"
 "%VPY%" ingame_stats_bot.py calibrate
 set "RESULT=%ERRORLEVEL%"
 popd
+call :has_boxes >nul
+if errorlevel 1 set "RESULT=1"
 if "%RESULT%"=="0" (
-    echo done> "%VENV%\calibrated.txt"
     echo.
     echo  Boxes saved. Now choose 2 to start reading stats.
 ) else (
@@ -252,9 +311,10 @@ goto :run_common
 set "EXTRA="
 
 :run_common
-if not exist "%VENV%\calibrated.txt" (
+call :has_boxes >nul
+if errorlevel 1 (
     echo.
-    echo  The boxes are not set up on this PC yet. Choose 1 first.
+    echo  The boxes are not set up yet. Choose 1 first.
     echo.
     pause
     goto :menu
@@ -263,7 +323,8 @@ cls
 call :ensure_server
 echo.
 call :ask_url
-echo  Reading stats now. To STOP: close this window.
+echo  Reading stats now. To STOP: close this window, or press Ctrl+C
+echo  and answer N to "Terminate batch job" to get back to the menu.
 echo.
 pushd "%BACKEND%"
 "%VPY%" ingame_stats_bot.py run --room "%URL%" %EXTRA%
@@ -293,6 +354,13 @@ goto :menu
 
 rem ================= helpers =================
 
+rem The boxes live in backend\ingame_stats_config.json (written by "calibrate", read by "run").
+rem A config from an earlier setup, or copied from another PC, counts as set up.
+rem Prints which window they are for; fails when there are none.
+:has_boxes
+"%VPY%" -c "import json, sys; c = json.load(open(sys.argv[1], encoding='utf-8')); n = len(c.get('regions') or ()) or sys.exit(1); print('  Boxes are set up (' + str(n) + ' boxes for: ' + (c.get('window') or 'the window picked during setup') + ').')" "%BOXES_FILE%" 2>nul
+exit /b %ERRORLEVEL%
+
 rem Ask for the controller address until it has a room code, then print the OBS links.
 rem Leaves the address in URL.
 :ask_url
@@ -311,7 +379,10 @@ exit /b 0
 :ensure_server
 rem The overlays talk through the local server on port 8080. Start it if it is not running.
 rem (Skipped when WS_URL points the reader at a server somewhere else.)
-if defined WS_URL exit /b 0
+if defined WS_URL (
+    echo  Sending to the overlay server on the broadcast PC: %WS_URL%
+    exit /b 0
+)
 :ensure_local_server
 call :server_up
 if not errorlevel 1 (

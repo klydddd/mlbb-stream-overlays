@@ -29,6 +29,8 @@ Both PCs must be on the **same network** (same Wi-Fi / router).
 
 ## 2. Spectator Mac
 
+Spectator PC on Windows instead? Use **`Start-Stats-Reader.bat`** there: the menu numbers are the same.
+
 1. Double-click **`Start-Stats-Reader.command`**. The first run installs what it needs (a few minutes, needs internet).
    - If the capture picture is one solid colour: **System Settings > Privacy & Security > Screen Recording**,
      turn on **Terminal**, quit Terminal and start again.
