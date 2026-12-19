@@ -11,6 +11,10 @@ import { mountItemCheck } from "./itemCheck.js?v=13";
 
 // keep this page's storage current with what arrives live (js/stateMirror.js)
 mountStateMirror();
+
+// The in-game HUD source is the draft chain's host: the SHOW <page> buttons move this tab
+// (js/overlayChain.js), even when OBS loaded gameDisplay.html directly.
+try { sessionStorage.setItem("overlay-chain", "1"); } catch { /* ignore */ }
 import {
   anim, playIntro, playOutro, wipeSwap, revealPanel, concealPanel, swapIcon, scoreChanged, playSwitch,
 } from "./gameDisplayAnim.js?v=7";
@@ -424,8 +428,7 @@ function leaveWithOutro(go) {
 
 function handleMessage(data) {
   if (!data || typeof data !== "object") return;
-  // SHOW DRAFT / HEROES / CAMS: only when this tab is the draft source, not a
-  // standalone HUD source (js/overlayChain.js). The outro plays first.
+  // SHOW DRAFT / HEROES / CAMS (js/overlayChain.js). The outro plays first.
   if (followSwitch(data.type, "gameDisplay.html", leaveWithOutro)) return;
 
   switch (data.type) {

@@ -9,9 +9,10 @@
 //   show-tactical-pause / show-technical-pause -> pause.html#tactical / #technical
 //   show-postgame-summary / show-postgame-timeline -> postgame.html#summary / #timeline
 //
-// gameDisplay.html and cams.html can also be standalone OBS sources, which must stay
-// put. goTo() marks this tab (sessionStorage "overlay-chain") as the draft source, and
-// those two pages only follow the switch messages when inDraftChain() is true.
+// gameDisplay.html (the in-game HUD) is the chain's host: it marks its tab on load, so an
+// OBS source pointing at it follows the switches. cams.html can be a standalone source,
+// which must stay put. goTo() marks this tab (sessionStorage "overlay-chain") as the draft
+// source, and cams.html only follows the switch messages when inDraftChain() is true.
 
 export const PAGE_FOR = {
   "show-draft-display": "display.html",

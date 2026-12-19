@@ -106,12 +106,13 @@ class DraftTracker:
 
     def __init__(self):
         self.unread_since = None
-        self.last = None         # last confirmed countdown (seen ticking down by one)
-        self.run = None          # value being read now
+        self.ticked = False      # this frame's countdown is one below the last: a real draft timer
         self._forget()
 
     def _forget(self):
         self.finals, self.streaks, self.phase, self.jump_phase = {}, {}, 0, 0
+        self.last = None         # last confirmed countdown (seen ticking down by one)
+        self.run = None          # value being read now
         self.wait = True         # countdown at the last phase change (True: none yet), until the new phase's timer shows
 
     def counting(self, now):
@@ -121,6 +122,9 @@ class DraftTracker:
     def game_phase(self):
         """The controller's phase number: 1-17 while drafting, 18 once done, 0 before the draft's first timer."""
         return 0 if self.wait is True and not self.phase else self.phase + 1
+
+    def done(self):
+        return self.phase >= len(PHASES)
 
     def regions(self):
         """{slot: name box} for the current phase: centre for one ban or pick, left/right for two picks."""
@@ -150,7 +154,8 @@ class DraftTracker:
             self.unread_since = None
         # the last phase's banner can stay up (a centred one is split by the left/right boxes: "Mathilda" -> "ilda"
         # -> Hilda), so the new phase is read once its own timer shows, higher than the old one
-        if self.wait is not None and countdown is not None and (self.wait is True or countdown > self.wait):
+        # (the first one must tick: a stray number on the results screen isn't a draft)
+        if self.wait is not None and self.wait is not True and countdown is not None and countdown > self.wait:
             self.wait = None
         if self.wait is None:
             self._steady({s: v for s, v in names.items() if s in self.regions()}, now, out)
@@ -166,9 +171,12 @@ class DraftTracker:
             self.phase += 1
 
     def _countdown(self, w):
+        self.ticked = w is not None and self.run is not None and w == self.run - 1
         if w is None:
             return
-        if self.run is not None and w == self.run - 1:  # ticked down: the run's value was real
+        if self.ticked:  # the run's value was real
+            if self.wait is True:
+                self.wait = None
             if self.last is not None and self.run > self.last + RESET_JUMP:  # a new phase started
                 if self.phase == self.jump_phase and self.phase < len(PHASES):
                     self.phase += 1  # nothing was read in the phase that just ended
@@ -210,7 +218,8 @@ class DraftReader:
     def feed(self, frame, now):
         count = self.read_countdown(_crop(frame, self.boxes(frame)["countdown"]))
         t = self.tracker
-        out = [draft_message(slot, slug) for slot, slug in t.feed(self.read_names(frame, t.regions()), count, now)]
+        names = self.read_names(frame, t.regions()) if t.wait is None else {}  # no phase's timer yet: not used
+        out = [draft_message(slot, slug) for slot, slug in t.feed(names, count, now)]
         if t.game_phase() != self.sent_phase:
             self.sent_phase = t.game_phase()
             if self.sent_phase:

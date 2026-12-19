@@ -43,6 +43,8 @@ import time
 import cv2
 import numpy as np
 
+from match_stage import DRAFT, IN_GAME, POST_GAME, MatchStage
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "ingame_stats_config.json")
 TEMPLATE_DIR = os.path.join(SCRIPT_DIR, "ingame_templates")
@@ -426,28 +428,31 @@ def normalize(glyph):
     return canvas
 
 
+def unit(glyph):
+    """A normalised glyph as a zero-mean vector of length 1 (all zeros when flat), so that a dot product of
+    two is their normalised correlation (cv2.TM_CCOEFF_NORMED)."""
+    v = glyph.astype(np.float32).ravel()
+    v -= v.mean()
+    return v / (np.linalg.norm(v) or 1)
+
+
 def load_templates():
+    """{label: array with one unit() row per example}."""
     templates = {}
     for path in glob.glob(os.path.join(TEMPLATE_DIR, "*.png")):
         label = os.path.basename(path).split("_")[0]
         label = FILE_LABELS.get(label, label)
         img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
         if label in GLYPH_LABELS and img is not None and img.shape == (GLYPH_H, GLYPH_W):
-            templates.setdefault(label, []).append(img.astype(np.float32))
-    return templates
+            templates.setdefault(label, []).append(unit(img))
+    return {label: np.stack(rows) for label, rows in templates.items()}
 
 
 def classify(norm, templates):
     """(best label, its score, lead over the next-best different label) for one character.
     Each label scores as its best-matching template."""
-    sample = norm.astype(np.float32)
-    per_label = {}
-    for label, imgs in templates.items():
-        for t in imgs:
-            score = float(cv2.matchTemplate(sample, t, cv2.TM_CCOEFF_NORMED)[0][0])
-            if np.isnan(score):
-                score = 0.0
-            per_label[label] = max(per_label.get(label, -1.0), score)
+    sample = unit(norm)
+    per_label = {label: float((rows @ sample).max()) for label, rows in templates.items()}
     if not per_label:
         return None, -1.0, 0.0
     ranked = sorted(per_label.items(), key=lambda kv: -kv[1])
@@ -522,6 +527,30 @@ class Tracker:
             self.value = v
             return True
         return False
+
+
+class ClockTracker(Tracker):
+    """The game clock. A running clock never reads the same UNUSUAL_READS times, so after a gap (a kill banner
+    covers it ~7 s) or in a new game a value also counts once the clock was seen going up by one second twice."""
+
+    def __init__(self):
+        super().__init__("clock")
+        self.last, self.ticks = None, 0
+
+    def reset(self):
+        super().reset()
+        self.last, self.ticks = None, 0
+
+    def feed(self, v):
+        if v is not None and v != self.last:
+            self.ticks = self.ticks + 1 if self.last is not None and v == self.last + 1 else 0
+            self.last = v
+        if super().feed(v):
+            return True
+        if v is None or v == self.value or self.ticks < 2:
+            return False
+        self.value = v
+        return True
 
 
 # ============================================================
@@ -1029,7 +1058,7 @@ def cmd_templates(args):
                 if ch in GLYPH_LABELS:
                     path = os.path.join(TEMPLATE_DIR, f"{LABEL_FILES.get(ch, ch)}_{int(time.time() * 1000)}.png")
                     cv2.imwrite(path, norm)
-                    templates.setdefault(ch, []).append(norm.astype(np.float32))
+                    templates = load_templates()
                     print(f"  saved {ch}")
             if quit_now:
                 break
@@ -1060,8 +1089,9 @@ def snapshot(trackers):
 
 
 def draw_debug(frame, regions, reads, trackers, icons=()):
-    xs = [r["box"][0] for r in regions.values()] + [r["box"][0] + r["box"][2] for r in regions.values()]
-    ys = [r["box"][1] for r in regions.values()] + [r["box"][1] + r["box"][3] for r in regions.values()]
+    boxes = [r["box"] for r in regions.values()] + list(icons)
+    xs = [x for x, _, w, _ in boxes] + [x + w for x, _, w, _ in boxes]
+    ys = [y for _, y, _, _ in boxes] + [y + h for _, y, _, h in boxes]
     pad = 40
     x0, y0 = max(0, min(xs) - pad), max(0, min(ys) - pad)
     x1, y1 = min(frame.shape[1], max(xs) + pad), min(frame.shape[0], max(ys) + pad * 2)
@@ -1095,7 +1125,7 @@ class PlayerReader:
         self.trackers, self.crops = {}, {}
         for name in cfg["player_regions"]:
             if name == "clock":
-                self.trackers["clock"] = Tracker("clock")
+                self.trackers["clock"] = ClockTracker()
             elif name.endswith("-gold"):
                 self.trackers[name] = Tracker("pgold")
             elif name.endswith("-kda"):
@@ -1132,11 +1162,23 @@ class PlayerReader:
         self.crops = {n: CropTracker(encode=name_data_url) if n.endswith("-name") else CropTracker() for n in self.crops}
         self.pairs = {side: PairTracker() for side in self.pairs}
 
-    def read(self, frame, templates, top_trackers, reads):
-        from player_stats import SIDES as P_SIDES, gold_consistent, parse_clock, parse_kda
+    def read_clock(self, frame, templates, reads):
+        """First for every frame, in every stage: this frame's boxes and game clock (s or None)."""
+        from player_stats import parse_clock
 
         self.regions = scale_player_regions(self.cfg, frame)
         self.number_regions = {n: r for n, r in self.regions.items() if n not in self.crops and not n.endswith("-face")}
+        self.clock_read = None
+        if "clock" in self.regions:
+            r = self.regions["clock"]
+            text, info = read_text(crop(frame, r["box"]), r["channel"], templates)
+            reads["clock"] = (text, info if text is None else "")
+            self.clock_read = parse_clock(text)
+        return self.clock_read
+
+    def read(self, frame, templates, top_trackers, reads):
+        """Everything else, while the game is on screen (after read_clock)."""
+        from player_stats import SIDES as P_SIDES, gold_consistent, parse_kda
 
         def text_of(name):
             r = self.regions[name]
@@ -1149,14 +1191,12 @@ class PlayerReader:
                 self.changed = True
 
         if "clock" in self.regions:
-            self.clock_read = parse_clock(text_of("clock"))
             feed("clock", self.clock_read)
         for side in P_SIDES:
             golds = {}
             for name in self.regions:
                 if name.startswith(side + "-") and name.endswith("-gold"):
-                    text = text_of(name)
-                    golds[name] = int(text) if text and text.isdigit() else None
+                    golds[name] = parse_value(text_of(name), "gold")  # from 10,000 on the game shows "10.6k"
             team = top_trackers.get(f"{side}-gold")
             if gold_consistent(list(golds.values()), team.value if team else None):
                 for name, value in golds.items():
@@ -1314,6 +1354,10 @@ def cmd_run(args):
                 relay.send(m)
     relay.on_connect = on_connect
 
+    # one stage's readers at a time; needs the game clock, and a saved image never changes: everything runs
+    staged = bool(players) and "clock" in cfg["player_regions"] and not args.image
+    stage = MatchStage()  # stays at None (not known) unless staged
+
     print(f"\nReading the {source.describe()} at {args.fps} fps. Ctrl+C to stop.")
     interval = 1.0 / args.fps
     warned_size = False
@@ -1334,18 +1378,30 @@ def cmd_run(args):
                 warned_size = True
 
             regions = scaled_regions(cfg, frame)
-            reads, changed = {}, False
-            for name, r in regions.items():
-                text, info = read_text(crop(frame, r["box"]), r["channel"], templates)
-                reads[name] = (text, info if text is None else "")
-                value = parse_value(text, name.split("-")[1])
-                if trackers[name].feed(value):
-                    changed = True
-                    print(f"{time.strftime('%H:%M:%S')}  {name} = {trackers[name].value}")
+            reads, changed, numbers, was = {}, False, False, stage.now
+            clock_read = players.read_clock(frame, templates, reads) if players else None
+            if stage.now in (None, IN_GAME):
+                for name, r in regions.items():
+                    text, info = read_text(crop(frame, r["box"]), r["channel"], templates)
+                    reads[name] = (text, info if text is None else "")
+                    value = parse_value(text, name.split("-")[1])
+                    numbers = numbers or value is not None
+                    if trackers[name].feed(value):
+                        changed = True
+                        print(f"{time.strftime('%H:%M:%S')}  {name} = {trackers[name].value}")
+            if staged:
+                stage.game(clock_read, numbers, time.time())
+                last = players.trackers["clock"].value
+                if stage.now == IN_GAME and was != IN_GAME and last is not None and clock_read < last:
+                    for t in trackers.values():  # a new game: a running clock never reads the same often enough
+                        t.reset()                # for its Tracker to accept the drop
+                    players.reset()
 
             if players:
-                players.read(frame, templates, trackers, reads)
-                clock = players.trackers["clock"].value if players.clock_read is not None else None
+                live = not staged or (stage.now in (None, IN_GAME) and (numbers or clock_read is not None))
+                if live:
+                    players.read(frame, templates, trackers, reads)
+                clock = players.trackers["clock"].value if live and clock_read is not None else None
                 crops = {n: t.value for n, t in players.crops.items() if t.known}
                 event = recorder.update(clock, snapshot(trackers)["stats"], players.values(), crops, time.time())
                 if event == "started":
@@ -1353,17 +1409,21 @@ def cmd_run(args):
                 elif event == "ended":
                     m, sec = divmod(recorder.last_clock or 0, 60)
                     print(f"{time.strftime('%H:%M:%S')}  Game ended ({m:02d}:{sec:02d})")
-                if postgame:
+                if postgame and (clock is not None or stage.now in (None, POST_GAME)):
                     result = postgame.feed(frame, clock, time.time())
                     if result is not None:
                         attach_postgame(recorder, postgame, result)
 
             drafting = False
-            if draft and (not players or players.clock_read is None):  # no in-game clock: maybe the draft
+            if draft and clock_read is None and stage.now != IN_GAME:  # no in-game clock: maybe the draft
                 for m in draft.feed(frame, time.time()):
                     relay.send(m)
                     print(f"{time.strftime('%H:%M:%S')}  draft: " + (f"{m['slot']} = {m['hero']}" if 'slot' in m else f"phase {m['phase']}"))
-                drafting = draft.tracker.counting(time.time())
+                drafting = draft.tracker.counting(time.time()) and not draft.tracker.done()
+                if staged:
+                    stage.draft(draft.tracker.ticked, draft.tracker.done())
+            if stage.now != was:
+                print(f"{time.strftime('%H:%M:%S')}  Stage: {stage.now}")
 
             now = time.time()
             if players:
@@ -1375,15 +1435,20 @@ def cmd_run(args):
                     resend.clear()
 
             if args.debug:
-                shown_regions, shown_trackers, icons = regions, trackers, ()
+                shown_regions, shown_trackers, icons = {}, trackers, []  # the current stage's boxes
                 if players:
-                    shown_regions = {**regions, **players.number_regions}
                     shown_trackers = {**trackers, **players.debug_values()}
-                    icons = [r["box"] for n, r in players.regions.items() if n in players.crops]
-                    if postgame and players.clock_read is None:
-                        icons += list(postgame.regions(frame).values())
-                if draft:
-                    icons = list(icons) + list(draft.boxes(frame).values()) + list(draft.name_boxes(frame).values())[1:]
+                if stage.now in (None, IN_GAME):
+                    shown_regions = regions
+                    if players:
+                        shown_regions = {**regions, **players.number_regions}
+                        icons += [r["box"] for n, r in players.regions.items() if n in players.crops]
+                else:
+                    shown_regions = {"clock": players.number_regions["clock"]}
+                if postgame and clock_read is None and stage.now in (None, POST_GAME):
+                    icons += list(postgame.regions(frame).values())
+                if draft and stage.now in (None, DRAFT):
+                    icons += list(draft.boxes(frame).values()) + list(draft.name_boxes(frame).values())[1:]
                 cv2.imshow("In-game stats reader", draw_debug(frame, shown_regions, reads, shown_trackers, icons))
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):

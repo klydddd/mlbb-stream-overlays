@@ -111,7 +111,19 @@ async function load() {
   if (view === "timeline") drawLines($("timeline-data"));
 }
 
-// swap #summary <-> #timeline in place: the new view wipes in from the left
+// chain: the shown view's player rows and cards rise in one after another, top to bottom
+// (opacity is fine here: this page is opaque)
+function chain() {
+  const els = [...$(`view-${view}`).querySelectorAll(".pg-player, .pg-card, .pg-lead")]
+    .filter((el) => el.offsetParent)
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left);
+  els.forEach(({ el }, i) => el.animate(
+    [{ transform: "translateY(28px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    { duration: 380, delay: 150 + i * 55, easing: EASE_OUT, fill: "backwards" }));
+}
+
+// swap #summary <-> #timeline in place: the new view wipes in from the left, then chains
 function setView(next) {
   if (next === view) return;
   view = next;
@@ -119,6 +131,7 @@ function setView(next) {
   showView();
   $(`view-${view}`).animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
     { duration: 500, easing: EASE_OUT });
+  chain();
 }
 
 // intro: the stage wipes open from the middle; outro: it wipes shut (no opacity)
@@ -156,7 +169,7 @@ mountSponsorSlideshow($("timeline-sponsors"));
 renderHeader();
 showView();
 intro();
-load();
+load().then(chain); // the rows exist once the first data is in
 document.fonts.ready.then(renderHeader); // re-fit names once Anton has loaded
 
 const channel = new BroadcastChannel("team_channel");

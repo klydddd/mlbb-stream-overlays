@@ -351,6 +351,17 @@ class NameTracker:
         return True
 
 
+def _one_core(session):
+    """RapidOCR's session on one thread: the default spreads a ~9 ms read over every core at several times the
+    CPU, which OBS needs. Its constructor has no thread setting in every version, so the model is loaded again."""
+    import onnxruntime as ort
+
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 1
+    opts.log_severity_level = 4
+    session.session = ort.InferenceSession(session.session._model_path, opts, providers=["CPUExecutionProvider"])
+
+
 class NameOCR:
     """RapidOCR's recogniser, loaded on first use. Without rapidocr-onnxruntime installed,
     every read is (None, 0) and the overlays keep showing name pictures."""
@@ -370,6 +381,11 @@ class NameOCR:
             except Exception as e:  # not installed, or the model failed to load
                 print(f"Names stay pictures: text reading is unavailable ({e}).")
                 self.available = False
+            else:
+                try:
+                    _one_core(self._engine.text_recognizer.session)
+                except Exception as e:  # another RapidOCR version: still reads, on every core
+                    print(f"Text reading uses every core ({e}).")
         if not self.available:
             return None, 0.0
         img = ocr_input(pic_bgra)

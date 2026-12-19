@@ -360,6 +360,22 @@ class SampleNamesTest(unittest.TestCase):
             self.assertEqual(read, 10)
 
 
+class ReaderGoldTest(unittest.TestCase):
+    def test_gold_past_ten_thousand(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import ingame_stats_bot as bot
+        cfg = {"frame_size": [20, 20], "player_regions": {"blue-1-gold": {"box": [0, 0, 9, 9], "channel": "min"}}}
+        reader = bot.PlayerReader(cfg, SimpleNamespace(image=None, fps=4))
+        frame = np.zeros((20, 20, 3), np.uint8)
+        for text, want in (("9942", 9942), ("10.0k", 10000), ("10.6k", 10600)):
+            with patch.object(bot, "read_text", return_value=(text, 0.9)):
+                for _ in range(bot.AGREE_READS):
+                    reader.read_clock(frame, {}, {})
+                    reader.read(frame, {}, {}, {})
+            self.assertEqual(reader.values()["blue-1"]["gold"], want)
+
+
 class ReaderNamesTest(unittest.TestCase):
     """The bot's PlayerReader on the real frame: names confirmed after NAME_AGREE reads and sent,
     with the pairing applied, on the panel row of the right player."""
@@ -378,6 +394,7 @@ class ReaderNamesTest(unittest.TestCase):
         reader = PlayerReader(cfg, SimpleNamespace(image="02_midgame.png", fps=4))
         templates = load_templates()
         for _ in range(max(NAME_AGREE, PAIR_AGREE)):
+            reader.read_clock(frame, templates, {})
             reader.read(frame, templates, {}, {})
         names = {k: v.get("name") for k, v in reader.values().items()}
         # panel rows (bottom panel order)

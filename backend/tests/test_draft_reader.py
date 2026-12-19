@@ -58,6 +58,31 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.t.regions(), {"ban-1": "name-center"})
         self.assertEqual(self.t.game_phase(), 0)
 
+    def test_stray_number_is_not_a_draft(self):
+        for c in (7, None, 7, None):
+            self.feed(c)
+        self.assertEqual(self.t.game_phase(), 0)
+
+    def test_lock_at_one_second(self):
+        self.counts([2, 1])
+        self.lock({"ban-1": "masha"})  # the next timer (30) is read though the last was 1
+        self.assertEqual(self.lock({"ban-2": "lunox"}), [("ban-2", "lunox")])
+
+    def test_second_draft_starts_over(self):
+        self.start()
+        self.lock({"ban-1": "masha"})
+        self.counts([5, 4])
+        self.feed()  # the game: no draft countdown for a minute
+        self.now += 60
+        self.feed()
+        self.start()
+        self.assertEqual(self.t.game_phase(), 1)
+
+    def test_ticked(self):
+        for countdown, ticked in ((30, False), (29, True), (29, False), (None, False), (28, True), (12, False)):
+            self.feed(countdown)
+            self.assertEqual(self.t.ticked, ticked, countdown)
+
     def test_whole_order(self):
         self.start()
         sides = {"name-center", "name-left", "name-right"}
@@ -242,7 +267,7 @@ class SamplesTest(unittest.TestCase):
     def test_reader_sends_names_and_phases(self):
         r = self.reader("5.png")
         r.tracker.finals.update({f"ban-{i}": f"hero{i}" for i in range(1, 7)})
-        r.tracker.phase, r.tracker.wait = 6, None  # bans done: pick-1, centre banner, its timer seen
+        r.tracker.phase, r.tracker.wait, r.tracker.run = 6, None, 5  # bans done: pick-1, centre banner, its timer seen
         out = [r.feed(self.frames["5.png"], t / 10) for t in range(6)]
         self.assertEqual(out[0], [phase_message(7)])
         self.assertEqual(out[1:5], [[]] * 4)
